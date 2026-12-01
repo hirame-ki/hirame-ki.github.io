@@ -1,6 +1,6 @@
 /* 바꿈 사용법 영상의 장 목록. video/studio/render.mjs가 만든다(손으로 고치지 않기). */
 window.BAKKUM_GUIDE = {
- "duration": 316.21,
+ "duration": 325.82,
  "chapters": [
   {
    "id": "opening",
@@ -131,140 +131,148 @@ window.BAKKUM_GUIDE = {
    "end": 146.47
   },
   {
+   "id": "htmlppt",
+   "group": "할 수 있는 일",
+   "title": "HTML을 PPT로",
+   "hue": "purple",
+   "start": 146.47,
+   "end": 156.08
+  },
+  {
    "id": "shrink",
    "group": "할 수 있는 일",
    "title": "용량 줄이기",
    "hue": "green",
-   "start": 146.47,
-   "end": 154.03
+   "start": 156.08,
+   "end": 163.64
   },
   {
    "id": "text",
    "group": "할 수 있는 일",
    "title": "글자 뽑기",
    "hue": "yellow",
-   "start": 154.03,
-   "end": 162.99
+   "start": 163.64,
+   "end": 172.6
   },
   {
    "id": "photo",
    "group": "할 수 있는 일",
    "title": "사진 손질",
    "hue": "orange",
-   "start": 162.99,
-   "end": 171.4
+   "start": 172.6,
+   "end": 181.01
   },
   {
    "id": "pdf-edit",
    "group": "할 수 있는 일",
    "title": "PDF 편집",
    "hue": "pink",
-   "start": 171.4,
-   "end": 179.91
+   "start": 181.01,
+   "end": 189.52
   },
   {
    "id": "media",
    "group": "할 수 있는 일",
    "title": "영상·소리",
    "hue": "teal",
-   "start": 179.91,
-   "end": 188.32
+   "start": 189.52,
+   "end": 197.93
   },
   {
    "id": "record",
    "group": "할 수 있는 일",
    "title": "화면 녹화",
    "hue": "indigo",
-   "start": 188.32,
-   "end": 205.37
+   "start": 197.93,
+   "end": 214.98
   },
   {
    "id": "record-bar",
    "group": "할 수 있는 일",
    "title": "녹화 막대",
    "hue": "indigo",
-   "start": 205.37,
-   "end": 217.42
+   "start": 214.98,
+   "end": 227.03
   },
   {
    "id": "archive",
    "group": "할 수 있는 일",
    "title": "압축",
    "hue": "lime",
-   "start": 217.42,
-   "end": 224.93
+   "start": 227.03,
+   "end": 234.54
   },
   {
    "id": "ve-open",
    "group": "영상 편집",
    "title": "편집 창 열기",
    "hue": "teal",
-   "start": 224.93,
-   "end": 237.82
+   "start": 234.54,
+   "end": 247.43
   },
   {
    "id": "ve-autosub",
    "group": "영상 편집",
    "title": "자동 자막",
    "hue": "teal",
-   "start": 237.82,
-   "end": 251.19
+   "start": 247.43,
+   "end": 260.8
   },
   {
    "id": "ve-voice",
    "group": "영상 편집",
    "title": "자막을 음성으로",
    "hue": "teal",
-   "start": 251.19,
-   "end": 261.97
+   "start": 260.8,
+   "end": 271.58
   },
   {
    "id": "ve-music",
    "group": "영상 편집",
    "title": "배경 음악",
    "hue": "teal",
-   "start": 261.97,
-   "end": 271.6
+   "start": 271.58,
+   "end": 281.21
   },
   {
    "id": "ve-teacher",
    "group": "영상 편집",
    "title": "선생님 도구",
    "hue": "teal",
-   "start": 271.6,
-   "end": 281.74
+   "start": 281.21,
+   "end": 291.35
   },
   {
    "id": "ve-export",
    "group": "영상 편집",
    "title": "내보내기",
    "hue": "teal",
-   "start": 281.74,
-   "end": 292.39
+   "start": 291.35,
+   "end": 302
   },
   {
    "id": "shapes",
    "group": "설정",
    "title": "메뉴 모양",
    "hue": "purple",
-   "start": 292.39,
-   "end": 299.67
+   "start": 302,
+   "end": 309.28
   },
   {
    "id": "style",
    "group": "설정",
    "title": "화면 스타일",
    "hue": "purple",
-   "start": 299.67,
-   "end": 312.61
+   "start": 309.28,
+   "end": 322.22
   },
   {
    "id": "outro",
    "group": null,
    "title": "맺는 장면",
    "hue": "yellow",
-   "start": 312.61,
-   "end": 316.21
+   "start": 322.22,
+   "end": 325.82
   }
  ]
 };
