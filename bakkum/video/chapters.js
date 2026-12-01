@@ -1,6 +1,6 @@
 /* 바꿈 사용법 영상의 장 목록. video/studio/render.mjs가 만든다(손으로 고치지 않기). */
 window.BAKKUM_GUIDE = {
- "duration": 362.07,
+ "duration": 386.03,
  "chapters": [
   {
    "id": "opening",
@@ -203,100 +203,116 @@ window.BAKKUM_GUIDE = {
    "end": 233.18
   },
   {
+   "id": "capture-text",
+   "group": "할 수 있는 일",
+   "title": "화면 글자 뽑기",
+   "hue": "indigo",
+   "start": 233.18,
+   "end": 241.88
+  },
+  {
+   "id": "capture-more",
+   "group": "할 수 있는 일",
+   "title": "캡처 도구 더",
+   "hue": "indigo",
+   "start": 241.88,
+   "end": 257.14
+  },
+  {
    "id": "record",
    "group": "할 수 있는 일",
    "title": "화면 녹화",
    "hue": "indigo",
-   "start": 233.18,
-   "end": 251.23
+   "start": 257.14,
+   "end": 275.19
   },
   {
    "id": "record-bar",
    "group": "할 수 있는 일",
    "title": "녹화 막대",
    "hue": "indigo",
-   "start": 251.23,
-   "end": 263.28
+   "start": 275.19,
+   "end": 287.24
   },
   {
    "id": "archive",
    "group": "할 수 있는 일",
    "title": "압축",
    "hue": "lime",
-   "start": 263.28,
-   "end": 270.79
+   "start": 287.24,
+   "end": 294.75
   },
   {
    "id": "ve-open",
    "group": "영상 편집",
    "title": "편집 창 열기",
    "hue": "teal",
-   "start": 270.79,
-   "end": 283.68
+   "start": 294.75,
+   "end": 307.64
   },
   {
    "id": "ve-autosub",
    "group": "영상 편집",
    "title": "자동 자막",
    "hue": "teal",
-   "start": 283.68,
-   "end": 297.05
+   "start": 307.64,
+   "end": 321.01
   },
   {
    "id": "ve-voice",
    "group": "영상 편집",
    "title": "자막을 음성으로",
    "hue": "teal",
-   "start": 297.05,
-   "end": 307.83
+   "start": 321.01,
+   "end": 331.79
   },
   {
    "id": "ve-music",
    "group": "영상 편집",
    "title": "배경 음악",
    "hue": "teal",
-   "start": 307.83,
-   "end": 317.46
+   "start": 331.79,
+   "end": 341.42
   },
   {
    "id": "ve-teacher",
    "group": "영상 편집",
    "title": "선생님 도구",
    "hue": "teal",
-   "start": 317.46,
-   "end": 327.6
+   "start": 341.42,
+   "end": 351.56
   },
   {
    "id": "ve-export",
    "group": "영상 편집",
    "title": "내보내기",
    "hue": "teal",
-   "start": 327.6,
-   "end": 338.25
+   "start": 351.56,
+   "end": 362.21
   },
   {
    "id": "shapes",
    "group": "설정",
    "title": "메뉴 모양",
    "hue": "purple",
-   "start": 338.25,
-   "end": 345.53
+   "start": 362.21,
+   "end": 369.49
   },
   {
    "id": "style",
    "group": "설정",
    "title": "화면 스타일",
    "hue": "purple",
-   "start": 345.53,
-   "end": 358.47
+   "start": 369.49,
+   "end": 382.43
   },
   {
    "id": "outro",
    "group": null,
    "title": "맺는 장면",
    "hue": "yellow",
-   "start": 358.47,
-   "end": 362.07
+   "start": 382.43,
+   "end": 386.03
   }
  ]
 };
