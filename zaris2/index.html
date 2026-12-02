@@ -1520,11 +1520,13 @@ function assignSeat(){
   return false;
 }
 
+// 모둠 인원 고르게: 32명·6명씩 → 6모둠 6,6,5,5,5,5 (고정 학생 많은 모둠이 큰 자리 먼저)
+function modouCaps(groups,n){const k=groups.length,base=Math.floor(n/k),extra=n%k;const order=shuf(groups.map((g,i)=>i)).sort((a,b)=>groups[b].length-groups[a].length);const cap=Array(k).fill(base);for(let j=0;j<extra;j++)cap[order[j]]++;return cap;}
 function assignModou(){const names=[...S.namesM];const gpsize=S.gpsize;const numG=Math.ceil(names.length/gpsize);
   for(let t=0;t<3000;t++){const groups=Array.from({length:numG},()=>[]);
     for(const f of S.fixedM){if(names.includes(f.name)&&f.grp>=1&&f.grp<=numG)groups[f.grp-1].push(f.name);}
     const free=shuf(names.filter(n=>!S.fixedM.find(f=>f.name===n)));
-    for(const n of free){const av=groups.map((g,i)=>({i,len:g.length})).filter(x=>x.len<gpsize);shuf(av);if(av.length)groups[av[0].i].push(n);}
+    const cap=modouCaps(groups,names.length);for(const n of free){const av=groups.map((g,i)=>({i,len:g.length})).filter(x=>x.len<cap[x.i]);shuf(av);if(av.length)groups[av[0].i].push(n);else{let m=0;groups.forEach((g,i)=>{if(g.length<groups[m].length)m=i;});groups[m].push(n);}}
     let ok=true;for(const rv of S.rivalsM){for(const g of groups){if(g.includes(rv.a)&&g.includes(rv.b)){ok=false;break;}}if(!ok)break;}
     if(ok){lastGroups=groups.map((m,i)=>({id:i+1,members:m}));return true;}}return false;}
 
