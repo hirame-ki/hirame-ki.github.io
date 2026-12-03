@@ -2007,6 +2007,8 @@ const IN_APP = /; wv\)/.test(navigator.userAgent);
 const SR = IN_APP ? null : (window.SpeechRecognition || window.webkitSpeechRecognition);
 const LOCAL_PROP = !!SR && ('processLocally' in SR.prototype);
 let rec = null, recLocal = false, recLang = '', finalTxt = '', interim = '', lastErr = '', capturing = false;
+// recOn: 정말 듣고 있는지(onstart~onend), recAt: 마지막으로 start()를 부른 시각
+let recOn = false, recAt = 0;
 let running = false, t0 = 0, tick = null, jumpBack = null;
 const judge = (sec, s) => sec < s.min ? 'short' : sec > s.max ? 'over' : 'ok';
 // 화면 표시용: 적정 구간 안에서 최대 시간이 가까워지면 'warn'(주황)
@@ -2028,7 +2030,22 @@ async function localInstall(){
   try { if (typeof SR.install === 'function') return await SR.install({ langs: [srLang()], processLocally: true }); } catch (e) {}
   return false;
 }
-function dropRec(){ if (!rec) return; const o = rec; rec = null; o.onend = null; try { o.abort(); } catch (e) {} }
+function dropRec(){ recOn = false; if (!rec) return; const o = rec; rec = null; o.onend = null; o.onerror = null; try { o.abort(); } catch (e) {} }
+const recStale = () => !!rec && !recOn && performance.now() - recAt > 3000;
+// 마이크 되찾기: 브라우저에서 음성 인식은 한 번에 한 탭만 쓸 수 있어, 다른 탭·사이트가 켜면 이쪽이 끊겨요.
+// 웹페이지가 '우선권'을 정할 수는 없어서, 발표 중에는 끊긴 것을 알아채는 대로 다시 잡아요.
+function reclaimMic(byUser){
+  if (!capturing || !SR || db.settings.sr === 'off') return;
+  if (byUser && lastErr === 'not-allowed') lastErr = '';
+  if (lastErr === 'not-allowed' || lastErr === 'service-not-allowed' || lastErr === 'language-not-supported' || lastErr === 'local-unavailable') return;
+  if (!rec || recStale()) { dropRec(); ensureRec(); }
+}
+setInterval(() => { reclaimMic(false); if (capturing) micUI(true); }, 2000);
+document.addEventListener('visibilitychange', () => { if (!document.hidden) reclaimMic(true); });
+window.addEventListener('focus', () => reclaimMic(true));
+// 발표 레이스를 탭 두 개로 열어 두면 서로 마이크를 뺏어요 → 발표를 시작한 탭이 나머지 탭의 마이크를 끄게 해요.
+const micBC = 'BroadcastChannel' in window ? new BroadcastChannel('hirameki-speech-mic') : null;
+if (micBC) micBC.onmessage = e => { if (e.data === 'take' && !capturing) { dropRec(); micUI(false); } };
 
 function renderStage(){
   const b = $('#stageBox'), c = cls(), s = ses();
@@ -2085,12 +2102,14 @@ function arrive(){ const w = document.querySelector('#stageBox .who'); if (w) { 
 
 function micUI(on){
   const d = $('#micDot'); if (!d) return;
-  d.classList.toggle('on', on && !!rec);
+  d.classList.toggle('on', on && recOn);
   const mode = db.settings.sr, t = $('#micTxt');
   t.textContent = mode === 'off' ? '음성 기록 꺼짐 · 시간만 기록해요'
     : !SR ? '이 브라우저는 음성 인식 미지원 · 시간만 기록'
     : lastErr === 'local-unavailable' ? '기기 안 인식을 쓸 수 없어 시간만 기록해요'
-    : on ? (rec ? (recLocal ? '듣고 있어요! (기기 안에서 인식)' : '듣고 있어요!') : '마이크 켜는 중…')
+    : on && lastErr === 'not-allowed' ? '마이크 권한이 막혀 있어요 · 주소창 왼쪽에서 허용해 주세요'
+    : on && !recOn && lastErr === 'audio-capture' ? '다른 탭·프로그램이 마이크를 쓰고 있어요 · 다시 잡는 중…'
+    : on ? (recOn ? (recLocal ? '듣고 있어요! (기기 안에서 인식)' : '듣고 있어요!') : rec && performance.now() - recAt > 1500 ? '마이크 다시 잡는 중…' : '마이크 켜는 중…')
     : rec ? '마이크 대기 중' : '시작을 누르면 마이크가 켜져요';
 }
 // 음성 인식은 한 번 켜면 계속 유지(허용 팝업 반복 방지). 발표 중일 때만 기록.
@@ -2098,7 +2117,7 @@ async function ensureRec(){
   const mode = db.settings.sr;
   if (!SR || mode === 'off') return;
   const wantLocal = mode === 'local';
-  if (rec && recLocal === wantLocal && recLang === srLang()) return;
+  if (rec && recLocal === wantLocal && recLang === srLang() && !recStale()) return;
   dropRec();
   if (wantLocal) {
     const st = await localState();
@@ -2108,15 +2127,17 @@ async function ensureRec(){
   if (wantLocal) r.processLocally = true;
   recLocal = wantLocal; recLang = r.lang;
   r.onresult = e => { if (!capturing || rec !== r) return; interim = ''; for (let i = e.resultIndex; i < e.results.length; i++) { const x = e.results[i]; if (x.isFinal) finalTxt += x[0].transcript + ' '; else interim += x[0].transcript; } };
-  r.onstart = () => micUI(capturing);
-  r.onerror = e => { if (e.error !== 'no-speech' && e.error !== 'aborted') lastErr = e.error; };
+  r.onstart = () => { if (rec !== r) return; recOn = true; if (lastErr === 'audio-capture' || lastErr === 'start-failed') lastErr = ''; micUI(capturing); };
+  r.onerror = e => { if (rec === r && e.error !== 'no-speech' && e.error !== 'aborted') lastErr = e.error; };
   r.onend = () => {
     if (rec !== r) return;
+    recOn = false;
     if (lastErr === 'not-allowed' || lastErr === 'service-not-allowed' || lastErr === 'language-not-supported') { rec = null; micUI(false); return; }
     if (capturing && interim) { finalTxt += interim + ' '; interim = ''; }
-    setTimeout(() => { try { if (rec === r) r.start(); } catch (e) {} }, 150);
+    micUI(capturing);
+    setTimeout(() => { if (rec !== r) return; recAt = performance.now(); try { r.start(); } catch (e) { dropRec(); } }, 150);
   };
-  rec = r;
+  rec = r; recOn = false; recAt = performance.now();
   try { r.start(); } catch (e) { lastErr = 'start-failed'; rec = null; }
 }
 // [▶ 시작] — 이미 발표한 학생이면 이전 기록(발표 시간·발표 내용)이 지워진다고 먼저 묻는다(실수로 눌러 기록이 덮어써지지 않게).
@@ -2139,7 +2160,7 @@ async function askStart(fromPip){
 function startTalk(){
   const s = ses(); if (!s || running) return;
   running = true; t0 = performance.now(); finalTxt = ''; interim = ''; lastErr = '';
-  capturing = true; ensureRec(); micUI(true);
+  capturing = true; if (micBC) micBC.postMessage('take'); ensureRec(); micUI(true);
   ['#startBtn','#prev','#skip','#tOrder','#tMic','#backBtn'].forEach(q => { const e = $(q); if (e) e.disabled = true; });
   $('#endBtn').disabled = false;
   // 자료가 없는 학생: 안내 상자를 '경청해 주세요' 문구로 바꿈 (TV 화면에도 같은 문구)
@@ -2180,7 +2201,7 @@ function nextTurn(s){
 }
 function errMsg(e){
   return ({ 'not-allowed':'마이크 권한이 차단됨', 'service-not-allowed':'이 화면에서는 음성 인식이 막혀 있음 — 파일을 Chrome으로 직접 열어 주세요',
-    'no-speech':'소리가 들리지 않음', 'audio-capture':'마이크를 찾을 수 없음', 'network':'인터넷 연결 필요', 'start-failed':'음성 인식을 시작하지 못함',
+    'no-speech':'소리가 들리지 않음', 'audio-capture':'마이크를 쓸 수 없음(다른 탭·프로그램이 쓰는 중이거나 연결 안 됨)', 'network':'인터넷 연결 필요', 'start-failed':'음성 인식을 시작하지 못함',
     'local-unavailable':'기기 안 음성 인식을 쓸 수 없음', 'language-not-supported':srLangName() + ' 인식을 지원하지 않음' })[e] || e;
 }
 
@@ -3512,7 +3533,7 @@ function renderAdmin(){
   paintLocalState();
   $('#aPriv').onclick = openPrivacy;
   // 백업
-  $('#aBak').onclick = () => doBackup($('#aInc').checked);
+  $('#aBak').onclick = e => doBackup($('#aInc').checked, e.currentTarget);
   $('#aRes').onchange = e => { const f = e.target.files[0]; e.target.value = ''; if (f) doRestore(f); };
   $('#aWipe').onclick = wipeAll;
 }
@@ -3618,17 +3639,122 @@ async function addStudentsFlow(){
 /* ---------- 백업 · 복원 · 초기화 ---------- */
 const blobToDataURL = b => new Promise((ok, no) => { const r = new FileReader(); r.onload = () => ok(r.result); r.onerror = no; r.readAsDataURL(b); });
 async function dataURLToBlob(u){ return (await fetch(u)).blob(); }
-async function doBackup(withFiles){
-  const out = { app:'hirameki-speech-race', v:1, exportedAt: new Date().toISOString(), db };
-  if (withFiles) {
-    const all = await allFiles();
-    out.files = await Promise.all(all.map(async f => ({ key:f.key, name:f.name, type:f.type || '', url:f.url, data: f.blob ? await blobToDataURL(f.blob) : undefined })));
+// 자료 파일을 한 문자열로 이어 붙이면 브라우저 문자열 한도(약 500MB)를 넘어 저장이 조용히 멈춰요.
+// 그래서 파일마다 6MB씩 잘라 base64로 바꾼 조각을 Blob으로 이어 붙여요. (3의 배수 크기라 이어 붙여도 올바른 base64)
+const B64_SLICE = 6 * 1024 * 1024;
+async function blobToB64Blob(b){
+  const parts = [];
+  for (let i = 0; i < b.size; i += B64_SLICE) { const u = await blobToDataURL(b.slice(i, i + B64_SLICE)); parts.push(u.slice(u.indexOf(',') + 1)); }
+  return new Blob(parts);
+}
+let backupBusy = false;
+async function doBackup(withFiles, btn){
+  if (backupBusy) return;
+  backupBusy = true;
+  const label = btn ? btn.textContent : '';
+  const busy = t => { if (btn) btn.textContent = t; };
+  if (btn) btn.disabled = true;
+  busy('⏳ 백업 파일 만드는 중…');
+  try {
+    const head = JSON.stringify({ app:'hirameki-speech-race', v:1, exportedAt: new Date().toISOString(), db });
+    const parts = [];
+    if (!withFiles) parts.push(head);
+    else {
+      // 예전 판과 같은 모양의 JSON이에요: {"app",...,"db":{...},"files":[{"key","name","type","url"?,"data"?}]}
+      parts.push(head.slice(0, -1) + ',"files":[');
+      const all = await allFiles();
+      for (let k = 0; k < all.length; k++) {
+        const f = all[k];
+        busy(`⏳ 자료 파일 담는 중 (${k + 1}/${all.length})`);
+        const meta = { key:f.key, name:f.name, type:f.type || '' };
+        if (f.url) meta.url = f.url;
+        const m = JSON.stringify(meta);
+        if (k) parts.push(',');
+        if (f.blob) parts.push(m.slice(0, -1) + ',"data":"data:' + (f.blob.type || 'application/octet-stream') + ';base64,', await blobToB64Blob(f.blob), '"}');
+        else parts.push(m);
+      }
+      parts.push(']}');
+    }
+    download(new Blob(parts, { type:'application/json' }), `발표레이스_백업_${ymd()}.json`);
+    toast('백업 파일을 저장했어요. 학생 정보가 담겨 있으니 안전한 곳에 보관해 주세요.');
+  } catch (e) {
+    console.error(e);
+    uiAlert('백업 파일을 만들지 못했어요.' + (withFiles ? '<br>컴퓨터 저장 공간이 모자라면 이럴 수 있어요. [발표 자료 파일도 함께 담기]를 끄고 다시 저장해 보세요.' : ''), '백업 저장 실패', '⚠️');
+  } finally {
+    backupBusy = false;
+    if (btn) { btn.disabled = false; btn.textContent = label; }
   }
-  download(new Blob([JSON.stringify(out)], { type:'application/json' }), `발표레이스_백업_${ymd()}.json`);
-  toast('백업 파일을 저장했어요. 학생 정보가 담겨 있으니 안전한 곳에 보관해 주세요.');
+}
+// 큰 백업 파일은 통째로 글자로 읽을 수 없어서, 조금씩 읽으며 자료 파일 부분(base64)만 바로 풀어요.
+async function readBackupStream(file){
+  const CH = 8 * 1024 * 1024, Q = 0x22;
+  let pos = 0, buf = new Uint8Array(0), off = 0;
+  const more = async () => {
+    if (pos >= file.size) return false;
+    const n = new Uint8Array(await file.slice(pos, pos + CH).arrayBuffer()); pos += n.length;
+    const rest = buf.subarray(off), b = new Uint8Array(rest.length + n.length); b.set(rest); b.set(n, rest.length);
+    buf = b; off = 0; return true;
+  };
+  const next = async () => { if (off >= buf.length && !await more()) throw new Error('끝이 잘린 파일'); return buf[off++]; };
+  const enc = new TextEncoder(), dec = new TextDecoder();
+  // 1) db가 든 앞부분: ,"files":[ 가 나올 때까지 (db 안의 글자는 따옴표가 \" 로 바뀌어 있어 헷갈릴 일이 없어요)
+  const mark = enc.encode(',"files":['), headParts = [];
+  for (;;) {
+    if (off >= buf.length && !await more()) { headParts.push(buf.subarray(off)); return JSON.parse(dec.decode(await new Blob(headParts).arrayBuffer())); }
+    let i = buf.indexOf(mark[0], off), hit = -1;
+    while (i !== -1) {
+      if (buf.length - i < mark.length) { const sh = off; if (!await more()) break; i -= sh; } // 표시가 조각 경계에 걸치면 더 읽어요
+      if (mark.every((c, j) => buf[i + j] === c)) { hit = i; break; }
+      i = buf.indexOf(mark[0], i + 1);
+    }
+    if (hit !== -1) { headParts.push(buf.slice(off, hit)); off = hit + mark.length; break; }
+    headParts.push(buf.slice(off)); off = buf.length;
+  }
+  const o = JSON.parse(dec.decode(await new Blob(headParts).arrayBuffer()) + '}');
+  o.files = [];
+  // 2) 자료 파일 하나씩
+  const toBytes = s => { if (Uint8Array.fromBase64) return Uint8Array.fromBase64(s); const t = atob(s), u = new Uint8Array(t.length); for (let i = 0; i < t.length; i++) u[i] = t.charCodeAt(i); return u; };
+  const latin = new TextDecoder('latin1');
+  for (;;) {
+    let c = await next();
+    if (c === 0x5D) break;          // ]
+    if (c === 0x2C) c = await next(); // ,
+    if (c !== 0x7B) throw new Error('자료 파일 형식이 달라요');
+    const meta = [0x7B]; let inStr = false, esc = false, hasData = false;
+    for (;;) {
+      c = await next();
+      if (inStr) { meta.push(c); if (esc) esc = false; else if (c === 0x5C) esc = true; else if (c === Q) inStr = false; continue; }
+      if (c === Q) { inStr = true; meta.push(c); continue; }
+      if (c === 0x7D) { meta.push(c); break; }
+      if (c === 0x3A && dec.decode(new Uint8Array(meta.slice(-7))) === ',"data"') { meta.length -= 7; meta.push(0x7D); hasData = true; break; }
+      meta.push(c);
+    }
+    const r = JSON.parse(dec.decode(new Uint8Array(meta)));
+    if (hasData) {
+      if (await next() !== Q) throw new Error('자료 파일 형식이 달라요');
+      const bin = []; let pend = '', head = true, done = false;
+      while (!done) {
+        if (off >= buf.length && !await more()) throw new Error('끝이 잘린 파일');
+        let e = buf.indexOf(Q, off); if (e === -1) e = buf.length; else done = true;
+        pend += latin.decode(buf.subarray(off, e)); off = done ? e + 1 : e;
+        if (head) { const k = pend.indexOf(','); if (k === -1) continue; head = false; pend = pend.slice(k + 1); }
+        const cut = done ? pend.length : pend.length - pend.length % 4;
+        if (cut) { bin.push(toBytes(pend.slice(0, cut))); pend = pend.slice(cut); }
+      }
+      if (await next() !== 0x7D) throw new Error('자료 파일 형식이 달라요');
+      r.blob = new Blob(bin, { type: r.type || '' });
+    }
+    o.files.push(r);
+  }
+  return o;
+}
+async function readBackup(file){
+  if (file.size < 200 * 1024 * 1024) { try { return JSON.parse(await file.text()); } catch (e) {} }
+  try { return await readBackupStream(file); } catch (e) { console.error(e); return null; }
 }
 async function doRestore(file){
-  let o; try { o = JSON.parse(await file.text()); } catch (e) { o = null; }
+  if (file.size > 50 * 1024 * 1024) toast('백업 파일을 읽는 중이에요…');
+  const o = await readBackup(file);
   if (!o || o.app !== 'hirameki-speech-race' || !o.db || !Array.isArray(o.db.classes) || !o.db.classes.length) {
     uiAlert('백업 파일을 읽지 못했어요. 발표 레이스에서 저장한 .json 파일인지 확인해 주세요.', '불러오기 실패', '⚠️'); return;
   }
@@ -3638,7 +3764,7 @@ async function doRestore(file){
   if (Array.isArray(o.files)) {
     await clearFiles();
     const recs = [];
-    for (const f of o.files) { const r = { key:f.key, name:f.name, type:f.type }; if (f.url) r.url = f.url; else if (f.data) r.blob = await dataURLToBlob(f.data); else continue; recs.push(r); }
+    for (const f of o.files) { const r = { key:f.key, name:f.name, type:f.type }; if (f.url) r.url = f.url; else if (f.blob) r.blob = f.blob; else if (f.data) r.blob = await dataURLToBlob(f.data); else continue; recs.push(r); }
     if (recs.length) await putFiles(recs);
   }
   S.mode = db.settings.mode === 'marble' ? 'marble' : 'race'; S.sound = db.settings.sound !== false;
