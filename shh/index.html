@@ -1,0 +1,604 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>쉿! 친구들이 와요</title>
+<meta name="description" content="교실이 조용하면 친구들이 놀러 오는 교실 화면. 가입 없이 브라우저에서 바로 써요.">
+<meta name="theme-color" content="#DCEFF2">
+<link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Jua&display=swap">
+<link rel="stylesheet" href="css/app.css">
+</head>
+<body data-theme="forest" data-sign="log">
+
+<!-- 아이콘 (코드로 그림) -->
+<svg class="sprite" aria-hidden="true" focusable="false">
+  <symbol id="i-timer" viewBox="0 0 24 24"><circle cx="12" cy="13.5" r="7.5"/><path d="M12 9.5v4l2.6 2M9.5 3h5"/></symbol>
+  <symbol id="i-sign" viewBox="0 0 24 24"><path d="M3.5 6h10M8.5 6v12M17.5 11v7M14 14.5h7"/></symbol>
+  <symbol id="i-theme" viewBox="0 0 24 24"><path d="M2.5 19l6.5-9.5 4 6 2.5-3.5 6 7z"/><circle cx="17" cy="6.5" r="2"/></symbol>
+  <symbol id="i-sound" viewBox="0 0 24 24"><path d="M4 10v4h3.5L12 18V6l-4.500 4zM15.500 9.500a3.500 3.500 0 010 5M18.200 7a7 7 0 010 10"/></symbol>
+  <symbol id="i-sound-off" viewBox="0 0 24 24"><path d="M4 10v4h3.500L12 18V6l-4.500 4zM16 9.500l5 5M21 9.500l-5 5"/></symbol>
+  <symbol id="i-full" viewBox="0 0 24 24"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></symbol>
+  <symbol id="i-unfull" viewBox="0 0 24 24"><path d="M9 4v5H4M15 4v5h5M9 20v-5H4M15 20v-5h5"/></symbol>
+  <symbol id="i-restart" viewBox="0 0 24 24"><path d="M4.500 12a7.500 7.500 0 102.400-5.500M4.500 4v4.500H9"/></symbol>
+  <symbol id="i-pause" viewBox="0 0 24 24"><path d="M9 6v12M15 6v12"/></symbol>
+  <symbol id="i-play" viewBox="0 0 24 24"><path d="M8 5.500v13l10.500-6.500z"/></symbol>
+  <symbol id="i-settings" viewBox="0 0 24 24"><path d="M4 7h7M17 7h3M4 12h3M13 12h7M4 17h9M19 17h1"/><circle cx="14" cy="7" r="2.200"/><circle cx="10" cy="12" r="2.200"/><circle cx="16" cy="17" r="2.200"/></symbol>
+  <symbol id="i-close" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></symbol>
+  <symbol id="i-book" viewBox="0 0 24 24"><path d="M12 6.500C9.500 5 6.500 5 4 6v12.500c2.500-1 5.500-1 8 .500 2.500-1.500 5.500-1.500 8-.500V6c-2.500-1-5.500-1-8 .500zM12 6.500V19"/></symbol>
+  <symbol id="i-check" viewBox="0 0 24 24"><path d="M5 12.500l4.500 4.500L19 7.500"/></symbol>
+  <symbol id="i-mic" viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.500 11.500a6.500 6.500 0 0013 0M12 18v3"/></symbol>
+  <symbol id="i-pencil" viewBox="0 0 24 24"><path d="M5 19l1-4.200L16.500 4.300l3.200 3.200L9.200 18zM14.500 6.300l3.200 3.200"/></symbol>
+  <symbol id="i-pair" viewBox="0 0 24 24"><circle cx="8" cy="9" r="3"/><circle cx="16" cy="9" r="3"/><path d="M2.500 19c.500-3.500 2.700-5 5.500-5s5 1.500 5.500 5M13.500 14.300c.800-.200 1.600-.300 2.500-.300 2.800 0 5 1.500 5.500 5"/></symbol>
+  <symbol id="i-group" viewBox="0 0 24 24"><circle cx="12" cy="7" r="2.800"/><circle cx="5.500" cy="11" r="2.300"/><circle cx="18.500" cy="11" r="2.300"/><path d="M7.500 19c.400-3.300 2-5 4.500-5s4.100 1.700 4.500 5M2 19c.200-2 1.200-3.500 3-4M22 19c-.200-2-1.200-3.500-3-4"/></symbol>
+  <symbol id="i-shh" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.500"/><path d="M9 10h.01M15 10h.01M12 12.500v5"/></symbol>
+  <symbol id="i-none" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><path d="M6.500 17.500l11-11"/></symbol>
+  <symbol id="i-image" viewBox="0 0 24 24"><rect x="3.500" y="5" width="17" height="14" rx="2.500"/><circle cx="9" cy="10" r="1.800"/><path d="M4 17.500l5-4.500 3.500 3 3-2.500 4.500 4"/></symbol>
+  <symbol id="i-camera" viewBox="0 0 24 24"><path d="M3.500 8.500h3.300L8.500 6h7l1.700 2.500h3.300v10h-17z"/><circle cx="12" cy="13.300" r="3.300"/></symbol>
+  <symbol id="i-undo" viewBox="0 0 24 24"><path d="M8.500 5.500L4 10l4.500 4.500M4.500 10H14a5 5 0 010 10h-3"/></symbol>
+  <symbol id="i-flip" viewBox="0 0 24 24"><path d="M12 3.500v17M9.500 7.500L4 17h5.500zM14.500 7.500L20 17h-5.500z"/></symbol>
+</svg>
+
+<!-- 장면: 화면의 주인공 (7장) -->
+<main id="stage" class="stage" aria-label="장면">
+  <!-- 1920×1080 '세계'. 화면에는 꽉 차게(cover) 맞춘다 -->
+  <div id="world" class="world">
+    <!-- 시끄러울 때 '쿵쿵' 흔들리는 장면 (alarm.js, 12-03) -->
+    <div id="quake" class="quake">
+      <div id="scene-bg" class="scene-bg"></div>
+      <div id="scene-actors" class="scene-actors"></div>
+      <div id="scene-front" class="scene-front"></div>
+      <div id="weather" class="weather"></div>
+      <canvas id="fx" class="fx" width="1920" height="1080"></canvas>
+    </div>
+  </div>
+  <div id="rare-glow" class="rare-glow" aria-hidden="true"></div>
+  <div id="warn-glow" class="warn-glow" aria-hidden="true"></div>
+  <div id="sign" class="sign" data-size="M" title="끌어서 옮길 수 있어요" hidden>
+    <div class="sign-art" id="sign-art" aria-hidden="true"></div>
+    <div class="sign-in">
+      <svg class="ico sign-ico" id="sign-ico" aria-hidden="true"><use href="#i-pencil"/></svg>
+      <span id="sign-text" class="sign-text"></span>
+    </div>
+  </div>
+  <div id="caption" class="caption" role="status" hidden></div>
+  <div id="preview-note" class="preview-note" hidden>미리보기</div>
+</main>
+
+<!-- 버튼: 네 모서리에만 (7장, 4-8) -->
+<div id="chrome" class="chrome">
+  <!-- 마리 수는 단추가 숨어도 남는 정보라 모서리 쪽에 둔다 (12-08) -->
+  <div class="corner corner-tl">
+    <span id="count-badge" class="count-badge" hidden>친구 <b id="count-num">0</b></span>
+    <button type="button" class="pill-btn" data-open="collection" title="우리 반 도감 (C)">
+      <svg class="ico" aria-hidden="true"><use href="#i-book"/></svg>
+      <span id="class-label">우리 반 · 1반</span>
+    </button>
+  </div>
+
+  <div class="corner corner-tr">
+    <button type="button" class="round-btn" data-open="timer" title="타이머 (T)" aria-label="타이머"><svg class="ico" aria-hidden="true"><use href="#i-timer"/></svg></button>
+    <button type="button" class="round-btn" data-open="sign" title="활동 표지판" aria-label="활동 표지판"><svg class="ico" aria-hidden="true"><use href="#i-sign"/></svg></button>
+    <button type="button" class="round-btn" data-open="theme" title="테마" aria-label="테마"><svg class="ico" aria-hidden="true"><use href="#i-theme"/></svg></button>
+    <button type="button" class="round-btn" data-open="ambient" title="백색소음 (M 끄기, ↑↓ 음량)" aria-label="백색소음"><svg class="ico" aria-hidden="true"><use id="ambient-ico" href="#i-sound"/></svg></button>
+    <button type="button" class="round-btn" id="btn-full" title="전체 화면 (F)" aria-label="전체 화면"><svg class="ico" aria-hidden="true"><use id="full-ico" href="#i-full"/></svg></button>
+  </div>
+
+  <div class="corner corner-bl">
+    <div id="cloud" class="cloud" data-level="0" hidden aria-hidden="true">
+      <svg viewBox="0 0 120 80">
+        <g class="cloud-body"><circle cx="38" cy="46" r="20"/><circle cx="62" cy="36" r="26"/><circle cx="86" cy="48" r="18"/><rect x="30" y="44" width="64" height="24" rx="12"/></g>
+        <!-- 표정 3단계 (6-4): 웃음 · 걱정 · 놀람 -->
+        <g class="cloud-face face-0"><ellipse cx="54" cy="46" rx="3" ry="4"/><ellipse cx="72" cy="46" rx="3" ry="4"/><path d="M58 55 Q63 60 68 55"/></g>
+        <g class="cloud-face face-1"><ellipse cx="54" cy="47" rx="3" ry="3.5"/><ellipse cx="72" cy="47" rx="3" ry="3.5"/><path d="M58 58 Q63 54 68 58"/><path d="M49 40 L57 38M77 40 L69 38"/></g>
+        <g class="cloud-face face-2"><ellipse cx="53" cy="45" rx="3.6" ry="5"/><ellipse cx="73" cy="45" rx="3.6" ry="5"/><ellipse cx="63" cy="58" rx="3.6" ry="4.6"/></g>
+      </svg>
+    </div>
+    <!-- 화면 소리 막대 (12-08): 0~100, 기준선 아래 초록 · 가까우면 주황 · 넘으면 빨강 -->
+    <div id="level" class="level" data-zone="ok" data-size="M" hidden aria-hidden="true">
+      <svg class="ico level-ico" aria-hidden="true"><use href="#i-mic"/></svg>
+      <div class="level-meter">
+        <div class="level-track zones"><i class="level-fill" id="level-fill"></i><i class="level-peak" id="level-peak"></i></div>
+        <i class="level-line"></i>
+      </div>
+      <b class="level-num" id="level-num">0</b>
+    </div>
+    <button type="button" id="btn-shh" class="pill-btn shh-btn" aria-pressed="false" title="쉿! (H)" hidden>쉿!</button>
+  </div>
+
+  <div class="bar" role="toolbar" aria-label="장면 조작">
+    <button type="button" class="bar-btn" id="btn-restart" title="처음부터"><svg class="ico" aria-hidden="true"><use href="#i-restart"/></svg><span>처음부터</span></button>
+    <button type="button" class="bar-btn" id="btn-pause" title="일시정지 (Space)"><svg class="ico" aria-hidden="true"><use id="pause-ico" href="#i-pause"/></svg><span id="pause-label">일시정지</span></button>
+    <button type="button" class="bar-btn" data-open="settings" title="설정 (S)"><svg class="ico" aria-hidden="true"><use href="#i-settings"/></svg><span>설정</span></button>
+  </div>
+</div>
+
+<div id="pause-note" class="pause-note" hidden>잠깐 쉬는 중</div>
+
+<!-- 타이머 카드 (4-5, 7-1) -->
+<section class="panel card timer-card" data-panel="timer" data-kind="card" data-size="M" aria-label="타이머" inert>
+  <header class="panel-head">
+    <h2>타이머</h2>
+    <button type="button" class="icon-btn" data-close title="닫기" aria-label="닫기"><svg class="ico" aria-hidden="true"><use href="#i-close"/></svg></button>
+  </header>
+  <div class="timer-run" id="timer-run" hidden>
+    <div class="timer-view" id="timer-view" role="timer" aria-live="off"></div>
+    <div class="timer-actions">
+      <button type="button" class="btn primary" id="timer-toggle">일시정지</button>
+      <button type="button" class="btn ghost" id="timer-reset">다시</button>
+    </div>
+  </div>
+  <div class="timer-setup" id="timer-setup">
+  <div class="timer-set">
+    <label class="num-field big"><input type="number" id="timer-min" min="0" max="180" inputmode="numeric" aria-label="분"><span>분</span></label>
+    <label class="num-field big"><input type="number" id="timer-sec" min="0" max="59" inputmode="numeric" aria-label="초"><span>초</span></label>
+  </div>
+  <div class="chips" id="timer-quick" aria-label="빠른 시간"></div>
+  <div class="row">
+    <span class="row-label">표시</span>
+    <div class="seg">
+      <button type="button" data-set="timer.display:numbers">숫자</button>
+      <button type="button" data-set="timer.display:circle">원형</button>
+      <button type="button" data-set="timer.display:hourglass">모래시계</button>
+    </div>
+  </div>
+  <div class="row">
+    <span class="row-label">크기</span>
+    <div class="seg">
+      <button type="button" data-set="timer.size:S">작게</button>
+      <button type="button" data-set="timer.size:M">보통</button>
+      <button type="button" data-set="timer.size:L">크게</button>
+    </div>
+  </div>
+  <label class="switch line"><input type="checkbox" data-bind="timer.chime"><span class="track"></span><span>끝나면 종소리</span></label>
+  <label class="switch line"><input type="checkbox" data-bind="timer.soundOn"><span class="track"></span><span>시작할 때 백색소음 켜기</span></label>
+  <label class="switch line"><input type="checkbox" data-bind="timer.soundOff"><span class="track"></span><span>끝나면 백색소음 서서히 끄기</span></label>
+  <button type="button" class="btn primary wide" id="timer-start">시작</button>
+  </div>
+</section>
+
+<!-- 테마 선택 (7-1) -->
+<section class="panel popover theme-pop" data-panel="theme" data-kind="popover" aria-label="테마 고르기" inert>
+  <header class="panel-head"><h2>테마</h2></header>
+  <div class="theme-list" id="theme-list"></div>
+</section>
+
+<!-- 백색소음 (4-4, 7-1) -->
+<section class="panel popover ambient-pop" data-panel="ambient" data-kind="popover" aria-label="백색소음" inert>
+  <header class="panel-head">
+    <h2>백색소음</h2>
+    <label class="switch"><input type="checkbox" data-bind="ambient.on" aria-label="백색소음 켜기"><span class="track"></span></label>
+  </header>
+  <label class="slider-row">
+    <span class="row-label">전체 음량</span>
+    <input type="range" min="0" max="100" step="1" data-bind="ambient.master">
+    <output data-text="ambient.master"></output>
+  </label>
+  <p class="hint">소리는 3개까지 겹칠 수 있어요.</p>
+  <div class="chips" id="sound-chips"></div>
+  <div class="layers" id="sound-layers"></div>
+  <button type="button" class="btn ghost wide" id="btn-theme-sound">테마 기본 소리</button>
+  <p class="hint" id="ambient-tip">마이크는 스피커에서 멀리 두세요. 브라운 노이즈·빗소리·파도처럼 낮은 소리가 마이크에 덜 섞여요.</p>
+</section>
+
+<!-- 표지판 편집 (4-6, 7-1) -->
+<section class="panel popover sign-pop" data-panel="sign" data-kind="popover" aria-label="활동 표지판" inert>
+  <header class="panel-head">
+    <h2>활동 표지판</h2>
+    <label class="switch"><input type="checkbox" data-bind="sign.visible" aria-label="표지판 보이기"><span class="track"></span></label>
+  </header>
+  <textarea id="sign-input" rows="2" maxlength="20" placeholder="문구 (20자까지, 두 줄)" aria-label="표지판 문구"></textarea>
+  <div class="chips" id="sign-presets"></div>
+  <div class="row">
+    <span class="row-label">그림</span>
+    <div class="seg icons" id="sign-icons"></div>
+  </div>
+  <div class="row">
+    <span class="row-label">크기</span>
+    <div class="seg">
+      <button type="button" data-set="sign.size:S">작게</button>
+      <button type="button" data-set="sign.size:M">보통</button>
+      <button type="button" data-set="sign.size:L">크게</button>
+    </div>
+  </div>
+</section>
+
+<!-- 설정 서랍 (4-9 G2 순서) -->
+<aside class="panel drawer" data-panel="settings" data-kind="drawer" aria-label="설정" inert>
+  <header class="panel-head sticky">
+    <h2>설정</h2>
+    <span id="status-chip" class="status-chip">친구들이 오고 있어요</span>
+    <button type="button" class="icon-btn" data-close title="닫기 (Esc)" aria-label="닫기"><svg class="ico" aria-hidden="true"><use href="#i-close"/></svg></button>
+  </header>
+
+  <div class="drawer-body">
+    <section class="group">
+      <h3>마이크</h3>
+      <div class="mic-row">
+        <select id="mic-select" aria-label="마이크 장치"></select>
+        <button type="button" class="btn ghost" id="btn-mic">마이크 켜기</button>
+      </div>
+      <p class="hint" id="mic-status"></p>
+    </section>
+
+    <section class="group">
+      <h3>소음계</h3>
+      <div class="meter" id="meter" data-zone="off">
+        <div class="meter-track zones"><i class="meter-fill" id="meter-fill"></i></div>
+        <i class="meter-line"></i>
+      </div>
+      <p class="hint" id="meter-note">마이크를 켜면 소리 크기가 보여요.</p>
+      <label class="switch line"><input type="checkbox" data-bind="meter.showBar"><span class="track"></span><span>화면에 소리 막대 보이기</span></label>
+      <div class="row tight">
+        <span class="row-label">막대 크기</span>
+        <div class="seg">
+          <button type="button" data-set="meter.barSize:S">작게</button>
+          <button type="button" data-set="meter.barSize:M">보통</button>
+          <button type="button" data-set="meter.barSize:L">크게</button>
+        </div>
+      </div>
+      <p class="hint">0~100은 우리 교실에 맞춘 소리 크기예요(데시벨 값은 아니에요). 기준선에 가까우면 주황, 넘으면 빨강이에요.</p>
+      <label class="switch line"><input type="checkbox" data-bind="meter.showOnScreen"><span class="track"></span><span>화면에 소리 구름 보이기</span></label>
+    </section>
+
+    <section class="group">
+      <h3>기준선</h3>
+      <input type="range" class="full" min="5" max="95" step="1" data-bind="meter.threshold" aria-label="기준선">
+      <p class="hint">소리가 선 왼쪽에 있으면 친구들이 와요 (<span data-text="meter.threshold"></span>%)</p>
+      <div class="choices" id="preset-list"></div>
+    </section>
+
+    <section class="group">
+      <h3>우리 교실에 맞추기</h3>
+      <p class="hint" id="calib-hint">5초 조용히, 5초 평소 목소리로 교실 소리를 익혀요.</p>
+      <p class="recal-note" id="recal-note" hidden>백색소음이 바뀌었어요. 다시 맞추기를 권해요.</p>
+      <div class="calib-run" id="calib-run" role="status" hidden>
+        <b id="calib-msg"></b>
+        <div class="calib-bar"><i id="calib-fill"></i></div>
+      </div>
+      <div class="foot-actions">
+        <button type="button" class="btn ghost" id="btn-calib">맞추기 시작</button>
+        <button type="button" class="link-btn" id="btn-calib-reset" hidden>처음 값으로 되돌리기</button>
+      </div>
+    </section>
+
+    <section class="group">
+      <h3>시끄러울 때</h3>
+      <div class="choices">
+        <button type="button" class="choice" data-set="tooLoud:runaway"><b>친구들이 숨어요</b><span>모두 멈췄다가 조용해질 때까지 5초마다 몇 마리씩 숨어요</span></button>
+        <button type="button" class="choice" data-set="tooLoud:freeze"><b>장면이 멈춰요</b><span>친구들은 그대로, 새 친구는 오지 않아요</span></button>
+      </div>
+      <label class="switch line"><input type="checkbox" data-bind="warnFx"><span class="track"></span><span>빨간 테두리·화면 쿵쿵으로 경고하기</span></label>
+    </section>
+
+    <section class="group">
+      <h3>등장 빈도</h3>
+      <div class="choices cols" id="arrival-list">
+        <button type="button" class="choice" data-arrival="8"><b>느긋하게</b><span>약 8분에 한 마리</span></button>
+        <button type="button" class="choice" data-arrival="5"><b>보통</b><span>약 5분</span></button>
+        <button type="button" class="choice" data-arrival="2"><b>활발하게</b><span>약 2분</span></button>
+        <button type="button" class="choice" data-arrival="custom"><b>직접 정하기</b><span>1~30분</span></button>
+      </div>
+      <label class="num-field inline" id="arrival-custom" hidden><input type="number" id="arrival-input" min="1" max="30" inputmode="numeric" aria-label="등장 간격(분)"><span>분에 한 마리</span></label>
+    </section>
+
+    <!-- 등장 친구 (12-08 사용자 요청): 기본 친구만 · 기본 + 그림 친구 · 그림 친구만 -->
+    <section class="group">
+      <h3>등장 친구</h3>
+      <div class="choices">
+        <button type="button" class="choice" data-set="friends.mode:base"><b>기본 친구만</b><span>테마마다 정해진 친구들이 와요</span></button>
+        <button type="button" class="choice" data-set="friends.mode:mix"><b>기본 친구 + 그림 친구</b><span>우리 반이 그린 친구도 섞여서 와요</span></button>
+        <button type="button" class="choice" data-set="friends.mode:only"><b>그림 친구만</b><span>우리 반이 그린 친구만 와요</span></button>
+      </div>
+      <p class="hint" id="friends-note"></p>
+      <button type="button" class="btn ghost" data-open="drawings"><svg class="ico" aria-hidden="true"><use href="#i-image"/></svg>그림 친구 만들기</button>
+    </section>
+
+    <section class="group">
+      <h3>마리 수</h3>
+      <label class="switch line"><input type="checkbox" data-bind="count.show"><span class="track"></span><span>화면에 마리 수 보이기</span></label>
+      <div class="seg wide">
+        <button type="button" data-set="count.mode:total">누적 등장 수</button>
+        <button type="button" data-set="count.mode:now">지금 있는 수</button>
+      </div>
+    </section>
+
+    <section class="group">
+      <h3>미리보기</h3>
+      <p class="hint">모든 친구를 2초 간격으로 불러 봐요. 도감과 마리 수에는 남지 않아요.</p>
+      <button type="button" class="btn ghost" id="btn-preview">모든 친구 불러보기</button>
+    </section>
+
+    <section class="group">
+      <h3>소리</h3>
+      <label class="switch line"><input type="checkbox" data-bind="sfx.on"><span class="track"></span><span>효과음</span></label>
+      <label class="slider-row">
+        <span class="row-label">효과음 크기</span>
+        <input type="range" min="0" max="100" step="1" data-bind="sfx.vol">
+        <output data-text="sfx.vol"></output>
+      </label>
+      <p class="hint">백색소음은 오른쪽 위 소리 버튼에서 골라요.</p>
+    </section>
+
+    <section class="group">
+      <h3>화면</h3>
+      <div class="row">
+        <span class="row-label">움직임 줄이기</span>
+        <div class="seg">
+          <button type="button" data-set="ui.reducedMotion:auto">자동</button>
+          <button type="button" data-set="ui.reducedMotion:on">켜기</button>
+          <button type="button" data-set="ui.reducedMotion:off">끄기</button>
+        </div>
+      </div>
+      <p class="hint" id="motion-note" hidden></p>
+      <div class="row">
+        <span class="row-label">단추 숨기기</span>
+        <div class="seg">
+          <button type="button" data-set="ui.hideButtons:full">전체 화면에서</button>
+          <button type="button" data-set="ui.hideButtons:always">늘</button>
+          <button type="button" data-set="ui.hideButtons:never">안 숨김</button>
+        </div>
+      </div>
+      <p class="hint">마우스를 4초 동안 움직이지 않으면 단추가 사라져요. 마리 수·소리 막대는 남아요.</p>
+      <label class="slider-row">
+        <span class="row-label">창 투명도</span>
+        <input type="range" min="0" max="90" step="10" data-bind="ui.glass">
+        <output data-text="ui.glass" data-suffix="%"></output>
+      </label>
+      <p class="hint">작동 중에 떠 있는 타이머·소리 막대·마리 수·단추 바탕이 비쳐 보여요.</p>
+      <label class="slider-row">
+        <span class="row-label">한 화면 친구 수</span>
+        <input type="range" min="20" max="40" step="1" data-bind="ui.maxOnStage">
+        <output data-text="ui.maxOnStage"></output>
+      </label>
+    </section>
+
+    <footer class="drawer-foot">
+      <p class="privacy">설정과 그림 친구는 이 컴퓨터에만 저장돼요. 마이크 소리는 녹음·저장·전송하지 않아요.</p>
+      <div class="foot-actions">
+        <button type="button" class="link-btn" id="btn-today">오늘 만난 친구</button>
+        <button type="button" class="link-btn" data-open="about">도움말 · 만든 사람</button>
+      </div>
+      <div class="foot-actions">
+        <button type="button" class="link-btn" id="btn-replay-intro">처음 안내 다시 보기</button>
+        <button type="button" class="link-btn" id="btn-clear-all">모든 기록 지우기</button>
+      </div>
+    </footer>
+  </div>
+</aside>
+
+<div id="backdrop" class="backdrop" hidden></div>
+
+<!-- 우리 반 도감 (4-7, 7-1) -->
+<section class="panel modal collection" data-panel="collection" data-kind="modal" role="dialog" aria-modal="true" aria-label="우리 반 도감" tabindex="-1" inert>
+  <header class="panel-head">
+    <h2>우리 반 도감</h2>
+    <span id="collection-sum" class="sum"></span>
+    <button type="button" class="icon-btn" data-close title="닫기 (Esc)" aria-label="닫기"><svg class="ico" aria-hidden="true"><use href="#i-close"/></svg></button>
+  </header>
+  <div class="class-row">
+    <div class="chips" id="class-chips" aria-label="반 고르기"></div>
+    <button type="button" class="chip" id="class-add">+ 반 추가</button>
+    <span class="grow"></span>
+    <button type="button" class="link-btn" id="class-rename">반 이름 바꾸기</button>
+    <button type="button" class="link-btn" id="class-reset">이 반 도감 비우기</button>
+    <button type="button" class="link-btn" id="class-delete">이 반 지우기</button>
+  </div>
+  <form class="class-form" id="class-form" hidden>
+    <input type="text" id="class-name" maxlength="8" placeholder="반 이름 (예: 3반)" aria-label="반 이름" autocomplete="off">
+    <button type="submit" class="btn primary">확인</button>
+    <button type="button" class="btn ghost" id="class-cancel">취소</button>
+    <span class="hint">학생 이름은 적지 않아요. 반 이름만 적어 주세요.</span>
+  </form>
+  <div class="tabs" id="collection-tabs" role="tablist"></div>
+  <div class="collection-body" id="collection-body"></div>
+  <footer class="modal-foot">
+    <span class="hint grow">도감은 이 컴퓨터에만 저장돼요. 파일로 내보내 다른 컴퓨터로 옮길 수 있어요.</span>
+    <button type="button" class="btn ghost" id="btn-export">내보내기</button>
+    <button type="button" class="btn ghost" id="btn-import">가져오기</button>
+    <input type="file" id="import-file" accept="application/json,.json" hidden>
+  </footer>
+</section>
+
+<!-- 오늘의 친구 (4-7 C5, 7-1) -->
+<section class="panel modal today" data-panel="today" data-kind="modal" role="dialog" aria-modal="true" aria-label="오늘 만난 친구" tabindex="-1" inert>
+  <h2 id="today-title">오늘 만난 친구</h2>
+  <div class="today-faces" id="today-faces"></div>
+  <ul class="today-list">
+    <li><b id="today-met">0</b><span>오늘 만난 친구</span></li>
+    <li><b id="today-new">0</b><span>새 친구</span></li>
+    <li><b id="today-quiet">0</b><span>가장 오래 조용했던 시간</span></li>
+  </ul>
+  <div class="intro-actions"><button type="button" class="btn primary" data-close>닫기</button></div>
+</section>
+
+<!-- 그림 친구 (12-08 사용자 결정 「사진 누끼형」): 학생 그림 사진에서 그림만 오려 친구로 -->
+<section class="panel modal drawings" data-panel="drawings" data-kind="modal" role="dialog" aria-modal="true" aria-label="그림 친구" tabindex="-1" inert>
+  <header class="panel-head">
+    <h2>그림 친구</h2>
+    <span id="draw-sum" class="sum"></span>
+    <button type="button" class="icon-btn" data-close title="닫기 (Esc)" aria-label="닫기"><svg class="ico" aria-hidden="true"><use href="#i-close"/></svg></button>
+  </header>
+
+  <div class="draw-view" id="draw-list-view">
+    <div class="draw-add">
+      <button type="button" class="btn primary" id="draw-pick"><svg class="ico" aria-hidden="true"><use href="#i-image"/></svg>사진 고르기</button>
+      <button type="button" class="btn ghost" id="draw-cam"><svg class="ico" aria-hidden="true"><use href="#i-camera"/></svg>카메라로 찍기</button>
+      <input type="file" id="draw-file" accept="image/*" multiple hidden>
+      <p class="hint">흰 종이에 그린 그림을 밝은 곳에서 위에서 찍어 주세요. 여러 장을 한꺼번에 골라도 돼요.</p>
+    </div>
+    <p class="hint draw-empty" id="draw-empty">아직 그림 친구가 없어요. 사진을 고르거나 이 창에 끌어다 놓아 주세요.</p>
+    <div class="draw-grid" id="draw-grid"></div>
+  </div>
+
+  <div class="draw-view draw-busy" id="draw-busy-view" hidden>
+    <p>사진에서 그림을 찾고 있어요…</p>
+  </div>
+
+  <div class="draw-view draw-cam" id="draw-cam-view" hidden>
+    <video id="draw-video" playsinline muted></video>
+    <div class="draw-cam-bar">
+      <select id="draw-cam-select" aria-label="카메라 고르기" hidden></select>
+      <span class="hint grow">실물화상기도 돼요. 찍는 순간 한 장만 쓰고 카메라는 바로 꺼요.</span>
+      <button type="button" class="btn ghost" id="draw-cam-cancel">취소</button>
+      <button type="button" class="btn primary" id="draw-snap"><svg class="ico" aria-hidden="true"><use href="#i-camera"/></svg>찍기</button>
+    </div>
+  </div>
+
+  <div class="draw-view draw-edit" id="draw-edit-view" hidden>
+    <div class="draw-stage">
+      <canvas id="draw-canvas" aria-label="오려 낼 그림. 붓으로 문질러 지우거나 되살려요"></canvas>
+      <i class="draw-ring" id="draw-ring" hidden></i>
+    </div>
+    <div class="draw-side">
+      <div class="draw-preview">
+        <img id="draw-result" alt="오려 낸 그림 미리 보기">
+        <p class="hint" id="draw-none" hidden>그림을 찾지 못했어요. 아래 막대를 오른쪽으로 옮기거나 되살리기 붓으로 칠해 주세요.</p>
+      </div>
+      <div class="draw-sense">
+        <span class="row-label">오려 내기</span>
+        <input type="range" id="draw-sense" min="1" max="9" step="1" aria-label="오려 내기 정도">
+        <div class="draw-ends hint"><span>종이 얼룩 빼기</span><span>흐린 색까지</span></div>
+      </div>
+      <div class="row tight">
+        <span class="row-label">붓</span>
+        <div class="seg"><button type="button" data-draw-tool="erase">지우개</button><button type="button" data-draw-tool="keep">되살리기</button></div>
+      </div>
+      <div class="row tight">
+        <span class="row-label">붓 크기</span>
+        <div class="seg"><button type="button" data-draw-brush="S">작게</button><button type="button" data-draw-brush="M">보통</button><button type="button" data-draw-brush="L">크게</button></div>
+      </div>
+      <div class="draw-acts">
+        <button type="button" class="btn ghost" id="draw-undo"><svg class="ico" aria-hidden="true"><use href="#i-undo"/></svg>되돌리기</button>
+        <button type="button" class="btn ghost" id="draw-flip"><svg class="ico" aria-hidden="true"><use href="#i-flip"/></svg>좌우 뒤집기</button>
+      </div>
+      <p class="hint">이름이 보이면 지우개로 지워 주세요. 친구는 오른쪽을 보고 걸어요.</p>
+      <div class="draw-foot">
+        <span class="hint grow" id="draw-queue"></span>
+        <button type="button" class="btn ghost" id="draw-skip">취소</button>
+        <button type="button" class="btn primary" id="draw-save">저장</button>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- 도움말 · 만든 사람 (11장) -->
+<section class="panel modal about" data-panel="about" data-kind="modal" role="dialog" aria-modal="true" aria-label="도움말과 만든 사람" tabindex="-1" inert>
+  <header class="panel-head">
+    <h2>도움말 · 만든 사람</h2>
+    <button type="button" class="icon-btn" data-close title="닫기 (Esc)" aria-label="닫기"><svg class="ico" aria-hidden="true"><use href="#i-close"/></svg></button>
+  </header>
+  <div class="about-body">
+    <h3>이렇게 써요</h3>
+    <ul>
+      <li>교실이 조용하면 친구들이 하나씩 놀러 오고, 시끄러운 소리가 이어지면 놀라서 숨어요.</li>
+      <li>벌을 주는 도구가 아니에요. <b>학생 평가나 벌점에 쓰지 말아 주세요.</b></li>
+      <li>마이크 소리는 크기만 재요. 녹음·저장·전송하지 않아요.</li>
+      <li>학생 이름은 받지 않아요. 저장하는 것은 설정, 반 이름, 도감 기록, 오려 낸 그림 친구뿐이고 이 컴퓨터에만 남아요.</li>
+      <li>그림 친구는 사진에서 그림만 이 컴퓨터 안에서 오려 내요. 원래 사진은 저장하지 않고 어디로도 보내지 않아요.</li>
+    </ul>
+    <h3>단축키</h3>
+    <ul class="keys left">
+      <li><kbd>Space</kbd> 일시정지</li><li><kbd>F</kbd> 전체 화면</li><li><kbd>T</kbd> 타이머</li><li><kbd>S</kbd> 설정</li>
+      <li><kbd>C</kbd> 도감</li><li><kbd>M</kbd> 소리 끄기</li><li><kbd>↑</kbd><kbd>↓</kbd> 음량</li><li><kbd>H</kbd> 쉿! (마이크 없이 쓸 때. 리모컨 앞·뒤 키도 돼요)</li>
+    </ul>
+    <h3>만든 사람과 쓴 것</h3>
+    <ul>
+      <li>그림·움직임·소리는 모두 이 앱 안에서 코드로 만들었어요. 그림 파일과 음원 파일은 쓰지 않았어요.</li>
+      <li>영감: Shy Safari (기능 아이디어만 참고했어요)</li>
+      <li>글꼴: Pretendard, Jua — SIL Open Font License 1.1</li>
+      <li>움직임: GSAP 3.13 (gsap.com) — GSAP 표준 무료 라이선스</li>
+      <li>도감의 보호종 배지는 공개된 자료로 확인한 것만 달았어요. 등급은 바뀔 수 있어요.</li>
+    </ul>
+  </div>
+</section>
+
+<!-- 첫 실행 안내 3단계 (7-1) -->
+<section class="panel modal intro" data-panel="intro" data-kind="modal" role="dialog" aria-modal="true" aria-label="시작 안내" tabindex="-1" inert>
+  <ol class="steps" id="intro-dots" aria-hidden="true"></ol>
+
+  <div class="intro-step" data-step="1">
+    <h1>쉿! 조용히 하면 친구들이 놀러 와요</h1>
+    <p class="lead">어디로 놀러 갈지 골라 주세요.</p>
+    <div class="theme-cards" id="intro-themes"></div>
+    <div class="intro-actions"><button type="button" class="btn primary" data-intro-next>다음</button></div>
+  </div>
+
+  <div class="intro-step" data-step="2" hidden>
+    <h1>교실 소리를 들어도 될까요?</h1>
+    <p class="lead">교실 소리 크기만 재요. 녹음하거나 어디로 보내지 않아요.</p>
+    <div class="intro-choices">
+      <button type="button" class="choice big" data-intro-mic="mic" aria-pressed="false"><svg class="ico" aria-hidden="true"><use href="#i-mic"/></svg><b>마이크 쓰기</b><span id="intro-mic-desc">교실 소리 크기를 재요</span></button>
+      <button type="button" class="choice big" data-intro-mic="manual" aria-pressed="false"><svg class="ico" aria-hidden="true"><use href="#i-shh"/></svg><b>마이크 없이 쓰기</b><span>시끄러우면 선생님이 H 키로 알려 줘요</span></button>
+    </div>
+    <p class="intro-note" role="status" hidden></p>
+    <div class="intro-actions">
+      <button type="button" class="btn ghost" data-intro-prev>이전</button>
+      <button type="button" class="btn primary" data-intro-next>다음</button>
+    </div>
+  </div>
+
+  <div class="intro-step" data-step="3" hidden>
+    <h1>준비됐어요</h1>
+    <p class="lead">조용히 기다리면 첫 친구가 살금살금 나와요.</p>
+    <ul class="keys">
+      <li><kbd>Space</kbd> 일시정지</li>
+      <li><kbd>F</kbd> 전체 화면</li>
+      <li><kbd>S</kbd> 설정</li>
+      <li><kbd>T</kbd> 타이머</li>
+    </ul>
+    <p class="intro-note" role="status" hidden></p>
+    <div class="intro-actions">
+      <button type="button" class="btn ghost" data-intro-prev>이전</button>
+      <button type="button" class="btn primary" id="btn-start">마이크 없이 시작하기</button>
+    </div>
+  </div>
+</section>
+
+<!-- 확인 창 -->
+<section class="panel modal confirm" data-panel="confirm" data-kind="confirm" role="alertdialog" aria-modal="true" aria-labelledby="confirm-title" tabindex="-1" inert>
+  <h2 id="confirm-title"></h2>
+  <p id="confirm-body"></p>
+  <div class="intro-actions">
+    <button type="button" class="btn ghost" id="confirm-cancel">취소</button>
+    <button type="button" class="btn primary" id="confirm-ok">확인</button>
+  </div>
+</section>
+
+<div id="toast" class="toast" role="status" aria-live="polite"></div>
+<pre id="debug" class="debug" hidden></pre>
+
+<!-- script 로드 순서 (8-2) -->
+<script src="js/core.js"></script>
+<script src="js/store.js"></script>
+<script src="js/characters.js"></script>
+<script src="themes/forest.js"></script>
+<script src="themes/village.js"></script>
+<script src="themes/jeju.js"></script>
+<script src="themes/safari.js"></script>
+<script src="themes/christmas.js"></script>
+<script src="themes/space.js"></script>
+<script src="lib/gsap.min.js"></script>
+<script src="lib/MotionPathPlugin.min.js"></script>
+<script src="lib/CustomEase.min.js"></script>
+<script src="js/motion.js"></script>
+<script src="js/stage.js"></script>
+<script src="js/weather.js"></script>
+<script src="js/mic.js"></script>
+<script src="js/judge.js"></script>
+<script src="js/ambient.js"></script>
+<script src="js/sfx.js"></script>
+<script src="js/collection.js"></script>
+<script src="js/cutout.js"></script>
+<script src="js/drawings.js"></script>
+<script src="js/spawner.js"></script>
+<script src="js/alarm.js"></script>
+<script src="js/sign.js"></script>
+<script src="js/timer.js"></script>
+<script src="js/ui.js"></script>
+</body>
+</html>

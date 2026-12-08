@@ -1,0 +1,112 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>캐릭터 줄 세우기 — 쉿! 친구들이 와요 (개발용)</title>
+<meta name="robots" content="noindex">
+<style>
+  /* 개발용 (PRD 5-8, 8-7): 3가지 크기 · 좌우 반전 · 실루엣 · 대기 동작 · 표정을 한 화면에 */
+  body { margin: 0; padding: 24px 28px 60px; background: #F5EFE6; color: #3B2F2F; font: 15px/1.5 'Pretendard Variable', Pretendard, 'Malgun Gothic', sans-serif; }
+  h1 { font-size: 22px; margin: 0 0 4px; }
+  p.note { margin: 0 0 16px; color: #6F625C; }
+  .bar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-bottom: 18px; position: sticky; top: 0; background: #F5EFE6; padding: 8px 0; z-index: 2; }
+  .bar button { font: inherit; border: 0; border-radius: 999px; padding: 8px 16px; background: #FFFDF8; color: inherit; cursor: pointer; box-shadow: 0 2px 6px rgba(59,47,47,.12); }
+  .bar button[aria-pressed="true"] { background: #3B2F2F; color: #FFFDF8; }
+  .bar .gap { width: 16px; }
+  h2 { font-size: 17px; margin: 26px 0 8px; }
+  .strip { display: flex; flex-wrap: wrap; gap: 6px 14px; align-items: flex-end; padding: 14px 18px; border-radius: 16px; background: #DDEBD6; margin-bottom: 10px; }
+  .strip figure { margin: 0; text-align: center; font-size: 12px; }
+  .strip svg { width: 48px; height: 48px; }
+  .row { display: grid; grid-template-columns: 110px repeat(8, auto) 1fr; gap: 14px; align-items: end; padding: 12px 18px; border-radius: 16px; background: #FFFDF8; margin-bottom: 8px; }
+  .row .name { align-self: center; font-weight: 700; }
+  .row .name small { display: block; font-weight: 500; color: #6F625C; }
+  .cell { text-align: center; font-size: 11px; color: #6F625C; }
+  .cell svg { display: block; margin: 0 auto 2px; }
+  .flip svg { transform: scaleX(-1); }
+  .bg { border-radius: 12px; padding: 4px 8px 0; }
+  body[data-bg="forest"] .bg { background: #CFE3C9; } body[data-bg="village"] .bg { background: #EADFC0; } body[data-bg="jeju"] .bg { background: #7DB6CF; } body[data-bg="safari"] .bg { background: #EAD7A8; } body[data-bg="christmas"] .bg { background: #C9D6E8; } body[data-bg="space"] .bg { background: #2B2F5E; }
+  /* 비교용: 펜 선을 뺀 판 (PRD 5-1 원래 안 '외곽선 없음'). 12-03 사용자가 펜 선으로 정함 */
+  body.nopen .chr .ol { display: none; } body.nopen .chr .ii { display: none; }
+</style>
+</head>
+<body data-bg="forest">
+<h1>캐릭터 줄 세우기</h1>
+<p class="note">같은 테마를 한 줄로 세웠을 때 눈 크기 · 볼터치 · 채도 · 둥글기가 통일돼 보이는지, 48px에서도 알아보는지 봅니다.</p>
+<div class="bar" id="bar"></div>
+<div id="out"></div>
+
+<script src="../js/core.js"></script>
+<script src="../js/characters.js"></script>
+<script src="../themes/forest.js"></script>
+<script src="../themes/village.js"></script>
+<script src="../themes/jeju.js"></script>
+<script src="../themes/safari.js"></script>
+<script src="../themes/christmas.js"></script>
+<script src="../themes/space.js"></script>
+<script src="../lib/gsap.min.js"></script>
+<script src="../lib/MotionPathPlugin.min.js"></script>
+<script src="../lib/CustomEase.min.js"></script>
+<script src="../js/motion.js"></script>
+<script>
+(function () {
+  const RARITY = { common: '자주 만나요', uncommon: '가끔 만나요', rare: '아주 귀해요' };
+  const q = new URLSearchParams(location.search);
+  let theme = q.get('theme') || 'all';
+  const out = document.getElementById('out'), bar = document.getElementById('bar');
+  const sized = (id, px, opt) => Shh.char.svg(id, opt).replace('<svg ', '<svg width="' + px + '" height="' + px + '" ');
+  const cell = (html, label, cls) => '<div class="cell ' + (cls || '') + '">' + html + label + '</div>';
+
+  /* ?sheet=forest&px=180&face=surprise : 한 테마를 크게 한 장으로 (그림 점검용) */
+  function sheet(t) {
+    const px = Number(q.get('px')) || 180, face = q.get('face') || 'base', from = Number(q.get('from')) || 0;
+    const ids = (q.get('ids') ? q.get('ids').split(',') : (Shh.speciesOf[t] || [])).slice(from);
+    document.body.dataset.bg = t;
+    document.body.style.padding = '8px';
+    document.querySelector('h1').remove(); document.querySelector('.note').remove(); bar.remove();
+    out.innerHTML = '<div class="bg" style="display:flex;flex-wrap:wrap;gap:0 6px;padding:6px">' + ids.map((id) =>
+      '<figure style="margin:0;text-align:center;font-size:12px">' + sized(id, px).replace('data-face="base"', 'data-face="' + face + '"') + Shh.species[id].name + '</figure>').join('') + '</div>' +
+      '<div class="strip" style="margin-top:6px">' + ids.map((id) => '<figure>' + Shh.char.svg(id, { small: true }) + '</figure>').join('') + ids.map((id) => '<figure>' + Shh.char.svg(id, { sil: true, small: true }) + '</figure>').join('') + '</div>';
+  }
+
+  function draw() {
+    if (q.get('sheet')) { sheet(q.get('sheet')); return; }
+    const themes = theme === 'all' ? Shh.themeOrder : [theme];
+    document.body.dataset.bg = themes[0];
+    let html = '';
+    themes.forEach((t) => {
+      const ids = Shh.speciesOf[t] || [];
+      html += '<h2>' + Shh.themes[t].name + ' · ' + ids.length + '종</h2>';
+      html += '<div class="strip">' + ids.map((id) => '<figure>' + Shh.char.svg(id, { small: true }) + '</figure>').join('') +
+        '<span style="width:24px"></span>' + ids.map((id) => '<figure>' + Shh.char.svg(id, { sil: true, small: true }) + '</figure>').join('') + '</div>';
+      ids.forEach((id) => {
+        const sp = Shh.species[id];
+        html += '<div class="row"><div class="name">' + sp.name + '<small>' + RARITY[sp.rarity] + ' · ' + sp.size + ' · ' + sp.move + '</small></div>' +
+          cell(sized(id, 168), '크게') + cell(sized(id, 96), '보통') + cell(sized(id, 48, { small: true }), '48px') +
+          cell(sized(id, 96), '좌우 반전', 'flip') + cell(sized(id, 96, { sil: true }), '실루엣') +
+          cell('<div class="bg"><span data-idle="' + id + '">' + sized(id, 132) + '</span></div>', '대기 동작') +
+          cell(['happy', 'surprise', 'relief'].map((f) => sized(id, 64).replace('data-face="base"', 'data-face="' + f + '"')).join('').replace(/<svg /g, '<svg style="display:inline-block" '), '기쁨 · 놀람 · 안도') +
+          '<div></div></div>';
+      });
+    });
+    out.innerHTML = html;
+    out.querySelectorAll('[data-idle] svg').forEach((svg) => {
+      const sp = Shh.species[svg.dataset.species];
+      Shh.motion.idle(Shh.motion.rig(svg), sp.idle);
+    });
+  }
+
+  function buttons() {
+    const b = (label, on, fn) => { const el = document.createElement('button'); el.textContent = label; el.setAttribute('aria-pressed', String(on)); el.onclick = fn; bar.appendChild(el); };
+    bar.innerHTML = '';
+    b('전체', theme === 'all', () => { theme = 'all'; buttons(); draw(); });
+    Shh.themeOrder.forEach((t) => b(Shh.themes[t].name, theme === t, () => { theme = t; buttons(); draw(); }));
+    const gap = document.createElement('span'); gap.className = 'gap'; bar.appendChild(gap);
+    b('펜 선 빼고 보기(비교용)', document.body.classList.contains('nopen'), () => { document.body.classList.toggle('nopen'); buttons(); });
+  }
+  buttons();
+  draw();
+})();
+</script>
+</body>
+</html>
