@@ -49,7 +49,11 @@
     put(setup, 'hidden', active);
     if (card.dataset.state !== status) card.dataset.state = status;
     /* 흐르거나 멈춘 동안은 시간만 작게(12-08, app.css .is-compact). 끝나면 원래 카드로 */
-    card.classList.toggle('is-compact', status === 'running' || status === 'paused');
+    const compact = status === 'running' || status === 'paused';
+    if (card.classList.contains('is-compact') !== compact) {
+      card.classList.toggle('is-compact', compact);
+      document.body.classList.toggle('timer-compact', compact);   // 오른쪽 위 창이 작은 타이머를 피해 옆으로 비키지 않게(app.css)
+    }
     if (!active) return;
     const key = t.display;
     if (viewKey !== key || force) { viewKey = key; $('timer-view').innerHTML = (VIEW[key] || VIEW.numbers)(); lastShown = -1; }

@@ -168,6 +168,7 @@ body[data-sign="stars"] .sign { background: #2B2F5E; color: #FFF3C4; border-radi
 .corner-tl { top: var(--gap); left: var(--gap); }
 .corner-tr { top: var(--gap); right: var(--gap); }
 .corner-bl { bottom: var(--gap); left: var(--gap); }
+.corner-br { bottom: var(--gap); right: var(--gap); }
 
 .round-btn, .pill-btn, .bar, .count-badge, .level {
   background: var(--chrome-bg); color: var(--ink); box-shadow: var(--chrome-shadow);
@@ -392,6 +393,25 @@ select:focus-visible, textarea:focus-visible, input[type="number"]:focus-visible
 .popover.is-open, .card.is-open { transform: none; }
 .popover { z-index: var(--z-pop); }
 .card { z-index: var(--z-card); }
+/* 오른쪽 아래 단추가 여는 창(집중 타이머·등장 친구, 12-09)은 그 단추 바로 위에 뜬다. --br-h는 오른쪽 아래 단추 줄의 높이 */
+body { --br-h: var(--tap); }
+.timer-card, .pop-br {
+  top: auto; bottom: calc(var(--gap) + var(--br-h) + .75rem); transform: translateY(.5rem);
+  max-height: calc(100vh - var(--gap) * 2 - var(--br-h) - .75rem);
+}
+.timer-card.is-open, .pop-br.is-open { transform: none; }
+.friends-pop { width: 25rem; }
+/* 좁은 화면에서는 오른쪽 아래 단추가 가운데 단추 줄과 겹치지 않게 두 줄(1100px 아래는 세 줄)로 접는다. 집중 타이머는 늘 맨 아래 모서리 */
+@media (max-width: 1320px) {
+  body { --br-h: calc(var(--tap) * 2 + .75rem); }
+  .corner-br { display: grid; grid-template-columns: auto auto; justify-items: end; }
+  .corner-br [data-open="timer"] { grid-column: 2; }
+}
+@media (max-width: 1100px) {
+  body { --br-h: calc(var(--tap) * 3 + 1.5rem); }
+  .corner-br { grid-template-columns: auto; }
+  .corner-br [data-open="timer"] { grid-column: auto; }
+}
 .theme-pop { width: 23rem; }
 .ambient-pop { width: 25rem; }
 .sign-pop { width: 24rem; }
@@ -424,9 +444,9 @@ body { --timer-w: 22rem; }
 body[data-timer-size="S"] { --timer-w: 18.5rem; }
 body[data-timer-size="L"] { --timer-w: min(38rem, 92vw); }
 .timer-card { width: var(--timer-w); }
-/* 타이머가 떠 있으면 다른 창은 그 왼쪽에 나란히 뜬다 */
+/* 타이머가 떠 있으면 다른 창은 그 왼쪽에 나란히 뜬다. 흐르는 작은 타이머는 아래쪽에 낮게 떠서 오른쪽 위 창과는 겹치지 않는다 */
 @media (min-width: 900px) {
-  body.timer-open .popover { right: calc(var(--gap) + var(--timer-w) + .75rem); }
+  body.timer-open .pop-br, body.timer-open:not(.timer-compact) .popover { right: calc(var(--gap) + var(--timer-w) + .75rem); }
 }
 .timer-set { display: flex; justify-content: center; gap: 1rem; margin-bottom: .9rem; }
 .num-field.big input { width: 6.4rem; padding: .25rem .3rem; font-family: var(--font-round); font-size: 2.4rem; }
@@ -463,18 +483,18 @@ body[data-timer-size="L"] { --timer-w: min(38rem, 92vw); }
 .timer-card.is-compact[data-display="numbers"] { width: auto; }
 .timer-card.is-compact .timer-view { padding: 0; }
 .timer-card.is-compact .t-digits { min-width: 3.3em; text-shadow: var(--halo-text); }
-.timer-card.is-compact .panel-head { position: absolute; left: -.8rem; top: -.8rem; margin: 0; }
+.timer-card.is-compact .panel-head { position: absolute; left: -1.3rem; top: 50%; transform: translateY(-50%); margin: 0; }
 .timer-card.is-compact .panel-head h2 { display: none; }
 .timer-card.is-compact .panel-head .icon-btn { width: 2.6rem; height: 2.6rem; background: var(--paper); box-shadow: var(--shadow); }
-.timer-card.is-compact .timer-actions { position: absolute; right: 0; top: calc(100% + .5rem); width: max(100%, 16rem); padding: .3rem; border-radius: 999px; background: var(--paper); box-shadow: var(--shadow-deep); }
+.timer-card.is-compact .timer-actions { position: absolute; right: 0; bottom: calc(100% + .5rem); width: max(100%, 16rem); padding: .3rem; border-radius: 999px; background: var(--paper); box-shadow: var(--shadow-deep); }
 .timer-card.is-compact .timer-actions .btn { min-height: 2.75rem; }
-.timer-card.is-compact .panel-head .icon-btn, .timer-card.is-compact .timer-actions { opacity: 0; pointer-events: none; transform: translateY(-.3rem); transition: opacity .18s ease, transform .18s ease; }
+.timer-card.is-compact .panel-head .icon-btn, .timer-card.is-compact .timer-actions { opacity: 0; pointer-events: none; transform: translateY(.3rem); transition: opacity .18s ease, transform .18s ease; }
 .timer-card.is-compact.is-hot .panel-head .icon-btn, .timer-card.is-compact.is-hot .timer-actions,
 .timer-card.is-compact:focus-within .panel-head .icon-btn, .timer-card.is-compact:focus-within .timer-actions { opacity: 1; pointer-events: auto; transform: none; }
 .timer-card.is-compact.is-hot { background: var(--paper); box-shadow: var(--shadow-deep); }
 .timer-card[data-state="paused"] .t-digits { opacity: .5; }
-/* 단추가 숨으면 작은 타이머가 모서리로 올라가고, 마우스를 그 위에 둔 채여도 단추는 접힌다 */
-body.chrome-hidden .timer-card.is-compact.is-open { transform: translateY(calc(-1 * (var(--tap) + .75rem))); background: var(--chrome-bg); box-shadow: var(--chrome-shadow); }
+/* 단추가 숨으면 작은 타이머가 모서리로 내려가고, 마우스를 그 위에 둔 채여도 단추는 접힌다 */
+body.chrome-hidden .timer-card.is-compact.is-open { transform: translateY(calc(var(--br-h) + .75rem)); background: var(--chrome-bg); box-shadow: var(--chrome-shadow); }
 body.chrome-hidden .timer-card.is-compact .panel-head .icon-btn, body.chrome-hidden .timer-card.is-compact .timer-actions { opacity: 0; pointer-events: none; }
 
 /* ───────── 설정 서랍 (폭 420px) ───────── */

@@ -131,7 +131,7 @@
     return null;
   }
 
-  /* ───────── 설정 서랍의 '등장 친구' 안내 ───────── */
+  /* ───────── 오른쪽 아래 '등장 친구 설정' 창의 안내 ───────── */
   function renderNote() {
     const el = $('friends-note');
     if (!el) return;
