@@ -156,7 +156,8 @@
     id: 'forest', name: '우리 숲', desc: '다람쥐, 고라니와 반달가슴곰',
     zones: {
       ground: { y: [0.75, 0.9] },
-      tree: { points: [[396, 448], [368, 614], [1508, 508], [1538, 648]], depth: 0.82 },
+      /* 새가 앉는 자리: 소나무 가지 방석 둘·잎 방석 위 셋, 참나무 가지 둘·잎 덩이 위 둘 (12-09 늘림, 앉은 새는 4마리까지) */
+      tree: { points: [[396, 448], [368, 614], [1508, 508], [1538, 648], [142, 297], [455, 305], [372, 208], [1487, 279], [1795, 245]], depth: 0.82, max: 4 },
       sky: { y: [0.1, 0.36] }
     },
     hides: [{ x: 266, top: 912, w: 320 }, { x: 1690, top: 906, w: 300 }],
@@ -263,7 +264,7 @@
 
   D({
     id: 'woodpecker', name: '딱따구리', theme: 'forest',
-    rarity: 'common', size: 0.055, habitat: 'tree', move: 'fly', idle: ['peck', 'tilt', 'wing'], tall: 122,
+    rarity: 'common', size: 0.055, habitat: 'tree', move: 'fly', forage: 'hop', idle: ['peck', 'tilt', 'wing'], tall: 122,
     palette: { base: '#4F4747', belly: '#F6EFE2', cap: '#E5533D', bill: '#8A8F99' },
     build: (h, c, kit) => kit.bird(c, {
       body: [94, 150, 30, 31], shadow: 30, legFill: '#8A8F99',

@@ -235,7 +235,8 @@
     id: 'village', name: '시골 할머니댁', desc: '병아리, 송아지와 삽살개',
     zones: {
       ground: { y: [0.77, 0.9] },
-      roof: { points: [[1310, 444], [1590, 444], [452, 504], [760, 682]], depth: 0.82 },
+      /* 새가 앉는 자리: 기와 용마루 셋, 감나무 가지 둘, 돌담, 장독 뚜껑 둘, 평상 (12-09 늘림, 앉은 새는 4마리까지) */
+      roof: { points: [[1310, 444], [1590, 444], [452, 504], [760, 682], [1450, 446], [232, 594], [1040, 680], [934, 690], [660, 806]], depth: 0.82, max: 4 },
       sky: { y: [0.08, 0.36] }
     },
     hides: [{ x: 290, top: 905, w: 360 }, { x: 1712, top: 925, w: 300 }],
@@ -310,7 +311,7 @@
 
   D({
     id: 'sparrow', name: '참새', theme: 'village',
-    rarity: 'common', size: 0.048, habitat: 'roof', move: 'fly', idle: ['tilt', 'wing', 'peck'], tall: 116,
+    rarity: 'common', size: 0.048, habitat: 'roof', move: 'fly', forage: 'hop', idle: ['tilt', 'wing', 'peck'], tall: 116,
     palette: { base: '#B98A5A', belly: '#F3E6D0', cap: '#8A5A33', dark: '#4A3A32' },
     build: (h, c, kit) => kit.bird(c, {
       body: [94, 152, 31, 28], shadow: 32, legFill: '#C99A76',
@@ -395,7 +396,7 @@
 
   D({
     id: 'magpie', name: '까치', theme: 'village',
-    rarity: 'uncommon', size: 0.07, habitat: 'roof', move: 'fly', idle: ['tail', 'tilt', 'wing'], tall: 126,
+    rarity: 'uncommon', size: 0.07, habitat: 'roof', move: 'fly', forage: 'hop', idle: ['tail', 'tilt', 'wing'], tall: 126,
     palette: { base: '#3F3D4A', shade: '#2E2C38', belly: '#FFFDF8', blue: '#3E6FB0', bill: '#77757F' },
     build: (h, c, kit) => kit.bird(c, {
       body: [94, 148, 34, 30], legFill: '#6A6878',

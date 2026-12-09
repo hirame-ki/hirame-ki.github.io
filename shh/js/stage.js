@@ -402,13 +402,81 @@
     return Math.min(m, Math.hypot(q.x - x, (q.y - y) * 1.7) - ((a.px || 0) + (px || 0)) * 0.22);
   }, 9999);
 
+  /* ───────── 새가 앉는 자리 (12-09 사용자 「새 두 종이 같은 자리만 오가며 동선이 겹쳐 한 마리만 보임 — 다양하게, 다른 맵도」) ─────────
+     맵마다 앉을 자리를 9~11곳으로 늘렸고(테마 zones.*.points), 고를 때는
+     - 지금 화면에 보이는 자리만 센다: 16:9보다 좁은 화면(16:10·4:3 전자칠판, 작은 창)은 가장자리 자리가 화면 밖이다.
+       예전엔 화면 밖 자리도 빈자리로 세어서, 남은 자리에 두 마리가 그대로 겹쳐 앉았다
+     - 표지판 밑, 다른 새가 앉았거나 날아가 앉을 자리 곁(90px, 큰 새는 몸의 1.3배),
+       키 큰 땅 친구(산타·기린…)가 앞을 가리고 선 자리는 뺀다. 땅 친구도 앉은 새 앞은 피해 선다(blocksBird) */
+  const perchPx = (id, z) => Shh.char.basePx(id) * (typeof z.depth === 'number' ? z.depth : 0.82);
+  function perchSpots(z, px) {
+    const box = signBox();
+    return (z.points || []).filter((p) => p[0] > view.x0 + 60 && p[0] < view.x1 - 60 && p[1] - px * 0.9 > view.y0 + 8 && !underSign(box, p[0], p[1], px));
+  }
+  /* (x, y)에서 가장 가까운 다른 친구까지 거리 — 가는 중인 친구는 갈 자리(goal)에 있다고 친다 */
+  const crowdAt = (x, y, self) => actors.reduce((m, b) => {
+    if (b === self || b.state === 'gone') return m;
+    const q = (b.flying || b.state === 'entering') && b.goal ? b.goal : b;
+    return Math.min(m, Math.hypot(q.x - x, (q.y - y) * 1.7));
+  }, 9999);
+  /* 종 id인 땅 친구가 (x, y)에 배율 s로 서면, 발이 (bx, by)인 새의 몸 아래쪽을 가리는가 */
+  const covers = (id, x, y, s, bx, by) => {
+    const sp = Shh.species[id], k = Shh.char.basePx(id) * s;
+    return by < y - 4 && y - k * ((sp && sp.tall) || 140) / 200 < by - 26 && Math.abs(bx - x) < k * 0.36 + 16;
+  };
+  /* 땅 친구가 설 자리 (x, y)가 앉은 새(날아가 앉을 새) 앞을 가리는가 */
+  const blocksBird = (id, x, y, s, self) => actors.some((b) => {
+    if (b === self || b.state === 'gone' || !b.home) return false;
+    const q = (b.flying || b.state === 'entering') && b.goal ? b.goal : b;
+    return (q.zone || b.zone) === b.home && covers(id, x, y, s, q.x, q.y);
+  });
+  /* 새 자리 (bx, by) 앞을 땅 친구가 가리고 섰는가(걸어가는 중이면 갈 자리 기준) */
+  const perchHidden = (bx, by, self) => actors.some((b) => {
+    if (b === self || b.state === 'gone' || b.home || Shh.floats(b.sp) || (b.zone && b.zone.points)) return false;
+    const q = (b.roaming || b.state === 'entering') && b.goal ? b.goal : b;
+    return covers(b.id, q.x, q.y, q.s || b.s || 1, bx, by);
+  });
+  /* 12-09 사용자 「겹쳐서 한 마리만 보임 — 다른 맵도 점검」: 실측(4분, 22마리)에서 작은 친구가 큰 친구(산타·순록·곰·기린·타조·송아지…)
+     바로 뒤에 서서 몸의 반 넘게 가린 채 지내는 일이 맵마다 36~114번 있었다. 자리를 고를 때 이런 자리는 피한다.
+     이 자리에 서면 다른 친구에게 몸의 반 넘게 가려지거나 다른 친구를 반 넘게 가리는가(상자: 발 x±몸 0.25배, 키 tall, 앞뒤는 zOf처럼) */
+  function hidesAt(sp, x, y, s, self) {
+    const k = Shh.char.basePx(sp.id) * s, h = k * ((sp.tall || 140) / 200), area = k * 0.5 * h;
+    const z = Shh.floats(sp) ? 200 + s * 600 : y;
+    return actors.some((b) => {
+      if (b === self || b.state === 'gone' || b.state === 'leaving' || b.state === 'fleeing') return false;
+      const q = (b.flying || b.state === 'entering') && b.goal ? b.goal : b;
+      const bs = q.s || b.s || 1, kb = Shh.char.basePx(b.id) * bs, hb = kb * ((b.sp.tall || 140) / 200);
+      const w = Math.min(x + k * 0.25, q.x + kb * 0.25) - Math.max(x - k * 0.25, q.x - kb * 0.25);
+      if (w <= 0) return false;
+      const hh = Math.min(y, q.y) - Math.max(y - h, q.y - hb);
+      if (hh <= 0) return false;
+      const zb = Shh.floats(b.sp) ? 200 + bs * 600 : q.y;
+      return w * hh > (zb > z ? area : kb * 0.5 * hb) * 0.5;
+    });
+  }
+  function freePerches(z, self, px) {
+    const room = Math.max(90, px * 1.3);
+    return perchSpots(z, px).filter((p) => crowdAt(p[0], p[1], self) >= room && !perchHidden(p[0], p[1], self));
+  }
+  /* 이 종의 새가 지금 앉을 수 있는 빈자리 수 (spawner.choose) */
+  function perchRoom(id) {
+    const z = zoneOf(Shh.species[id].habitat);
+    return z.points ? freePerches(z, null, perchPx(id, z)).length : 0;
+  }
+
   /* 종의 서식 자리에서, 다른 친구와 가장 덜 겹치는 곳을 고른다 */
   function place(sp) {
     const z = zoneOf(sp.habitat);
     const px = Shh.char.basePx(sp.id);
     let best = null;
     if (z.points) {
-      z.points.forEach((p) => {
+      /* 빈 가지 가운데 아무 데나(덜 붐빌수록 조금 더). 예전처럼 늘 가장 먼 끝자리만 고르면 새들이 같은 몇 자리만 쓴다 */
+      freePerches(z, null, perchPx(sp.id, z)).forEach((p) => {
+        const d = Math.min(crowdAt(p[0], p[1]), 600) * 0.4 + rnd(0, 320);
+        if (!best || d > best.d) best = { x: p[0], y: p[1], d };
+      });
+      /* 빈자리가 없을 때(미리보기처럼 choose를 거치지 않을 때)만 예전처럼 가장 덜 붐비는 자리 */
+      if (!best) z.points.forEach((p) => {
         const d = gap(p[0], p[1]) + rnd(0, 40);
         if (p[0] > view.x0 + 60 && p[0] < view.x1 - 60 && (!best || d > best.d)) best = { x: p[0], y: p[1], d };
       });
@@ -422,7 +490,8 @@
       const x = rnd(x0, x1), y = rnd(y0, Math.max(y0 + 1, y1));
       if (inHide(x, y, px * 0.3)) continue;
       if (underSign(box, x, y, px)) continue;
-      const d = gap(x, y, null, px);
+      if (!Shh.floats(sp) && blocksBird(sp.id, x, y, depthAt(z, y))) continue;   // 앉은 새 앞을 가리고 서지 않게(12-09)
+      const d = gap(x, y, null, px) - (hidesAt(sp, x, y, depthAt(z, y), null) ? 400 : 0);   // 큰 친구 뒤에 숨거나 남을 가리는 자리는 뒤로(12-09)
       if (!best || d > best.d) best = { x, y, d };
     }
     if (!best) best = { x: rnd(x0, x1), y: rnd(y0, y1) };
@@ -436,7 +505,8 @@
     if (!z || z.points || !z.y) return null;
     const px = a.px, base = Shh.char.basePx(a.id), float = Shh.floats(a.sp);
     const slow = a.sp.move === 'burrow' && a.sp.habitat === 'floor';   // 불가사리·성게: 조금씩 기어간다
-    const far = slow ? [70, 220] : (float ? [140, 560] : [170, 780]);
+    const bird = !!a.home;   // 땅에 내려와 노는 새(12-09): 콩콩 몇 걸음씩
+    const far = slow ? [70, 220] : (bird ? [60, 240] : (float ? [140, 560] : [170, 780]));
     const mx = Math.max(110, px * 0.5);
     const x0 = Math.max(view.x0 + mx, z.x ? z.x[0] * W : 0), x1 = Math.min(view.x1 - mx, z.x ? z.x[1] * W : W);
     const y0 = Math.max(z.y[0] * H, view.y0 + base * 0.9), y1 = Math.max(y0 + 1, Math.min(z.y[1] * H, view.y1 - 70));
@@ -449,7 +519,10 @@
       const y = clamp(a.y + Math.sin(ang) * r * (float ? 0.55 : 0.22), y0, y1);
       if (Math.hypot(x - a.x, y - a.y) < far[0] * 0.6) continue;
       if (inHide(x, y, px * 0.3) || underSign(box, x, y, px)) continue;
-      const score = Math.min(gap(x, y, a, px), 380) + rnd(0, 140);
+      if (!float && !bird && blocksBird(a.id, x, y, z.depth === undefined ? depthAt(z, y) : a.s, a)) continue;   // 앉은 새 앞은 피해 선다(12-09)
+      const g = gap(x, y, a, px);
+      let score = Math.min(g, 380) + (g > 0 ? rnd(0, 140) : 0);   // 다른 친구와 겹칠 자리는 운으로 뽑히지 않게(12-09)
+      if (hidesAt(a.sp, x, y, z.depth === undefined ? depthAt(z, y) : a.s, a)) score -= 400;   // 큰 친구 뒤·남을 가리는 자리는 뒤로
       if (!best || score > best.score) best = { x, y, score };
     }
     if (!best) return null;
@@ -470,46 +543,111 @@
     return { x, y, s: z.depth === undefined ? depthAt(z, y) : a.s, zone: z };
   }
 
-  /* 새가 가끔 날아오르는 길 (12-03): 가지(지붕)를 떠나 하늘을 크게 돌고, 비어 있는 다른 가지에 앉는다.
-     앉을 데가 없으면 제자리로 돌아온다. 하늘다람쥐(glide)는 돌지 않고 다른 가지로 미끄러져 간다 */
-  function flight(a) {
-    const z = a.zone;
-    if (!z || !z.points) return null;
+  /* 날고 있는 다른 새와 다른 하늘 높이(12-09): 몇 번 뽑아 다른 새들의 높이(band)에서 가장 먼 값 */
+  function skyBand(a, lo, hi) {
+    const used = actors.filter((b) => b !== a && b.flying && typeof b.band === 'number').map((b) => b.band);
     let best = null;
-    z.points.forEach((p) => {
-      if (p[0] < view.x0 + 60 || p[0] > view.x1 - 60) return;
-      /* 날아가는 중인 친구는 내려앉을 자리(goal)에 있다고 친다: 두 마리가 한 가지로 가지 않게 */
-      const d = actors.reduce((m, b) => {
-        if (b === a || b.state === 'gone') return m;
-        const q = (b.flying || b.state === 'entering') && b.goal ? b.goal : b;
-        return Math.min(m, Math.hypot(q.x - p[0], (q.y - p[1]) * 1.7));
-      }, 9999);
-      if (d < 90) return;
-      const self = Math.hypot(a.x - p[0], a.y - p[1]) < 12;
-      const score = d + rnd(0, 160) - (self ? 400 : 0);
-      if (!best || score > best.score) best = { x: p[0], y: p[1], score };
+    for (let i = 0; i < 8; i++) {
+      const y = rnd(lo, Math.max(lo + 1, hi));
+      const d = used.reduce((m, u) => Math.min(m, Math.abs(u - y)), 9999);
+      if (!best || d > best.d) best = { y, d };
+    }
+    return best.y;
+  }
+  /* 날아가는 길의 점이 표지판에 가리지 않게: 표지판 아래로 내린다 (표지판은 끌어서 옮길 수 있어 그때그때 잰다) */
+  const belowSign = (via, px) => {
+    const box = signBox();
+    if (box) via.forEach((p) => { if (p.x > box.x0 - 80 && p.x < box.x1 + 80) p.y = Math.max(p.y, box.y1 + px + 16); });
+    return via;
+  };
+
+  /* 새가 가끔 날아오르는 길 (12-03, 12-09 사용자 「동선을 다양하게」): 비어 있는 다른 가지(지붕·바위)에 앉는다.
+     - 짧게(45%): 가까운 가지로 낮은 무지개 한 번
+     - 크게: 가운데 쪽으로 크게 돌기 · 바깥쪽으로 나갔다 돌아오기 · 제자리 위에서 한 바퀴 휘돌기 가운데 하나
+     - 날고 있는 다른 새와는 다른 높이로(skyBand), 방금 앉았던 두 자리는 덜 고른다(a.recent)
+     - 땅에 내려왔던 새(forage)는 비스듬히 날아올라 빈 가지로. 빈 가지가 없으면 땅에서 더 논다(null)
+     앉을 데가 없으면 하늘을 돌아 제자리로 온다. 하늘다람쥐(glide)는 돌지 않고 낮은 쪽 가지로 미끄러져 간다 */
+  function flight(a) {
+    const z = a.home || a.zone;
+    if (!z || !z.points) return null;
+    const grounded = a.zone !== z, px = perchPx(a.id, z);
+    let spots = freePerches(z, a, px).filter((p) => Math.hypot(a.x - p[0], a.y - p[1]) > 12);
+    if (a.sp.glide && !grounded) { const down = spots.filter((p) => p[1] > a.y - 40); if (down.length) spots = down; }   // 미끄러지기는 위로 못 간다
+    if (!spots.length) {
+      if (grounded) return null;
+      spots = [[a.x, a.y]];
+    }
+    const recent = a.recent || [];
+    const short = !grounded && Math.random() < 0.45;
+    let best = null;
+    spots.forEach((p) => {
+      const d = Math.hypot(p[0] - a.x, p[1] - a.y);
+      let score = Math.min(crowdAt(p[0], p[1], a), 500) * 0.4 + rnd(0, 320);
+      if (recent.some((r) => Math.abs(r[0] - p[0]) < 4 && Math.abs(r[1] - p[1]) < 4)) score -= 260;
+      if (short) score -= d * 0.4;
+      if (!best || score > best.score) best = { x: p[0], y: p[1], score, d };
     });
-    if (!best) best = { x: a.x, y: a.y };
-    const px = Shh.char.basePx(a.id) * a.s;
-    /* 위쪽 가운데에 표지판이 걸려 있어서, 표지판 아래 하늘(발 높이 250px 아래)로 난다 */
-    const top = Math.max(view.y0 + px * 0.8 + 20, 250), low = Math.max(top + 60, Math.min(H * 0.38, Math.min(a.y, best.y) - px * 0.5));
+    const ceil = Math.max(view.y0 + px * 0.8 + 20, 120);
+    const top = Math.max(ceil, Math.min(250, Math.min(a.y, best.y) - 90));   // 높은 가지(소나무 잎 방석 등) 둘레에선 조금 더 높이
+    const low = Math.max(top + 80, Math.min(H * 0.42, Math.min(a.y, best.y) - px * 0.6));
     const sx = (x) => clamp(x, view.x0 + 140, view.x1 - 140);
-    let via;
+    const sy = (y) => clamp(y, ceil, H * 0.8);
+    const side = a.x < (view.x0 + view.x1) / 2 ? 1 : -1;   // 화면 가운데 쪽
+    let via, band;
     if (a.sp.glide) {   // 미끄러지기: 가운데가 살짝 처진 한 번의 곡선
       via = [{ x: sx((a.x + best.x) / 2), y: (a.y + best.y) / 2 + rnd(50, 110) }];
-      if (Math.abs(best.x - a.x) < 200) via.unshift({ x: sx(a.x + (a.x < W / 2 ? 1 : -1) * rnd(260, 420)), y: a.y + rnd(30, 70) });
+      if (Math.abs(best.x - a.x) < 200) via.unshift({ x: sx(a.x + side * rnd(260, 420)), y: a.y + rnd(30, 70) });
+      band = via[0].y;
+    } else if (grounded) {   // 땅에서 가지로: 비스듬히 날아올라 한 번 휘어 앉는다
+      band = skyBand(a, Math.max(top, best.y - 230), Math.max(top + 1, best.y - 70));
+      via = [{ x: sx(a.x + (best.x - a.x) * 0.25 + rnd(-60, 60)), y: sy(Math.min(a.y - 90, (a.y + band) / 2)) }, { x: sx(a.x + (best.x - a.x) * 0.7 + rnd(-60, 60)), y: band }];
+    } else if (short && best.d > 12 && best.d < 640) {   // 짧게: 낮은 무지개 한 번
+      band = skyBand(a, sy(Math.min(a.y, best.y) - 170), sy(Math.min(a.y, best.y) - 60));
+      via = [{ x: (a.x + best.x) / 2 + rnd(-40, 40), y: band }];
     } else {
-      const side = a.x < (view.x0 + view.x1) / 2 ? 1 : -1;   // 화면 가운데 쪽으로 날아올랐다가
-      const far = sx(a.x + side * rnd(520, 900));
-      via = [
-        { x: sx(a.x + side * rnd(140, 260)), y: rnd(top + 30, low) },
-        { x: far, y: rnd(top, top + 50) },
-        { x: sx((far + best.x) / 2 + rnd(-120, 120)), y: rnd(top + 20, low) }
-      ];
+      band = skyBand(a, top, low);
+      const r = Math.random();
+      if (r < 0.5) {   // 가운데 쪽으로 날아올라 크게 돌아
+        const far = sx(a.x + side * rnd(480, 900));
+        via = [{ x: sx(a.x + side * rnd(140, 260)), y: sy(rnd(band + 40, low + 40)) }, { x: far, y: band }, { x: sx((far + best.x) / 2 + rnd(-120, 120)), y: sy(rnd(band + 20, low)) }];
+      } else if (r < 0.75) {   // 바깥쪽으로 나갔다가 돌아 들어와
+        const out = sx(a.x - side * rnd(160, 320));
+        via = [{ x: out, y: sy(rnd(band + 30, low)) }, { x: sx((out + best.x) / 2), y: band }, { x: sx(best.x + (best.x >= a.x ? 1 : -1) * rnd(60, 160)), y: sy(rnd(band + 20, low)) }];
+      } else {   // 제자리 위에서 한 바퀴 휘돌고
+        const R = rnd(100, 160), cx = sx(a.x + side * R * 0.9), cy = band + R;
+        via = [{ x: sx(cx - side * R), y: sy(cy) }, { x: cx, y: sy(band) }, { x: sx(cx + side * R), y: sy(cy) }, { x: cx, y: sy(cy + R * 0.55) }, { x: sx(cx - side * R * 0.6), y: sy(cy - R * 0.2) }, { x: sx((cx + best.x) / 2), y: sy(rnd(band, low)) }];
+      }
     }
+    belowSign(via, px);
     let len = 0, prev = a;
     via.concat([best]).forEach((p) => { len += Math.hypot(p.x - prev.x, p.y - prev.y); prev = p; });
-    return { x: best.x, y: best.y, s: depthAt(z, best.y), zone: z, via, dur: clamp(len / (a.sp.glide ? 320 : 380), a.sp.glide ? 1.8 : 3.6, 7.5) };
+    const dur = clamp(len / (a.sp.glide ? 320 : 380), a.sp.glide ? 1.8 : (via.length === 1 ? 1.4 : 3.2), 7.5);
+    return { x: best.x, y: best.y, s: depthAt(z, best.y), zone: z, via, dur, band };
+  }
+
+  /* 땅에 내려앉기 (12-09 사용자 「동선을 다양하게」): 작은 새(forage 'hop')는 땅에 내려와 콩콩 뛰며 쪼고, 큰 새('sit')는 내려앉아 쉰다.
+     땅 친구와 덜 겹치는 곳으로, 한 번 떠올랐다가 비스듬히 내려앉는다. 땅이 붐비면 내려오지 않는다 */
+  function landing(a) {
+    const gz = Shh.theme(current).zones.ground;
+    if (!gz || !gz.y || !a.home) return null;
+    const base = Shh.char.basePx(a.id), mx = Math.max(110, base * 0.5);
+    const x0 = Math.max(view.x0 + mx, gz.x ? gz.x[0] * W : 0), x1 = Math.min(view.x1 - mx, gz.x ? gz.x[1] * W : W);
+    const y0 = Math.max(gz.y[0] * H, view.y0 + base * 0.9), y1 = Math.max(y0 + 1, Math.min(gz.y[1] * H, view.y1 - 70));
+    if (x1 <= x0) return null;
+    const box = signBox();
+    let best = null;
+    for (let i = 0; i < 14; i++) {
+      const x = clamp(a.x + rnd(-700, 700), x0, x1), y = rnd(y0, y1);
+      if (inHide(x, y, base * 0.3) || underSign(box, x, y, base)) continue;
+      if (hidesAt(a.sp, x, y, depthAt(gz, y), a)) continue;   // 큰 친구 뒤엔 내려앉지 않는다(12-09)
+      const g = gap(x, y, a, base * depthAt(gz, y)), score = Math.min(g, 300) + rnd(0, 120);
+      if (!best || score > best.score) best = { x, y, g, score };
+    }
+    if (!best || best.g < 70) return null;
+    const px = base * depthAt(gz, best.y);
+    const via = belowSign([{ x: clamp(a.x + (best.x - a.x) * 0.4 + rnd(-60, 60), view.x0 + 100, view.x1 - 100), y: Math.max(Math.min(a.y, best.y) - rnd(50, 130), 150) }], px);
+    const len = Math.hypot(via[0].x - a.x, via[0].y - a.y) + Math.hypot(best.x - via[0].x, best.y - via[0].y);
+    return { x: best.x, y: best.y, s: depthAt(gz, best.y), zone: gz, via, dur: clamp(len / 360, 1.6, 4), band: via[0].y };
   }
 
   function nearestHide(x, limit) {
@@ -607,6 +745,7 @@
     const a = {
       uid: seq++, id, sp, el, flip, body, bubble, members,
       x: to.x, y: to.y, s: to.s, px: px * to.s, dir: 1, zone: to.zone || zoneOf(sp.habitat),
+      home: (to.zone || zoneOf(sp.habitat)).points ? (to.zone || zoneOf(sp.habitat)) : null,   // 나뭇가지·지붕 새의 제 자리(땅에 내려와도 남는다, 12-09)
       anchor: anc ? [(Number(anc.getAttribute('cx')) - 100) * k, (Number(anc.getAttribute('cy')) - 188) * k] : [0, -px * 0.8],
       state: 'new', born: performance.now(), preview: !!(opt && opt.preview), tl: null
     };
@@ -643,6 +782,6 @@
     get view() { return view; },
     get themeId() { return current; },
     apply, swatch, fit, refreshScene,
-    place, nudge, roam, flight, entrance, exit, fleeExit, spawn, remove, clear, zOf, nearestHide
+    place, nudge, roam, flight, landing, perchRoom, entrance, exit, fleeExit, spawn, remove, clear, zOf, nearestHide
   };
 })();

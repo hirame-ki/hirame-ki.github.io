@@ -143,7 +143,8 @@
     id: 'safari', name: '사파리 초원', desc: '미어캣, 기린과 아기 코끼리',
     zones: {
       ground: { y: [0.76, 0.9] },
-      tree: { points: [[150, 478], [392, 448], [1612, 568], [1806, 528]], depth: 0.82 },
+      /* 새가 앉는 자리: 아카시아 가지 끝 넷·잎 지붕 위 넷, 흰개미 둔덕 꼭대기, 바위 언덕 (12-09 늘림, 앉은 새는 4마리까지) */
+      tree: { points: [[150, 478], [392, 448], [1612, 568], [1806, 528], [200, 272], [440, 310], [1640, 374], [1838, 398], [787, 577], [1590, 669]], depth: 0.82, max: 4 },
       sky: { y: [0.1, 0.36] }
     },
     hides: [{ x: 266, top: 916, w: 320 }, { x: 1696, top: 910, w: 300 }],
@@ -251,7 +252,7 @@
 
   D({
     id: 'hornbill', name: '코뿔새', theme: 'safari',
-    rarity: 'common', size: 0.065, habitat: 'tree', move: 'fly', idle: ['tilt', 'wing', 'peck'], tall: 128,
+    rarity: 'common', size: 0.065, habitat: 'tree', move: 'fly', forage: 'hop', idle: ['tilt', 'wing', 'peck'], tall: 128,
     palette: { base: '#F5F2EA', wing: '#3F3A3C', bill: '#F6C744', ring: '#E9A33A', cap: '#55504F' },
     build: (h, c, kit) => kit.bird(c, {
       body: [92, 150, 30, 30], shadow: 30, legFill: '#5A5352',
@@ -271,7 +272,7 @@
   /* 12-08 사용자 요청 "사파리에 독수리도": 흰 머리·짙은 갈색 몸·노란 갈고리 부리. 아카시아 가지에 앉고, 날 때는 큰 날개를 편다 */
   D({
     id: 'eagle', name: '독수리', theme: 'safari',
-    rarity: 'uncommon', size: 0.1, habitat: 'tree', move: 'fly', soar: true, idle: ['tilt', 'wing', 'tail'], tall: 124,
+    rarity: 'uncommon', size: 0.1, habitat: 'tree', move: 'fly', forage: 'sit', soar: true, idle: ['tilt', 'wing', 'tail'], tall: 124,
     palette: { base: '#7A5139', belly: '#94694F', wing: '#4A2E20', white: '#FBF7EE', bill: '#F6C344', hook: '#DE9B2E', leg: '#F2B53E' },
     build: (h, c, kit) => kit.bird(c, {
       body: [94, 142, 32, 36], legs: [86, 104], legFill: c.leg, legW: 5.6, shadow: 38, span: [1.5, 1.3],

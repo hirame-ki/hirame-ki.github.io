@@ -13,7 +13,7 @@
   /* 8-3 설정 형식 */
   const DEFAULTS = {
     version: VERSION,
-    themeId: 'forest',
+    themeId: 'christmas',   /* 처음 열 때 크리스마스 맵 (12-09) — 이미 쓰던 기기는 저장된 맵 그대로 */
     classId: 'c1',
     mic: { deviceId: 'default', echo: 'all' },
     meter: {

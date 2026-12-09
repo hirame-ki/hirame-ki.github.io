@@ -41,9 +41,12 @@
       const fill = parts[name].filter((el) => !ol.contains(el));
       parts[name].forEach((el) => { if (ol.contains(el)) el.__twin = fill[el.__n]; });
     });
+    const sp = Shh.species[svg.dataset.species];
     return {
       svg, parts,
       eyes: Array.from(svg.querySelectorAll('.eye-in')),
+      /* 부품 인형 친구(puppet.js, 12-09): 부위 움직임을 매 장면 고치고(fine), 큰 머리는 고개 동작을 줄인다(amp) */
+      fine: !!(sp && sp.puppet), amp: (sp && sp.headAmp) || 1,
       speed: rnd(0.85, 1.15),          // 6-2: 같은 종이라도 ±15% 다르게
       tweens: [], calls: [], frozen: false, dead: false
     };
@@ -74,8 +77,14 @@
      12-03 실측(제주 30마리): 쉬지 않고 흔드는 꼬리·지느러미·팔 69개가 매 장면 펜 선 그림을 다시 칠해 1080p 56fps → 끄면 60.
      from에 없는 값은 쉼 값(회전·x·y 0, 크기 1)에서 출발한다 */
   const REST = { rotation: 0, x: 0, y: 0, scaleX: 1, scaleY: 1 };
+  /* 부품 인형 친구(그림 부품, 펜 선 없음)는 다시 칠해도 가벼워 몇 장 고치기 대신 매 장면 고친다(12-09) */
+  const fineEl = (els) => { const e = Array.isArray(els) ? els[0] : els, s = e && e.ownerSVGElement; return !!(s && s.classList.contains('puppet')); };
+  /* 단, 매 장면(60번)이면 쉬지 않는 꼬리 흔들기 같은 대기 동작이 30마리 내내 다시 칠해 1080p 47~55fps까지 떨어졌다(12-09 p5 실측)
+     → 대기·짧은 동작은 1초에 30번(친구가 25마리를 넘으면 24번)까지만. 걸음은 아래 gait에서 따로 */
+  const fineHz = () => (crowd() > 1 ? 24 : 30);
   function stepTo(els, from, to, steps, vars) {
-    const p = { t: 0 }, keys = Object.keys(to);
+    const p = { t: 0 }, keys = Object.keys(to), fine = fineEl(els);
+    if (fine) steps = Math.max(steps, Math.round((vars && vars.duration || 0.4) * fineHz()));
     let last = -1;
     return G.to(p, Object.assign({ t: 1, ease: 'sine.inOut', onUpdate: () => {
       const q = Math.round(p.t * steps);
@@ -97,10 +106,13 @@
     swish: (r) => has(r, 'tail') && keep(r, stepTo(r.parts.tail, { rotation: -11 }, { rotation: 11 }, 5, { duration: rnd(0.45, 0.65) / r.speed * crowd(), yoyo: true, repeat: -1 })),
     flick: (r) => has(r, 'tail') && every(r, 3, 6, () => brief(r, stepTo(r.parts.tail, {}, { rotation: 18 }, 2, { duration: 0.11, yoyo: true, repeat: 3 }))),
     ear: (r) => has(r, 'ear-r') && every(r, 2.5, 5, () => brief(r, stepTo(pick([r.parts['ear-r'], r.parts['ear-l'] || r.parts['ear-r']]), {}, { rotation: -15 }, 2, { duration: 0.09, yoyo: true, repeat: 3 }))),
-    tilt: (r) => has(r, 'head') && every(r, 3, 6, () => headBusy(r, stepTo(r.parts.head, {}, { rotation: pick([-7, 6, 8]) }, 4, { duration: 0.45, yoyo: true, repeat: 1, repeatDelay: rnd(0.5, 1.2) }))),
-    peck: (r) => has(r, 'head') && every(r, 4, 7, () => headBusy(r, stepTo(r.parts.head, {}, { rotation: 24, y: 5 }, 3, { duration: 0.16, yoyo: true, repeat: 3 }))),
-    graze: (r) => has(r, 'head') && every(r, 6, 10, () => headBusy(r, stepTo(r.parts.head, {}, { rotation: 22, y: 9 }, 5, { duration: 0.6, yoyo: true, repeat: 1, repeatDelay: rnd(0.9, 1.6) }))),
+    tilt: (r) => has(r, 'head') && every(r, 3, 6, () => headBusy(r, stepTo(r.parts.head, {}, { rotation: pick([-7, 6, 8]) * r.amp }, 4, { duration: 0.45, yoyo: true, repeat: 1, repeatDelay: rnd(0.5, 1.2) }))),
+    peck: (r) => has(r, 'head') && every(r, 4, 7, () => headBusy(r, stepTo(r.parts.head, {}, { rotation: 24 * r.amp, y: 5 * r.amp }, 3, { duration: 0.16, yoyo: true, repeat: 3 }))),
+    graze: (r) => has(r, 'head') && every(r, 6, 10, () => headBusy(r, stepTo(r.parts.head, {}, { rotation: 22 * r.amp, y: 9 * r.amp }, 5, { duration: 0.6, yoyo: true, repeat: 1, repeatDelay: rnd(0.9, 1.6) }))),
     wing: (r) => every(r, 3, 6, () => brief(r, stepTo([].concat(r.parts['wing-r'] || [], r.parts['wing-l'] || []), {}, { rotation: -20 }, 2, { duration: 0.1, yoyo: true, repeat: 5 }))),
+    /* 팔 부품으로 그린 짧은 날개(부품 인형 펭귄, 12-09)를 가끔 파닥파닥: 왼쪽(arm-1)은 +, 오른쪽(arm-2)은 - 가 바깥 위 */
+    flap: (r) => has(r, 'arm-1') && every(r, 3, 6, () => [['arm-1', 20], ['arm-2', -20]].forEach(([k, d]) =>
+      r.parts[k] && brief(r, stepTo(r.parts[k], {}, { rotation: d }, 2, { duration: 0.1, yoyo: true, repeat: 5 })))),
     fin: (r) => has(r, 'fin') && keep(r, stepTo(r.parts.fin, { rotation: -10 }, { rotation: 14 }, 5, { duration: rnd(0.6, 0.85) / r.speed, yoyo: true, repeat: -1 })),
     puff: (r) => every(r, 5, 9, () => G.to(own(r), { scale: 1.09, duration: 0.5, ease: 'sine.inOut', yoyo: true, repeat: 1, transformOrigin: '50% 60%' })),
     bob: (r) => keep(r, G.fromTo(own(r), { y: 3 }, { y: -4, duration: rnd(1.4, 2) / r.speed, ease: 'sine.inOut', yoyo: true, repeat: -1 })),
@@ -215,11 +227,11 @@
 
   /* 다리·날개·꼬리처럼 그림 안쪽 부위를 흔드는 반복 동작은 한 번 넘어갈 때 steps번만 고쳐 그린다(숨쉬기와 같은 요령).
      12-03 돌아다니기로 여러 마리가 함께 걸어도, 펜 선 그림을 매 장면 다시 그리지 않게. fn(k): k = -1 ~ 1 */
-  function swing(half, steps, fn) {
+  function swing(half, steps, fn, fine) {
     const p = { t: 0 };
     let last = -1;
     return G.to(p, { t: 1, duration: half, ease: 'sine.inOut', yoyo: true, repeat: -1, onUpdate: () => {
-      const q = Math.round(p.t * steps);
+      const q = fine ? p.t * steps : Math.round(p.t * steps);
       if (q === last) return;
       last = q;
       fn(q / steps * 2 - 1);
@@ -233,9 +245,11 @@
      (다람쥐·고양이·펭귄 … 발 도형뿐, path 없음)는 발을 앞뒤로 민다. 둘 다 앞으로 내딛는 동안 발을 살짝 든다 */
   function legSet(a) {
     const out = [];
+    /* 펜 선(path)이 없는 다리는 미끄러지듯 앞뒤로(slide) — 단, 부품 인형 다리는 그림(image)뿐이어도 관절이 있으니 돌린다 */
+    const pup = !!a.sp.puppet, sl = (el) => !pup && !(el.__twin || el).querySelector('path');
     rigs(a).forEach((r) => {
-      (r.parts['leg-front'] || []).forEach((el) => out.push({ el, ph: el.__n % 2 ? 0.5 : 0, slide: !(el.__twin || el).querySelector('path') }));
-      (r.parts['leg-back'] || []).forEach((el) => out.push({ el, ph: el.__n % 2 ? 0 : 0.5, slide: !(el.__twin || el).querySelector('path') }));
+      (r.parts['leg-front'] || []).forEach((el) => out.push({ el, ph: el.__n % 2 ? 0.5 : 0, slide: sl(el) }));
+      (r.parts['leg-back'] || []).forEach((el) => out.push({ el, ph: el.__n % 2 ? 0 : 0.5, slide: sl(el) }));
     });
     return out;
   }
@@ -257,14 +271,15 @@
      run: 달아날 때 — 더 크게, 더 높이. roll: 쇠똥구리 공이 1초에 도는 각도 */
   function gait(a, half, run, roll) {
     const legs = legSet(a), arms = armSet(a, legs.length > 0);
-    const head = !run && partsOf(a, ['wing-open']).length ? partsOf(a, ['head']) : [];   // 닭·오리처럼 걸음마다 고개를 앞뒤로
+    const head = !run && (a.sp.headBob || partsOf(a, ['wing-open']).length) ? partsOf(a, ['head']) : [];   // 닭·오리처럼 걸음마다 고개를 앞뒤로
     const ball = roll ? partsOf(a, ['hold']) : [];
     if (!legs.length && !arms.length) {
       /* 다리 없이 걷는 친구(갯민숭달팽이): 몸을 늘였다 줄였다 하며 꿈틀꿈틀 */
       const inch = G.fromTo(a.body, { scaleX: 1, scaleY: 1 }, { scaleX: 1.07, scaleY: 0.94, duration: half, ease: 'sine.inOut', yoyo: true, repeat: -1, transformOrigin: '50% 100%' });
       return (now) => { inch.kill(); rest(a.body, { scaleX: 1, scaleY: 1 }, now); };
     }
-    const amp = run ? 30 : 19, lift = run ? 7 : 5, push = run ? 10 : 8;
+    /* legAmp(부품 인형 친구, 12-09): 다리 뿌리를 크게 돌리면 이음매가 드러나는 그림(산타 0.55·진저브레드 0.8)은 덜 흔든다 */
+    const la = a.sp.legAmp || 1, amp = (run ? 30 : 19) * la, lift = run ? 7 : 5, push = run ? 10 : 8;
     /* 막 멈춘 대기 동작이 0.2초 동안 부위를 제자리로 돌리는 중이면(stopIdle) 그 되돌리기를 끊는다 — 안 그러면 첫 걸음을 덮어쓴다 */
     G.killTweensOf(legs.map((L) => L.el).concat(arms.map((A) => A.el), head, ball));
     /* 관절 없는 다리는 윗변 가운데를 축으로. 선 층 다리는 조금 더 커서(선 굵기만큼) 그림 층 다리의 윗변 가운데에 맞춘다 */
@@ -275,7 +290,9 @@
     });
     /* 한 바퀴를 몇 장으로: 12-03 트레이스 실측 — 30마리 중 13마리가 걸을 때 그래픽 처리(GPU)가 3초 중 2.8초 바빴다
        (걸음마다 펜 선 그림을 다시 칠함). 그래서 1초에 15장 안팎만(만화의 '두 장 찍기'쯤): 종종걸음 6장 ~ 큰 걸음 10장 */
-    const cyc = half * 2, N = run ? 6 : clamp(Math.round(cyc * 15), 6, 10), p = { t: 0 };
+    const fine = !!a.sp.puppet;
+    /* 부품 인형 친구는 1초에 60번(매 장면), 친구가 25마리를 넘으면 30번 */
+    const cyc = half * 2, N = fine ? Math.max(6, Math.round(cyc * (crowd() > 1 ? 30 : 60))) : run ? 6 : clamp(Math.round(cyc * 15), 6, 10), p = { t: 0 };
     let last = -1, turns = 0;
     const tw = G.to(p, { t: 1, duration: cyc, ease: 'none', repeat: -1, onRepeat: () => { turns++; }, onUpdate: () => {
       const q = Math.min(N - 1, Math.floor(p.t * N));
@@ -313,7 +330,7 @@
     const P = { push: [24, -6, 0, 8], tuck: [-8, 2, -5, -26], reach: [-18, 6, -2, -12], rest: [0, 0, 0, 0] };
     return (name) => {
       const p = P[name];
-      legs.forEach((L) => G.set(L.el, L.slide ? { x: p[1] * (L.ph ? 0.75 : 1), y: p[2] } : { rotation: p[0] * (L.ph ? 0.8 : 1), y: p[2] * 0.6 }));
+      legs.forEach((L) => G.set(L.el, L.slide ? { x: p[1] * (L.ph ? 0.75 : 1), y: p[2] } : { rotation: p[0] * (L.ph ? 0.8 : 1) * (a.sp.legAmp || 1), y: p[2] * 0.6 }));
       arms.forEach((A) => G.set(A.el, { rotation: -p[3] * A.side }));
     };
   }
@@ -327,6 +344,22 @@
     const soar = !t && a.sp.soar;
     const half = t || (soar ? 0.34 : flapHalf(a));
     const near = partsOf(a, ['wing-open']), far = partsOf(a, ['wing-back']);
+    if (near.length && a.sp.puppet) {
+      /* 그림 날개(부품 인형 친구, 12-09): 날개 편 그림 한 벌로 바꿔 끼우고(.wo), 두 날개를 어깨를 축으로 위아래로 크게 돌린다.
+         가까운 날개는 몸 뒤쪽(왼쪽)으로 뻗어 있어 + 가 위, 먼 날개는 - 가 위. 내려칠 때는 날개가 조금 짧아 보이게(앞뒤로 눕는 느낌) */
+      setPose(a, 'fly');
+      G.killTweensOf(near.concat(far));
+      const lean = t ? 0 : 8;
+      if (lean) G.to(a.body, { rotation: lean, duration: 0.25, ease: 'sine.out' });
+      /* 종마다 날개 범위 [내려침, 위]: 흰올빼미는 그림부터 날개를 높이 들어서 위로는 거의 안 올리고 크게 내려친다(위로 더 들면 날개 뿌리가 몸에서 벌어짐) */
+      const fn = a.sp.flapNear || [-40, 20], ff = a.sp.flapFar || [20, -10];
+      const sw = swing(half, 1, (k) => {
+        const up = (k + 1) / 2, sc = 0.84 + 0.16 * up;   // 1 = 위로 활짝, 0 = 아래로 내려침
+        G.set(near, { rotation: fn[0] + (fn[1] - fn[0]) * up, scaleX: sc, scaleY: sc });
+        G.set(far, { rotation: ff[0] + (ff[1] - ff[0]) * up, scaleX: sc, scaleY: sc });   // 먼 날개는 몸 뒤라 반만(뿌리가 몸에서 떨어지지 않게)
+      }, true);
+      return (now) => { sw.kill(); G.set(near.concat(far), { rotation: 0, scaleX: 1, scaleY: 1 }); if (lean) rest(a.body, { rotation: 0 }, now); setPose(a, null); };
+    }
     if (near.length) {
       setPose(a, 'fly');
       const legs = partsOf(a, ['leg-front', 'leg-back']);
@@ -354,6 +387,11 @@
   }
   /* 활공(하늘다람쥐): 날개막을 옆으로 넓게 펴고 네 발을 쭉 뻗는다. 몸은 살짝 앞으로 숙인다 */
   function glidePose(a) {
+    if (a.sp.puppet) {   /* 그림 친구(12-09): 날개막을 편 그림 한 벌(.wo)로 바꿔 끼운다 */
+      setPose(a, 'fly');
+      G.to(a.body, { rotation: 8, duration: 0.25, ease: 'sine.out' });
+      return (now) => { rest(a.body, { rotation: 0 }, now); setPose(a, null); };
+    }
     const cape = partsOf(a, ['tail']), back = partsOf(a, ['leg-back']), front = partsOf(a, ['leg-front']), paws = partsOf(a, ['paw']);
     G.killTweensOf(cape.concat(back, front, paws));
     /* 날개막 묶음의 관절(꼬리 밑동)이 아니라 몸 가운데(94, 160)를 기준으로 넓힌다 */
@@ -694,7 +732,8 @@
       a.state = 'entering';
       const tr = travel(a, to, a.sp.glide ? 'glide' : 'fly', { via: to.via, dur: to.dur, ease: 'sine.inOut' });
       a.flying = true;
-      tr.then(() => { a.flying = false; settle(a); });
+      /* 12-09: 땅에 내려앉거나(stage.landing) 가지로 돌아가면 사는 자리(zone)도 바뀐다 — 땅에선 콩콩 돌아다니고 먼지가 난다 */
+      tr.then(() => { a.flying = false; if (to.zone) a.zone = to.zone; settle(a); });
     } else if (kind === 'yawn') {   // 하품
       setFace(a, 'surprise');
       G.timeline().to(a.body, { scaleY: 1.05, duration: 0.5, ease: 'sine.inOut', yoyo: true, repeat: 1, transformOrigin: '50% 100%' })
@@ -716,6 +755,7 @@
      걷기·깡충(땅) · 헤엄(물) · 둥실(해파리·눈송이·별·행성) · 엉금엉금(불가사리·성게) · 쏙 뿅(미어캣) · 날기(별똥별·로켓·까치 떼) */
   function roamStyle(a) {
     const sp = a.sp;
+    if (a.home && a.zone !== a.home) return 'hop';   // 땅에 내려온 새(12-09)는 콩콩
     if (sp.roam) return sp.roam;
     if (sp.move === 'burrow') return sp.habitat === 'floor' ? 'creep' : 'pop';
     if (sp.habitat === 'water') return sp.move === 'float' ? 'drift' : (sp.move === 'walk' ? 'walk' : 'swim');

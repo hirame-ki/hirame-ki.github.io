@@ -506,7 +506,7 @@
   function svg(id, opt) {
     if (!Shh.species[id]) return '';
     opt = opt || {};
-    return '<svg class="chr' + (opt.sil ? ' sil' : '') + (opt.small ? ' small' : '') + '" viewBox="0 0 200 200" data-species="' + id + '" data-face="base" aria-hidden="true">' + inner(id) + '</svg>';
+    return '<svg class="chr' + (opt.sil ? ' sil' : '') + (opt.small ? ' small' : '') + (Shh.species[id].puppet ? ' puppet' : '') + '" viewBox="0 0 200 200" data-species="' + id + '" data-face="base" aria-hidden="true">' + inner(id) + '</svg>';
   }
 
   /* 장면에서 배우 한 마리의 바깥 선 굵기(viewBox 단위). 화면(1080 기준)에서 약 2px이 되게 하되(12-08 바깥 선만 남아 조금 굵게),
@@ -518,9 +518,10 @@
   }
 
   /* 1080 높이 장면에서 원근 배율 1.0일 때 svg 한 변의 길이(px) */
+  const GROW = 1.12;   // 모든 친구(그림 친구 포함)를 조금 크게 (12-09 사용자 「약간 작은 느낌, 전체적으로 소폭 키우기」)
   function basePx(id) {
     const sp = Shh.species[id];
-    return 1080 * sp.sizeRatio * 200 / sp.tall;
+    return 1080 * sp.sizeRatio * GROW * 200 / sp.tall;
   }
 
   const CSS =
@@ -550,7 +551,9 @@
     '.chr[data-face="surprise"] [data-part="eye"]{transform:scale(1.22)}' +
     '.chr.sil [data-part="face"],.chr.sil [data-part="shadow"]{display:none}' +
     '.chr.sil *{fill:' + SIL + '!important;stroke:' + SIL + '!important}' +
-    '.chr.sil [fill="none"]{fill:none!important}';
+    '.chr.sil [fill="none"]{fill:none!important}' +
+    /* 그림 부품 친구(puppet.js)는 칠(fill)이 아니라 그림(image)이라 한 색 필터로 실루엣을 만든다 */
+    '.chr.sil.puppet{filter:brightness(0) invert(80%) sepia(14%)}';
   const style = document.createElement('style');
   style.textContent = CSS;
   document.head.appendChild(style);

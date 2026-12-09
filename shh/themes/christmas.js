@@ -148,7 +148,8 @@
     id: 'christmas', name: '크리스마스', desc: '눈사람, 순록과 산타 할아버지',
     zones: {
       ground: { y: [0.76, 0.9] },
-      tree: { points: [[170, 494], [980, 698], [1614, 566], [1820, 490]], depth: 0.82 },
+      /* 새가 앉는 자리: 가로등 위·울타리 기둥 셋·겨울나무 가지 둘·장식 트리 층 끝 넷·오두막 지붕 꼭대기 (12-09 늘림, 앉은 새는 4마리까지) */
+      tree: { points: [[170, 494], [980, 698], [1614, 566], [1820, 490], [800, 698], [1160, 698], [488, 557], [632, 557], [466, 651], [654, 651], [1392, 494]], depth: 0.82, max: 4 },
       air: { y: [0.16, 0.42], depth: [0.8, 1] }
     },
     hides: [{ x: 266, top: 918, w: 320 }, { x: 1704, top: 918, w: 300 }],
@@ -226,7 +227,7 @@
 
   D({
     id: 'cardinal', name: '홍관조', theme: 'christmas',
-    rarity: 'common', size: 0.05, habitat: 'tree', move: 'fly', idle: ['tilt', 'wing', 'peck'], tall: 128,
+    rarity: 'common', size: 0.05, habitat: 'tree', move: 'fly', forage: 'hop', idle: ['tilt', 'wing', 'peck'], tall: 128,
     palette: { base: '#D9443A', belly: '#E8665A', mask: '#3B2F2F', bill: '#F29A3D' },
     build: (h, c, kit) => kit.bird(c, {
       body: [94, 150, 31, 31], shadow: 30, legFill: '#9A8F86',
@@ -359,7 +360,7 @@
 
   D({
     id: 'snowyowl', name: '흰올빼미', theme: 'christmas',
-    rarity: 'rare', size: 0.085, habitat: 'tree', move: 'fly', idle: ['tilt', 'wing', 'tail'], tall: 136,
+    rarity: 'rare', size: 0.085, habitat: 'tree', move: 'fly', forage: 'sit', idle: ['tilt', 'wing', 'tail'], tall: 136,
     palette: { base: '#F7F8FA', belly: '#FFFFFF', fleck: '#7A726C', bill: '#5A5352', ring: '#F6D860' },
     build: (h, c, kit) => kit.bird(c, {
       body: [100, 150, 34, 34], legs: [91, 109], legFill: '#E9E4DA',
