@@ -135,8 +135,12 @@
     if (!el) return;
     const path = el.dataset.bind;
     const value = el.type === 'checkbox' ? el.checked : (el.type === 'range' || el.type === 'number' ? Number(el.value) : el.value);
-    if (path === 'meter.threshold') S.patch({ 'meter.threshold': value, 'meter.preset': 'custom' });
-    else S.set(path, value);
+    if (path === 'meter.threshold') {
+      /* 목소리 단계를 고른 채 기준선을 옮기면 그 단계의 기준선으로 기억한다 (12-09) */
+      const id = S.get('meter.preset'), pairs = { 'meter.threshold': value };
+      if (stepOf(id)) pairs['meter.stepAt.' + id] = value; else pairs['meter.preset'] = 'custom';
+      S.patch(pairs);
+    } else S.set(path, value);
   });
 
   document.addEventListener('click', (e) => {
@@ -185,20 +189,61 @@
     $$('[data-theme-pick]').forEach((el) => el.setAttribute('aria-pressed', String(el.dataset.themePick === id)));
   }
 
-  /* ───────── 기준선·프리셋 (4-2 N3) ───────── */
+  /* ───────── 목소리 크기 0~3단계와 기준선 (4-2 N3 → 12-09 사용자 요청) ─────────
+     단계마다 기준선이 따로 있다(meter.stepAt). 왼쪽 위 알림판·숫자 키 0~3·설정에서 바꾸고,
+     화면에서 바꾸면 학생들이 보도록 가운데에 크게 한 번 띄운다 */
+  const stepOf = (id) => Shh.PRESETS.find((p) => p.id === id) || null;
+  const stepItem = (p, cls) => '<button type="button" class="' + cls + '" data-preset="' + p.id + '" data-step="' + p.step + '">' +
+    '<b class="voice-num">' + p.step + '</b><span><b>' + esc(p.name) + '</b><span>' + esc(p.desc) + '</span></span></button>';
   function buildPresets() {
-    $('#preset-list').innerHTML = Shh.PRESETS.map((p) =>
-      '<button type="button" class="choice" data-preset="' + p.id + '"><b>' + esc(p.name) + '</b><span>' + esc(p.desc) + '</span></button>').join('');
+    $('#preset-list').innerHTML = Shh.PRESETS.map((p) => stepItem(p, 'choice step')).join('');
+    $('#voice-list').innerHTML = Shh.PRESETS.map((p) => stepItem(p, 'choice step wide')).join('');
+  }
+  let flashTimer = 0;
+  function setStep(id, announce) {
+    const p = stepOf(id);
+    if (!p) return;
+    S.patch({ 'meter.threshold': S.get('meter.stepAt.' + id), 'meter.preset': id });
+    if (!announce) return;
+    const el = $('#voice-flash');
+    el.dataset.step = p.step;
+    $('#voice-flash-num').textContent = p.step;
+    $('#voice-flash-name').textContent = p.name;
+    el.classList.toggle('is-on', false);
+    void el.offsetWidth;   // 같은 단계를 다시 눌러도 처음부터 다시 뜨게
+    el.classList.toggle('is-on', true);
+    clearTimeout(flashTimer);
+    flashTimer = setTimeout(() => el.classList.toggle('is-on', false), 2200);
   }
   document.addEventListener('click', (e) => {
     const el = e.target.closest('[data-preset]');
     if (!el) return;
-    const p = Shh.PRESETS.find((x) => x.id === el.dataset.preset);
-    S.patch({ 'meter.threshold': p.threshold, 'meter.preset': p.id });
+    const onStage = !!el.closest('[data-panel="voice"]');
+    setStep(el.dataset.preset, onStage);
+    if (onStage) closePanel('voice');
+  });
+  $('#btn-step-reset').addEventListener('click', () => {
+    const d = S.defaults().meter.stepAt, pairs = {}, cur = stepOf(S.get('meter.preset'));
+    Shh.PRESETS.forEach((p) => { pairs['meter.stepAt.' + p.id] = d[p.id]; });
+    if (cur) pairs['meter.threshold'] = d[cur.id];
+    S.patch(pairs);
+    toast('단계별 기준선을 처음 값으로 되돌렸어요');
   });
   function renderMeter() {
-    const preset = S.get('meter.preset');
+    const preset = S.get('meter.preset'), step = stepOf(preset);
     $$('[data-preset]').forEach((el) => el.setAttribute('aria-pressed', String(el.dataset.preset === preset)));
+    /* 왼쪽 위 목소리 크기 알림판 */
+    const vb = $('#voice-badge');
+    vb.hidden = !S.get('meter.showStep');
+    vb.dataset.step = step ? step.step : 'x';
+    $('#voice-num').textContent = step ? step.step : '·';
+    $('#voice-name').textContent = step ? step.name : '직접 정함';
+    /* 설정 서랍: 민감도 글자 · 지금 단계 안내 · 단계별 기준선 되돌리기 */
+    const sens = Number(S.get('meter.sens')) || 0;
+    $('#sens-text').textContent = sens === 0 ? '보통' : (sens > 0 ? '민감하게 +' + sens : '둔하게 −' + (-sens));
+    $('#step-note').textContent = step ? '옮긴 자리는 ' + step.step + '단계 「' + step.name + '」에 기억해요.' : '';
+    const d0 = S.defaults().meter.stepAt, at = S.get('meter.stepAt');
+    $('#btn-step-reset').hidden = Shh.PRESETS.every((p) => at[p.id] === d0[p.id]);
     /* 소리 막대 두 개(설정 서랍·화면)의 기준선과 색 구간 */
     const t = S.get('meter.threshold');
     document.body.style.setProperty('--lv-at', t + '%');
@@ -365,7 +410,7 @@
     renderCalib();
   });
   $('#btn-calib-reset').addEventListener('click', () => {
-    S.set('meter.calib', S.defaults().meter.calib);
+    S.patch({ 'meter.calib': S.defaults().meter.calib, 'meter.sens': 0 });
     calibNote('');
     toast('처음 값으로 되돌렸어요');
   });
@@ -398,7 +443,7 @@
 
   /* ───────── 마리 수 (4-1 A9) ───────── */
   function renderCount() {
-    $('#count-badge').hidden = !S.get('count.show');
+    $('#count-badge').hidden = !(S.get('count.show') || S.get('goal.on'));   // 오늘의 목표를 켜면 마리 수를 꺼 두었어도 보인다 (goal.js)
     $('#count-num').textContent = Shh.state.count[S.get('count.mode')] || 0;
   }
 
@@ -573,6 +618,9 @@
     const onButton = t.closest && t.closest('button, a, summary');
     if (onButton && (e.code === 'Space' || e.key === 'Enter')) return;   // 초점 있는 버튼은 원래 동작대로
     if (isOpen('intro') || isOpen('confirm')) return;                    // 안내·확인 창이 떠 있을 땐 쉬어 간다
+
+    const digit = ['0', '1', '2', '3'].indexOf(e.code.replace('Digit', '').replace('Numpad', ''));   // 목소리 크기 0~3
+    if (digit >= 0) { setStep(Shh.PRESETS[digit].id, true); e.preventDefault(); return; }
 
     let used = true;
     switch (e.code) {
@@ -752,6 +800,12 @@
   }
 
   /* ───────── 시작 ───────── */
+  /* 예전 판에서 온 설정: 고른 단계의 기준선이 지금 값과 다르면 지금 값을 그 단계에 기억해 둔다(쓰던 기준선을 바꾸지 않는다) */
+  (function () {
+    const id = S.get('meter.preset'), t = S.get('meter.threshold');
+    if (stepOf(id) && S.get('meter.stepAt.' + id) !== t) S.set('meter.stepAt.' + id, t);
+  })();
+
   buildThemes();
   buildPresets();
   buildSounds();

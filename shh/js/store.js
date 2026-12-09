@@ -19,13 +19,18 @@
     meter: {
       threshold: 50, preset: 'whisper', showOnScreen: false,
       showBar: true, barSize: 'M',   // 화면 소리 막대 0~100 (12-08 사용자 요청)
+      /* 12-09 사용자 요청: 소리 민감도 −10~10(한 칸 1.5dB, mic.js toPct) · 목소리 크기 단계별 기준선(ui.js) */
+      sens: 0, showStep: true,
+      stepAt: { silent: 30, whisper: 50, pair: 65, group: 80 },
       calib: { floorDb: -60, talkDb: -35, soundKey: null }
     },
     tooLoud: 'runaway',
     warnFx: true,            // 시끄러울 때 붉은 가장자리·화면 쿵쿵 (12-03 사용자 요청)
     arrivalMin: 5,
     /* 등장 친구 (12-08 사용자 요청): 'base' 기본 친구만 · 'mix' 기본 + 우리 반 그림 친구 · 'only' 그림 친구만 (drawings.js) */
-    friends: { mode: 'base' },
+    friends: { mode: 'base', tags: true },   // tags: 그림 친구 이름표 보이기 (12-09)
+    /* 오늘의 목표 (12-09 사용자 요청, goal.js): 친구 target마리가 모이면 축하. reward는 달성하면 보여 줄 약속(16자) */
+    goal: { on: false, target: 10, reward: '' },
     count: { show: true, mode: 'total' },
     ambient: { on: true, master: 30, layers: [{ id: 'fire', vol: 40 }, { id: 'wind', vol: 25 }, { id: 'sleigh', vol: 25 }] },   // 처음 여는 맵(크리스마스) 기본 소리
     sfx: { on: true, vol: 30 },

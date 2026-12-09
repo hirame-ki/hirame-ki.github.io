@@ -29,7 +29,8 @@
   function toPct(db) {
     const c = S.get('meter.calib');
     const span = Math.max(1, c.talkDb - c.floorDb);
-    return clamp(10 + (db - c.floorDb) * 50 / span, 0, 100);
+    const sens = (Number(S.get('meter.sens')) || 0) * 1.5;   // 소리 민감도(12-09): 한 칸에 1.5dB씩 더 크게·작게 본다
+    return clamp(10 + (db + sens - c.floorDb) * 50 / span, 0, 100);
   }
 
   function readDb() {
@@ -187,7 +188,8 @@
       if (talkDb - floorDb < MIN_SPAN_DB) return { ok: false, reason: 'flat' };
       const round = (v) => Math.round(v * 10) / 10;
       /* 백색소음이 실제로 나기 전(5단계 ambient.js 전)에는 '꺼짐'으로 적어 둔다 */
-      S.set('meter.calib', { floorDb: round(floorDb), talkDb: round(talkDb), soundKey: Shh.ambient ? S.ambientKey() : 'off' });
+      /* 교실에 새로 맞췄으니 손으로 옮긴 민감도는 가운데로 돌린다 */
+      S.patch({ 'meter.calib': { floorDb: round(floorDb), talkDb: round(talkDb), soundKey: Shh.ambient ? S.ambientKey() : 'off' }, 'meter.sens': 0 });
       return { ok: true, floorDb: round(floorDb), talkDb: round(talkDb) };
     } catch (err) {
       return { ok: false, reason: 'cancelled' };

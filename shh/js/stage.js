@@ -749,12 +749,27 @@
       anchor: anc ? [(Number(anc.getAttribute('cx')) - 100) * k, (Number(anc.getAttribute('cy')) - 188) * k] : [0, -px * 0.8],
       state: 'new', born: performance.now(), preview: !!(opt && opt.preview), tl: null
     };
+    retag(a);
     G.set(el, { x: to.x, y: to.y, scale: to.s, opacity: 0 });
     el.style.setProperty('--pen', Shh.char.penWidth(id, to.s).toFixed(2) + 'px');   // 펜 선이 화면에서 비슷한 굵기로
     el.style.zIndex = zOf(a);
     host.appendChild(el);
     actors.push(a);
     return a;
+  }
+  /* 그림 친구 이름표 (12-09 사용자 요청): 머리 바로 위의 작은 표. 좌우로 뒤집히지 않게 flip 밖에 둔다.
+     이름은 종(sp.tag, drawings.js)에 있고, 고치면 무대에 있는 친구도 retag로 바로 바뀐다 */
+  function retag(a) {
+    const text = a.sp.tag || '';
+    if (!text) { if (a.tag) { a.el.removeChild(a.tag); a.tag = null; } return; }
+    if (!a.tag) {
+      a.tag = document.createElement('div');
+      a.tag.className = 'actor-tag';
+      a.el.appendChild(a.tag);
+    }
+    a.tag.textContent = text;
+    /* 몸 판(높이 px)에서 그림 꼭대기까지: 발이 판의 0.95, 그림 키가 판의 tall/200 */
+    a.tag.style.top = (Shh.char.basePx(a.id) * (0.01 - a.sp.tall / 200) - 6).toFixed(1) + 'px';
   }
   /* 앞뒤 순서 = 세로 위치(A7). 물속·우주는 크기가 큰 쪽이 앞 */
   function zOf(a) { return String(Math.round(Shh.floats(a.sp) ? 200 + a.s * 600 : a.y)); }
@@ -782,6 +797,6 @@
     get view() { return view; },
     get themeId() { return current; },
     apply, swatch, fit, refreshScene,
-    place, nudge, roam, flight, landing, perchRoom, entrance, exit, fleeExit, spawn, remove, clear, zOf, nearestHide
+    place, nudge, roam, flight, landing, perchRoom, entrance, exit, fleeExit, spawn, remove, clear, zOf, nearestHide, retag
   };
 })();

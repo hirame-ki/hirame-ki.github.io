@@ -22,7 +22,12 @@
   const SOUNDS = {
     ding: (ctx, out, t) => note(ctx, out, t, 987.77, 0.7, 0.22),                                                    // 띵
     sparkle: (ctx, out, t) => [1568, 2093, 2637, 3136].forEach((f, i) => note(ctx, out, t + i * 0.085, f, 0.45, 0.13)),   // 반짝
-    dingdong: (ctx, out, t) => { note(ctx, out, t, 659.25, 1.5, 0.24); note(ctx, out, t + 0.55, 523.25, 1.9, 0.24); }     // 딩동
+    dingdong: (ctx, out, t) => { note(ctx, out, t, 659.25, 1.5, 0.24); note(ctx, out, t + 0.55, 523.25, 1.9, 0.24); },    // 딩동
+    /* 오늘의 목표 달성(12-09): 도·미·솔 올라가서 화음으로 */
+    fanfare: (ctx, out, t) => {
+      [523.25, 659.25, 783.99].forEach((f, i) => note(ctx, out, t + i * 0.13, f, 0.5, 0.18));
+      [1046.5, 783.99, 659.25].forEach((f) => note(ctx, out, t + 0.42, f, 1.9, 0.13));
+    }
   };
 
   function play(name) {
@@ -37,6 +42,7 @@
 
   Shh.on('arrive', (ev) => play(ev.rare ? 'sparkle' : 'ding'));
   Shh.on('timer-end', () => { if (S.get('timer.chime')) play('dingdong'); });
+  Shh.on('goal', () => play('fanfare'));
 
   Shh.sfx = { play };
 })();

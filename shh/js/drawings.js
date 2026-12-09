@@ -44,10 +44,13 @@
   const put = (rec) => (memOnly ? Promise.resolve() : tx('readwrite', (s) => s.put(rec)).catch(() => { memOnly = true; }));
   const del = (id) => (memOnly ? Promise.resolve() : tx('readwrite', (s) => s.delete(id)).catch(() => {}));
 
-  let all = [];      // 모든 반의 그림 { id, classId, png(Blob), w, h, size, move, made }
+  let all = [];      // 모든 반의 그림 { id, classId, png(Blob), w, h, size, move, made, name(이름표, 12-09) }
   let mine = [];     // 지금 반의 그림(만든 순서)
   const urls = {};   // 그림 id → blob 주소
   const spId = (rec) => 'drw-' + rec.id;
+  /* 이름표 (12-09 사용자 요청): 그림마다 8자까지. 적지 않아도 되고, 그림과 함께 이 컴퓨터에만 남는다 */
+  const cleanTag = (v) => String(v === undefined || v === null ? '' : v).replace(/[\u0000-\u001f<>]/g, '').trim().slice(0, 8);
+  const showTags = () => document.body.classList.toggle('no-tags', !S.get('friends.tags'));
 
   async function load() {
     try { all = (await tx('readonly', (s) => s.getAll())) || []; }
@@ -76,6 +79,7 @@
       Shh.species[id] = sp;
     }
     sp.name = '그림 친구';
+    sp.tag = cleanTag(rec.name);              // 머리 위 이름표(stage.js retag)
     sp.move = rec.move === 'hop' ? 'hop' : 'walk';
     sp.waddle = sp.move === 'walk';          // 뒤뚱뒤뚱(motion.js stepCycle)
     sp.idle = ['sway', 'jig'];
@@ -153,6 +157,7 @@
     $('draw-empty').hidden = mine.length > 0;
     $('draw-grid').innerHTML = mine.map((r, i) => '<div class="draw-card">' +
       '<div class="pic"><img src="' + urls[r.id] + '" alt="그림 친구 ' + (i + 1) + '"></div>' +
+      '<input type="text" class="draw-name" data-draw-name="' + esc(r.id) + '" maxlength="8" value="' + esc(cleanTag(r.name)) + '" placeholder="이름표" aria-label="그림 친구 ' + (i + 1) + ' 이름표" autocomplete="off">' +
       segOf(r, 'size', [['S', '작게'], ['M', '보통'], ['L', '크게']]) +
       segOf(r, 'move', [['walk', '뒤뚱뒤뚱'], ['hop', '깡충깡충']]) +
       '<button type="button" class="link-btn" data-draw-del="' + esc(r.id) + '">지우기</button></div>').join('');
@@ -434,6 +439,30 @@
     nextPhoto();
   });
 
+  /* ───────── 이름표: 적는 대로 무대의 친구에게 바로 붙고, 칸을 떠날 때 저장한다 ───────── */
+  document.addEventListener('input', (e) => {
+    const el = e.target.closest('[data-draw-name]');
+    if (!el) return;
+    const rec = all.find((r) => r.id === el.dataset.drawName);
+    if (!rec) return;
+    rec.name = cleanTag(el.value);
+    const sp = Shh.species[spId(rec)];
+    if (!sp) return;
+    sp.tag = rec.name;
+    Shh.stage.actors.forEach((a) => { if (a.sp === sp) Shh.stage.retag(a); });
+  });
+  document.addEventListener('change', (e) => {
+    const el = e.target.closest('[data-draw-name]');
+    if (!el) return;
+    const rec = all.find((r) => r.id === el.dataset.drawName);
+    if (!rec) return;
+    el.value = rec.name = cleanTag(el.value);
+    put(rec);
+  });
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Enter' && e.target.closest && e.target.closest('[data-draw-name]')) e.target.blur();
+  });
+
   /* ───────── 창 열고 닫기 · 반 바뀜 ───────── */
   Shh.on('panel', (ev) => {
     if (ev.id !== 'drawings') return;
@@ -443,7 +472,9 @@
   Shh.on('settings', (ev) => {
     if (!ev || ev.path === '*' || ev.path === 'classId') sync();
     else if (ev.path === 'friends.mode') renderNote();
+    showTags();
   });
+  showTags();
   Shh.on('classes', renderList);
 
   /* 반을 지우면 그 반 그림도 지운다(collection.js) */

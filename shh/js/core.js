@@ -81,11 +81,12 @@
     { id: 'hum', name: '우주 울림' }
   ];
 
-  /* 기준선 프리셋 (4-2 N3, 초기값) */
+  /* 기준선 프리셋 (4-2 N3, 초기값) → 12-09 사용자 요청으로 목소리 크기 0~3단계. 기준선은 단계마다 설정(meter.stepAt)에 기억한다 */
   Shh.PRESETS = [
-    { id: 'silent', name: '쉿! 조용히', desc: '말하지 않기', threshold: 30 },
-    { id: 'whisper', name: '소곤소곤', desc: '속삭이는 정도', threshold: 50 },
-    { id: 'group', name: '모둠 대화', desc: '모둠끼리 이야기', threshold: 70 }
+    { id: 'silent', step: 0, name: '침묵', desc: '말하지 않기', threshold: 30 },
+    { id: 'whisper', step: 1, name: '속삭임', desc: '짝에게만 들리게', threshold: 50 },
+    { id: 'pair', step: 2, name: '짝 대화', desc: '둘이서 이야기', threshold: 65 },
+    { id: 'group', step: 3, name: '모둠 활동', desc: '모둠끼리 이야기', threshold: 80 }
   ];
 
   window.Shh = Shh;
