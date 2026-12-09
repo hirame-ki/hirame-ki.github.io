@@ -419,12 +419,17 @@
   }, { passive: true }));
   Shh.on('settings', (ev) => { if (!ev || ev.path === '*' || ev.path.indexOf('ambient') === 0) sync(); });
 
-  /* W3: 테마를 바꾸면 그 테마 기본 조합으로. 단, 교사가 소리를 따로 골라 둔 경우에는 건드리지 않는다 */
+  /* 맵을 바꾸면 늘 그 맵 기본 소리로 (12-09 사용자 「맵을 바꿔도 처음 음악이 그대로」: 예전엔 소리를 따로 고른 적이 있으면 그대로 뒀다).
+     같은 맵 안에서 고른 소리는 다시 열어도 그대로이고, 맵을 바꿀 때만 그 맵 기본으로 돌아간다 */
   let prevTheme = null;
   const sameMix = (a, b) => a.length === b.length && a.every((l, i) => l.id === b[i].id && l.vol === b[i].vol);
+  const OLD_DEFAULT = [{ id: 'wind', vol: 60 }, { id: 'birds', vol: 25 }];   // 12-09 전 기본값(숲 소리) — 다른 맵에 남아 있으면 그 맵 소리로 바로잡는다
+  const useThemeMix = (t) => S.set('ambient.layers', t.ambient.map((l) => ({ id: l.id, vol: l.vol })));
   Shh.on('theme', (t) => {
-    if (prevTheme && prevTheme.id !== t.id && prevTheme.ambient && t.ambient && sameMix(S.get('ambient.layers'), prevTheme.ambient)) {
-      S.set('ambient.layers', t.ambient.map((l) => ({ id: l.id, vol: l.vol })));
+    if (t && t.ambient && t.ambient.length) {
+      if (prevTheme ? prevTheme.id !== t.id : (t.id !== 'forest' && sameMix(S.get('ambient.layers'), OLD_DEFAULT))) {
+        if (!sameMix(S.get('ambient.layers'), t.ambient)) useThemeMix(t);
+      }
     }
     prevTheme = t;
   });

@@ -27,7 +27,7 @@
     /* 등장 친구 (12-08 사용자 요청): 'base' 기본 친구만 · 'mix' 기본 + 우리 반 그림 친구 · 'only' 그림 친구만 (drawings.js) */
     friends: { mode: 'base' },
     count: { show: true, mode: 'total' },
-    ambient: { on: true, master: 30, layers: [{ id: 'wind', vol: 60 }, { id: 'birds', vol: 25 }] },
+    ambient: { on: true, master: 30, layers: [{ id: 'fire', vol: 40 }, { id: 'wind', vol: 25 }, { id: 'sleigh', vol: 25 }] },   // 처음 여는 맵(크리스마스) 기본 소리
     sfx: { on: true, vol: 30 },
     timer: { lastSec: 2400, display: 'numbers', size: 'M', chime: true, soundOn: false, soundOff: false },
     sign: { text: '집중 시간', icon: 'pencil', visible: true, size: 'M', pos: [0.5, 0.12] },
