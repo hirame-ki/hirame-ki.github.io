@@ -80,6 +80,7 @@
     }
     sp.name = '그림 친구';
     sp.tag = cleanTag(rec.name);              // 머리 위 이름표(stage.js retag)
+    if (rec.savedName === undefined) rec.savedName = sp.tag;   // 저장돼 있는 이름(고쳤는지 견줄 때)
     sp.move = rec.move === 'hop' ? 'hop' : 'walk';
     sp.waddle = sp.move === 'walk';          // 뒤뚱뒤뚱(motion.js stepCycle)
     sp.idle = ['sway', 'jig'];
@@ -157,7 +158,9 @@
     $('draw-empty').hidden = mine.length > 0;
     $('draw-grid').innerHTML = mine.map((r, i) => '<div class="draw-card">' +
       '<div class="pic"><img src="' + urls[r.id] + '" alt="그림 친구 ' + (i + 1) + '"></div>' +
-      '<input type="text" class="draw-name" data-draw-name="' + esc(r.id) + '" maxlength="8" value="' + esc(cleanTag(r.name)) + '" placeholder="이름표" aria-label="그림 친구 ' + (i + 1) + ' 이름표" autocomplete="off">' +
+      /* 이름표는 저장한 뒤에도 여기서 고친다 — 연필 그림으로 고칠 수 있는 칸임을 알린다 */
+      '<label class="draw-name-wrap" title="눌러서 이름표를 적거나 고쳐요"><svg class="ico" aria-hidden="true"><use href="#i-pencil"/></svg>' +
+      '<input type="text" class="draw-name" data-draw-name="' + esc(r.id) + '" maxlength="8" value="' + esc(cleanTag(r.name)) + '" placeholder="이름표 적기" aria-label="그림 친구 ' + (i + 1) + ' 이름표" autocomplete="off"></label>' +
       segOf(r, 'size', [['S', '작게'], ['M', '보통'], ['L', '크게']]) +
       segOf(r, 'move', [['walk', '뒤뚱뒤뚱'], ['hop', '깡충깡충']]) +
       '<button type="button" class="link-btn" data-draw-del="' + esc(r.id) + '">지우기</button></div>').join('');
@@ -293,6 +296,7 @@
   const cvs = $('draw-canvas'), ring = $('draw-ring');
   function openEditor(st) {
     ed = { st, sense: 5, manual: new Uint8Array(st.W * st.H), flip: false, undo: [], tool: 'erase', brush: 'M', result: null };
+    $('draw-name-new').value = '';   // 이름표 칸은 그림마다 비워서 시작한다
     ed.auto = CUT.autoMask(st, CUT.level(ed.sense));
     cvs.width = st.view.w; cvs.height = st.view.h;
     cvs.classList.remove('is-flip');
@@ -413,6 +417,7 @@
   });
   window.addEventListener('keydown', (e) => {
     if (view !== 'edit' || !ed || !(e.ctrlKey || e.metaKey) || e.key.toLowerCase() !== 'z' || !pane.classList.contains('is-open')) return;
+    if (e.target.id === 'draw-name-new') return;   // 이름표 칸에서는 글자 되돌리기
     e.preventDefault();
     undo();
   });
@@ -428,7 +433,8 @@
     if (!png) { toast('그림을 저장하지 못했어요'); return; }
     const rec = {
       id: Date.now().toString(36) + Math.random().toString(36).slice(2, 6), classId: S.get('classId'),
-      png, w: cv.width, h: cv.height, size: 'M', move: mine.length % 2 ? 'hop' : 'walk', made: Date.now()
+      png, w: cv.width, h: cv.height, size: 'M', move: mine.length % 2 ? 'hop' : 'walk', made: Date.now(),
+      name: cleanTag($('draw-name-new').value)
     };
     all.push(rec);
     await put(rec);
@@ -437,6 +443,13 @@
     ed = null;
     qDone++;
     nextPhoto();
+  });
+
+  /* 편집 화면의 이름표 칸: Enter는 저장 */
+  $('draw-name-new').addEventListener('keydown', (e) => {
+    if (e.key !== 'Enter' || e.isComposing) return;
+    e.preventDefault();
+    if (!$('draw-save').disabled) $('draw-save').click();
   });
 
   /* ───────── 이름표: 적는 대로 무대의 친구에게 바로 붙고, 칸을 떠날 때 저장한다 ───────── */
@@ -451,14 +464,20 @@
     sp.tag = rec.name;
     Shh.stage.actors.forEach((a) => { if (a.sp === sp) Shh.stage.retag(a); });
   });
-  document.addEventListener('change', (e) => {
-    const el = e.target.closest('[data-draw-name]');
+  /* 칸을 떠날 때 저장한다. 한글 입력기에 따라 change가 안 올 수도 있어 focusout에서도 보고, 바뀐 것만 한 번 저장한다 */
+  function saveName(e) {
+    const el = e.target.closest && e.target.closest('[data-draw-name]');
     if (!el) return;
     const rec = all.find((r) => r.id === el.dataset.drawName);
     if (!rec) return;
     el.value = rec.name = cleanTag(el.value);
+    if (rec.name === (rec.savedName || '')) return;
+    rec.savedName = rec.name;
     put(rec);
-  });
+    toast(rec.name ? '이름표를 고쳤어요 · ' + rec.name : '이름표를 지웠어요');
+  }
+  document.addEventListener('change', saveName);
+  document.addEventListener('focusout', saveName);
   document.addEventListener('keydown', (e) => {
     if (e.key === 'Enter' && e.target.closest && e.target.closest('[data-draw-name]')) e.target.blur();
   });
