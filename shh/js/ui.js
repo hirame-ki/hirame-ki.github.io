@@ -681,7 +681,10 @@
   function introNote(text) {
     $$('.intro-note').forEach((el) => { el.textContent = text || ''; el.hidden = !text; });
   }
+  /* 인스타그램·카카오톡 같은 앱 안 브라우저는 마이크를 막는 일이 많다(12-11 사용자: 인스타 링크를 휴대폰으로 먼저 연다) */
+  const IN_APP = /Instagram|FBAN|FBAV|KAKAOTALK|NAVER\(inapp|Line\/|; wv\)/i.test(navigator.userAgent || '');
   function renderIntro() {
+    if ($('#inapp-note')) $('#inapp-note').hidden = !IN_APP;
     $$('[data-intro-mic]').forEach((el) => {
       el.setAttribute('aria-pressed', String(el.dataset.introMic === introMic));
       el.disabled = introBusy || (el.dataset.introMic === 'mic' && !Shh.mic.supported);

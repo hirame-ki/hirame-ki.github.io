@@ -14,14 +14,20 @@
   const pref = S.get('ui.reducedMotion');
   if (pref === 'on' || (pref === 'auto' && window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches)) return;
 
+  /* 판: 가로 화면은 1920×1080, 세로 화면(휴대폰, 12-11)은 1080×1920. 자리는 판 px.
+     FEET 발이 닿는 높이 · GROUND 땅 윗선 · XS 친구 넷의 발 자리 · KID_BOTTOM 종이 속 그림 아래 끝(css .sp-kid top + 300) */
+  const PORT = innerHeight > innerWidth * 1.05;
+  const L = PORT ? { W: 1080, H: 1920, FEET: 1560, GROUND: 1500, XS: [150, 375, 705, 930], KID_BOTTOM: 1360 }
+    : { W: 1920, H: 1080, FEET: 925, GROUND: 872, XS: [520, 745, 1185, 1405], KID_BOTTOM: 800 };
   /* 친구 넷: 크리스마스 둘 + 다른 맵 둘(맵이 여러 개임을 보여 준다). h = 보이는 키(판 px), x = 발 자리 */
   const CAST = [
-    { id: 'snowman', h: 250, x: 520 },
-    { id: 'penguin', h: 175, x: 745 },
-    { id: 'puppy', h: 165, x: 1185 },
-    { id: 'hare', h: 175, x: 1405 }
-  ].filter((c) => Shh.species[c.id]);
-  const FEET = 925;              // 발이 닿는 높이(판 px)
+    { id: 'snowman', h: 250 },
+    { id: 'penguin', h: 175 },
+    { id: 'puppy', h: 165 },
+    { id: 'hare', h: 175 }
+  ].map((c, i) => Object.assign(c, { x: L.XS[i] })).filter((c) => Shh.species[c.id]);
+  const FEET = L.FEET;
+  const MID = L.W / 2;
   const KID = { src: 'img/splash/kid-reindeer.webp', w: 495, h: 420, name: '루루' };
   const BUNNY = '<svg viewBox="0 0 64 64" aria-hidden="true"><rect width="64" height="64" rx="15" fill="#58B56F"/>' +
     '<g fill="#FFF8EC" stroke="#3B2F2F" stroke-width="2.6"><ellipse cx="23" cy="18" rx="6.4" ry="13.4" transform="rotate(-14 23 18)"/><ellipse cx="41" cy="18" rx="6.4" ry="13.4" transform="rotate(14 41 18)"/></g>' +
@@ -41,7 +47,7 @@
 
   /* ───────── 판 만들기 ───────── */
   const el = (tag, cls, html, par) => { const e = document.createElement(tag); if (cls) e.className = cls; if (html) e.innerHTML = html; if (par) par.appendChild(e); return e; };
-  const root = el('div', 'splash');
+  const root = el('div', 'splash' + (PORT ? ' is-port' : ''));
   root.setAttribute('aria-hidden', 'true');
   const ground = el('div', 'sp-ground', '', root);   // 땅은 화면 폭 끝까지(판 밖까지) 깐다
   const board = el('div', 'sp-board', '', root);
@@ -72,7 +78,7 @@
   const paper = el('div', 'sp-paper', '<img alt="" src="' + KID.src + '">', board);
   const finder = el('div', 'sp-finder', '<i></i><i></i><i></i><i></i><span>찰칵!</span>', board);
   const kid = el('div', 'sp-kid', '<img alt="" src="' + KID.src + '"><div class="sp-kidtag"><span>' + KID.name + '</span></div>', board);
-  const KID_LAND = FEET - 800;   // 종이 속 그림 아래 끝(800)에서 땅까지
+  const KID_LAND = FEET - L.KID_BOTTOM;   // 종이 속 그림 아래 끝에서 땅까지
   const chips = el('div', 'sp-chips', CHIPS.map((c) => '<span class="sp-chip">' + c[0] + '</span>').join(''), board);
   const chipEls = [...chips.children];
   const sw = chips.querySelector('.sp-sw');
@@ -82,11 +88,11 @@
   const skip = el('p', 'sp-skip', '누르면 건너뛰어요', board);
   document.body.appendChild(root);
 
-  /* 1920×1080 판을 화면에 맞춘다(넘치지 않게, 가운데) */
+  /* 판을 화면에 맞춘다(넘치지 않게, 가운데) */
   function fit() {
-    const k = Math.min(innerWidth / 1920, innerHeight / 1080), ox = (innerWidth - 1920 * k) / 2, oy = (innerHeight - 1080 * k) / 2;
+    const k = Math.min(innerWidth / L.W, innerHeight / L.H), ox = (innerWidth - L.W * k) / 2, oy = (innerHeight - L.H * k) / 2;
     board.style.transform = 'translate(' + ox.toFixed(1) + 'px,' + oy.toFixed(1) + 'px) scale(' + k.toFixed(5) + ')';
-    ground.style.top = (oy + 872 * k).toFixed(1) + 'px';
+    ground.style.top = (oy + L.GROUND * k).toFixed(1) + 'px';
   }
   fit();
   addEventListener('resize', fit);
@@ -121,7 +127,7 @@
     .fromTo(meter, { y: 24, opacity: 0 }, { y: 0, opacity: 1, duration: 0.3 }, A + 0.05)
     .to(lv, { v: 18, duration: 0.6, ease: 'sine.inOut', yoyo: true, repeat: 1, onUpdate: showLv }, A + 0.1);
   actors.forEach((x, i) => {
-    const t = A + 0.2 + i * 0.24, fromX = x.x < 960 ? -260 : 260;
+    const t = A + 0.2 + i * 0.24, fromX = x.x < MID ? -260 : 260;
     tl.set(x.a, { opacity: 1 }, t)
       .fromTo(x.a, { x: fromX, y: -40 }, { x: 0, duration: 0.42, ease: 'power1.out' }, t)
       .fromTo(x.a, { y: -40 }, { keyframes: [{ y: -150, duration: 0.2, ease: 'power2.out' }, { y: 0, duration: 0.22, ease: 'power2.in' }] }, t)
@@ -137,7 +143,7 @@
     .fromTo(meter, { x: 0 }, { keyframes: [{ x: -12, duration: 0.05 }, { x: 11, duration: 0.06 }, { x: -8, duration: 0.06 }, { x: 6, duration: 0.06 }, { x: 0, duration: 0.06 }] }, B + 0.25)
     .to(name, { keyframes: [{ rotation: -1.5, duration: 0.06 }, { rotation: 1.5, duration: 0.08 }, { rotation: 0, duration: 0.08 }] }, B + 0.25);
   actors.forEach((x, i) => {
-    const dir = x.x < 960 ? -1 : 1;
+    const dir = x.x < MID ? -1 : 1;
     tl.to(x.bang, { scale: 1, opacity: 1, duration: 0.2, ease: 'back.out(3)' }, B + 0.2 + i * 0.03)
       .to(x.a, { keyframes: [{ y: -50, duration: 0.14, ease: 'power2.out' }, { y: 0, duration: 0.14, ease: 'power2.in' }] }, B + 0.2 + i * 0.03)
       .to(x.a, { x: dir * 1100, duration: 0.55, ease: 'power2.in' }, B + 0.55 + i * 0.07)
@@ -168,7 +174,7 @@
   tl.to(caps[2], { y: -24, opacity: 0, duration: 0.18, ease: 'power1.in' }, D)
     .fromTo(chipEls, { y: 30, scale: 0.6, opacity: 0 }, { y: 0, scale: 1, opacity: 1, duration: 0.32, ease: 'back.out(2.2)', stagger: 0.12 }, D + 0.05);
   actors.forEach((x, i) => {
-    const dir = x.x < 960 ? -1 : 1, t = D + 0.1 + i * 0.08;
+    const dir = x.x < MID ? -1 : 1, t = D + 0.1 + i * 0.08;
     tl.set(x.bang, { opacity: 0 }, t)
       .fromTo(x.a, { x: dir * 700 }, { x: 0, duration: 0.42, ease: 'power2.out' }, t)
       .fromTo(x.a, { y: 0 }, { keyframes: [{ y: -110, duration: 0.2, ease: 'power2.out' }, { y: 0, duration: 0.22, ease: 'power2.in' }] }, t);

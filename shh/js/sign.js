@@ -72,8 +72,14 @@
     if (w > max) el.style.fontSize = Math.max(base * 0.35, base * max / w).toFixed(2) + 'px';
     const r = el.getBoundingClientRect(), pos = S.get('sign.pos');
     const hx = Math.min(0.5, (r.width / 2 + 8) / window.innerWidth), hy = Math.min(0.5, (r.height / 2 + 8) / window.innerHeight);
+    /* 휴대폰(12-11): 위 단추 줄이 화면 폭을 거의 다 써서 표지판이 겹친다 → 단추 줄 아래로 내린다 */
+    let top0 = hy;
+    if (window.innerWidth <= 600 || window.innerHeight <= 500) {
+      const tl = document.querySelector('.corner-tl');
+      if (tl) top0 = Math.min(0.5, Math.max(hy, (tl.getBoundingClientRect().bottom + r.height / 2 + 8) / window.innerHeight));
+    }
     el.style.left = clamp(pos[0], hx, 1 - hx) * 100 + '%';
-    el.style.top = clamp(pos[1], hy, 1 - hy) * 100 + '%';
+    el.style.top = clamp(pos[1], top0, 1 - hy) * 100 + '%';
   }
   window.addEventListener('resize', fit);
   if (document.fonts && document.fonts.ready) document.fonts.ready.then(fit);

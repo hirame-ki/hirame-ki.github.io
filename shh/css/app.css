@@ -50,7 +50,7 @@ body {
   user-select: none;
 }
 button, input, select, textarea { font: inherit; color: inherit; }
-button { cursor: pointer; border: 0; background: none; padding: 0; }
+button { cursor: pointer; border: 0; background: none; padding: 0; touch-action: manipulation; }   /* 12-11: 두 번 빨리 눌러도 화면이 확대되지 않게(휴대폰·태블릿) */
 /* 맵별 마우스 아이콘 (12-09): 끝이 왼쪽 위를 가리키는 그 맵의 물건(img/cursor, 가리키는 점 6·5). 단추·스위치도 같은 아이콘을 쓰고,
    끌기(grab)·그리기(crosshair)·못 누르는 단추(default)·단추 숨김(none)은 원래 모양 그대로 */
 body[data-theme="christmas"] { cursor: url(../img/cursor/christmas.png) 6 5, auto; cursor: -webkit-image-set(url(../img/cursor/christmas.png) 1x, url(../img/cursor/christmas@2x.png) 2x) 6 5, auto; cursor: image-set(url(../img/cursor/christmas.png) 1x, url(../img/cursor/christmas@2x.png) 2x) 6 5, auto; }
@@ -458,6 +458,7 @@ select:focus-visible, textarea:focus-visible, input[type="number"]:focus-visible
   top: calc(var(--gap) + var(--tap) + .75rem); right: var(--gap);
   padding: 1.25rem; transform: translateY(-.5rem);
   max-height: calc(100vh - var(--gap) * 2 - var(--tap) - .75rem); overflow-y: auto;
+  max-height: calc(100dvh - var(--gap) * 2 - var(--tap) - .75rem);   /* 12-11: 휴대폰 주소 창이 보일 때의 높이 */
 }
 .popover.is-open, .card.is-open { transform: none; }
 .popover { z-index: var(--z-pop); }
@@ -467,6 +468,7 @@ body { --br-h: var(--tap); }
 .timer-card, .pop-br {
   top: auto; bottom: calc(var(--gap) + var(--br-h) + .75rem); transform: translateY(.5rem);
   max-height: calc(100vh - var(--gap) * 2 - var(--br-h) - .75rem);
+  max-height: calc(100dvh - var(--gap) * 2 - var(--br-h) - .75rem);
 }
 .timer-card.is-open, .pop-br.is-open { transform: none; }
 .friends-pop { width: 25rem; }
@@ -645,13 +647,14 @@ body.chrome-hidden .timer-card.is-compact .panel-head .icon-btn, body.chrome-hid
 .modal {
   z-index: var(--z-modal); left: 50%; top: 50%;
   transform: translate(-50%, -48%) scale(.98);
-  padding: 1.75rem; max-height: 88vh; display: flex; flex-direction: column;
+  padding: 1.75rem; max-height: 88vh; max-height: 88dvh; display: flex; flex-direction: column;
+  overflow-y: auto; overscroll-behavior: contain;   /* 12-11: 휴대폰 세로에서 시작 안내가 화면보다 길어 「다음」을 못 눌렀다 */
 }
 .modal.is-open { transform: translate(-50%, -50%); }
 .modal:focus { outline: none; }
 
 /* 도감 (폭 80%) */
-.collection { width: 80vw; height: 84vh; }
+.collection { width: 80vw; height: 84vh; height: 84dvh; }
 .collection .sum { margin-right: auto; color: var(--ink-soft); font-weight: 600; }
 .collection .panel-head h2 { margin-right: 0; }
 .tabs { display: flex; gap: .4rem; margin-bottom: 1rem; }
@@ -687,7 +690,7 @@ body.chrome-hidden .timer-card.is-compact .panel-head .icon-btn, body.chrome-hid
 .today-list span { color: var(--ink-soft); font-size: .9rem; word-break: keep-all; }
 
 /* 그림 친구 (12-08): 목록 · 카메라 · 오려 내기. 사진은 이 컴퓨터 안에서만 다룬다 */
-.drawings { width: min(66rem, 94vw); height: 86vh; }
+.drawings { width: min(66rem, 94vw); height: 86vh; height: 86dvh; }
 .drawings .sum { margin-right: auto; color: var(--ink-soft); font-weight: 600; }
 .drawings .panel-head h2 { margin-right: 0; }
 .drawings.is-drop { box-shadow: var(--shadow-deep), inset 0 0 0 .25rem var(--accent); }
@@ -801,9 +804,69 @@ body.reduced *, body.reduced *::before, body.reduced *::after { transition-durat
 @media (max-width: 900px) {
   .bar-btn span { display: none; }
   .bar-btn { padding: 0 1rem; }
-  .theme-cards, .intro-choices { grid-template-columns: 1fr; }
+  .intro-choices { grid-template-columns: 1fr; }   /* 12-11: 배경 카드는 셋씩 둔다(한 줄 하나면 태블릿 세로에서 카드 하나가 화면 반을 덮었다) */
   .collection { width: 94vw; }
   .draw-edit { grid-template-columns: 1fr; grid-template-rows: minmax(14rem, 1fr) auto; }
+}
+
+/* ───────── 휴대폰 (12-11 사용자 「모바일에서도 잘 열리게」: 인스타 링크를 휴대폰으로 먼저 열어 보고 쓴다) ─────────
+   세로: 위 왼쪽 마리 수·도감·목소리 한 줄, 위 오른쪽 단추 셋은 세로로. 아래 왼쪽 쉿·소리 막대, 아래 오른쪽 조작 막대,
+         오른쪽 아래 단추 셋은 짧은 이름으로 조작 막대 위에 쌓는다.
+   가로(낮은 화면): 오른쪽 아래 단추 셋을 한 줄로. 표지판은 위 단추 줄 아래로(sign.js fit) */
+@media (max-width: 600px), (max-height: 500px) {
+  :root { --tap: 44px; --gap: 10px; }
+  .corner { gap: 6px; }
+  .round-btn .ico { width: 1.3rem; height: 1.3rem; }
+  .pill-btn { padding: 0 .8rem; gap: .35rem; font-size: .95rem; }
+  .pill-btn .ico { width: 1.15rem; height: 1.15rem; }
+  .count-badge { padding: 0 .75rem; gap: .3rem; font-size: 1rem; }
+  .count-badge b { font-size: 1.2rem; }
+  .count-badge.has-goal { min-width: 7.5rem; }
+  #class-label { display: none; }
+  .corner-tl [data-open="collection"] { width: var(--tap); padding: 0; justify-content: center; }
+  .voice-badge { padding: 0 .4rem; font-size: 1rem; }
+  .bar { padding: .2rem; }
+  .bar-btn { min-height: calc(var(--tap) - .4rem); padding: 0 .75rem; }
+  .shh-btn { font-size: 1.15rem; }
+  .level[data-size], .level[data-size="L"] { font-size: .85rem; }
+  .level-meter, .level[data-size] .level-meter { width: 6em; }
+  .level-ico { display: none; }
+  .corner-br .pill-btn span { font-size: 0; }
+  .corner-br .pill-btn span::after { content: attr(data-short); font-size: .95rem; }
+  .sign { font-size: 1.5rem; }
+  .sign[data-size="S"] { font-size: 1.2rem; }
+  .sign[data-size="L"] { font-size: 1.9rem; }
+  .intro { width: 94vw; padding: 1.3rem 1rem 1.1rem; }
+  .intro h1 { font-size: 1.55rem; }
+  .intro .lead { font-size: .98rem; margin: .35rem 0 1rem; }
+  .theme-cards { grid-template-columns: repeat(3, 1fr); gap: .45rem; }
+  .theme-card { padding: .35rem .35rem .5rem; border-radius: .8rem; }
+  .theme-card .swatch { margin-bottom: .35rem; border-radius: .55rem; }
+  .theme-card b { font-size: .95rem; }
+  .theme-card span { display: none; }
+  .intro-actions { margin-top: 1.1rem; }
+  .intro .keys { display: none; }   /* 휴대폰엔 키보드가 없다 */
+  .inapp-note { margin: .8rem 0 0; font-size: .9rem; word-break: keep-all; }
+  /* 아이폰은 글자가 16px보다 작은 칸을 누르면 화면을 확대한 채로 둔다 */
+  #mic-select, #draw-cam-select, #class-name, #draw-name-new, #arrival-input, .draw-name { font-size: 16px; }
+}
+@media (max-width: 600px) {
+  #btn-full { display: none; }
+  .corner-tr { flex-direction: column; }
+  .bar { left: auto; right: var(--gap); transform: none; }
+  .corner-br { bottom: calc(var(--gap) * 2 + var(--tap)); display: grid; grid-template-columns: auto; gap: 6px; justify-items: end; }
+  .corner-br [data-open="timer"] { grid-column: auto; }
+  body { --br-h: calc(var(--tap) * 4 + 12px + var(--gap)); }
+}
+@media (max-height: 500px) and (min-width: 601px) {
+  .corner-br { display: flex; flex-direction: row; }
+  body { --br-h: var(--tap); }
+  .modal { max-height: 94vh; max-height: 94dvh; }
+  .theme-cards { grid-template-columns: repeat(6, 1fr); }
+  .intro-choices { grid-template-columns: 1fr 1fr; gap: .6rem; }   /* 마이크 고르기 둘을 나란히: 「다음」이 한 화면에 */
+  .choice.big { padding: .8rem .8rem; }
+  .choice.big .ico { width: 1.9rem; height: 1.9rem; margin-bottom: 0; }
+  .intro .intro-note { margin-top: .7rem; }
 }
 
 /* ───────── 시작 소개 모션 그래픽 (splash.js, 12-11 사용자 요청) ─────────
@@ -890,3 +953,21 @@ body.reduced *, body.reduced *::before, body.reduced *::after { transition-durat
 .sp-glow { left: 0; top: 0; width: 1920px; height: 1080px; pointer-events: none; box-shadow: inset 0 0 170px 54px rgba(226, 81, 60, .5), inset 0 0 30px 8px rgba(226, 81, 60, .4); }
 .sp-flash { left: 0; top: 0; width: 1920px; height: 1080px; pointer-events: none; background: #FFFFFF; }
 .sp-skip { left: 1420px; top: 1010px; width: 460px; text-align: right; font: 600 28px/1.2 var(--font-ui); color: var(--ink-soft); }
+/* 세로 화면(휴대폰, 12-11): 1080×1920 판에 위에서부터 로고·이름 → 알림 → 소리 막대 → 그림 → 땅 */
+.splash.is-port .sp-board { width: 1080px; height: 1920px; }
+.splash.is-port .sp-title { top: 300px; width: 1080px; flex-direction: column; gap: 24px; }
+.splash.is-port .sp-logo { width: 176px; height: 176px; border-radius: 42px; }
+.splash.is-port .sp-name { font-size: 112px; }
+.splash.is-port .sp-tag { top: 650px; width: 1080px; font-size: 48px; }
+.splash.is-port .sp-cap, .splash.is-port .sp-chips { top: 770px; width: 1080px; }
+.splash.is-port .sp-pill { padding: 14px 36px 18px; font-size: 54px; }
+.splash.is-port .sp-chips { flex-direction: column; align-items: center; gap: 18px; }
+.splash.is-port .sp-chip { font-size: 50px; }
+.splash.is-port .sp-meter { top: 905px; width: 1080px; }
+.splash.is-port .sp-track { width: 600px; }
+.splash.is-port .sp-paper { left: 330px; top: 1040px; }
+.splash.is-port .sp-kid { left: 363px; top: 1060px; }
+.splash.is-port .sp-finder { left: 270px; top: 996px; }
+.splash.is-port .sp-finder span { right: -40px; top: -70px; }
+.splash.is-port .sp-glow, .splash.is-port .sp-flash { width: 1080px; height: 1920px; }
+.splash.is-port .sp-skip { left: 0; top: 1830px; width: 1080px; text-align: center; font-size: 34px; }
