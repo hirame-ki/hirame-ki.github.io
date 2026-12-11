@@ -1,0 +1,116 @@
+// 영상 만들기와 저장 (PRD 4.6, 7.6, 8.3). 시안 reference/prototype.html 의 testAudio, audioCodec, exportVideo, fileName, saveBlob 을
+// 이름과 동작 그대로 옮겼다. 시안의 전역 값 cancelReq(그만두기)와 dlP(Claude 아티팩트의 downloads 기능)는 이 모듈 안에 두고,
+// 화면(js/ui/make.js)은 requestCancel 과 resetCancel 로 그만두기를 알린다.
+// 바꾼 곳: saveBlob 은 12-11 사용자 요청으로 저장 창(바탕화면에서 시작)을 먼저 쓰고, 어디에 저장했는지 돌려준다.
+// 12-11 검토로 더한 것(만든 영상의 그림은 같다): primeFonts(글꼴 조각 미리 받기), 준비 단계의 그만두기 확인,
+// 만들다 오류가 나면 인코더를 닫기(output.cancel), 소리 인코딩 오류를 바로 알아채기.
+import { S, lookOf } from '../state.js';
+import { toast, mb, yieldUI, mk } from '../util.js';
+import { buildPlan } from './plan.js';
+import { Renderer } from './renderer.js';
+import { fontsReady } from './themes.js';
+import { mixAudio } from './audio.js';
+
+// PRD 8.2: 브라우저에 AAC 인코더가 없을 때 쓰는 WASM AAC. 시안은 1.66.4, 이 앱은 1.66.6.
+export const AAC_URL = 'https://cdn.jsdelivr.net/npm/@mediabunny/aac-encoder@1.66.6/dist/bundles/mediabunny-aac-encoder.min.mjs';
+
+let cancelReq = false, dlP = null;
+export const requestCancel = () => { cancelReq = true; };
+export const resetCancel = () => { cancelReq = false; };
+
+export async function testAudio(MB, codec) {
+  try {
+    const o = new MB.Output({ format: new MB.Mp4OutputFormat(), target: new MB.BufferTarget() }), a = new MB.AudioBufferSource({ codec, bitrate: MB.QUALITY_MEDIUM });
+    o.addAudioTrack(a); await o.start(); await a.add(new AudioBuffer({ length: 4800, numberOfChannels: 2, sampleRate: 48000 })); a.close(); await o.finalize(); return true;
+  } catch (e) { console.warn('소리 인코더를 쓸 수 없어요', codec, e); return false; }
+}
+let codecP = null;
+export function audioCodec(MB) {
+  return codecP || (codecP = (async () => {
+    if (await MB.canEncodeAudio('aac')) return 'aac';
+    try { const m = await import(AAC_URL); m.registerAacEncoder(); if (await testAudio(MB, 'aac')) return 'aac'; } catch (e) { console.warn(e); }
+    return (await MB.canEncodeAudio('opus')) && (await testAudio(MB, 'opus')) ? 'opus' : null;
+  })());
+}
+// 영상 글꼴은 글자 묶음(unicode-range)별 조각으로 나뉘어 있어, fontsReady 가 받은 조각에 없는 글자는 처음 그릴 때에야 받는다.
+// 그러면 이름·챕터 제목이 처음 나오는 몇 프레임이 다른 글꼴로 영상에 들어간다(PRD 7.2). 그래서 만들기 전에 글이 나오는 장면을
+// 작게 한 번씩 그려 필요한 조각을 받게 하고, 다 받을 때까지(최대 6초) 기다린다.
+async function primeFonts(P) {
+  const R = new Renderer(320, 180, 'export'); R.plan = P; R.lk = 'none';
+  try {
+    let item = false;
+    for (const s of P.segs) {
+      if (s.item && !s.item.caption) { if (item) continue; item = true; } // 문구가 있는 사진은 글자가 다르므로 모두 그려 본다
+      const n = s.kind === 'ending' ? Math.ceil(s.dur / 0.5) : 2;
+      for (let k = 1; k <= n; k++) R.still(s, (s.dur * k) / (n + 1)); // 전환 없이 그 장면만 그린다(WebGL 을 켜지 않는다)
+    }
+    await yieldUI();
+    await Promise.race([document.fonts.ready, new Promise((r) => setTimeout(r, 6000))]);
+  } catch (e) { console.warn('글꼴을 미리 받지 못했어요', e); } finally { R.dispose(); }
+}
+// 세로 영상(9:16, 12-11 사용자 요청): 가로 장면을 화면 너비에 맞춰 가운데에 놓고, 위아래는 같은 장면을 아주 작게 줄였다가
+// 화면을 덮게 키워(흐려진다) 어둡게 깐다. 장면 자체는 가로 영상과 같다.
+function tallFrame(x, scene, small) {
+  const OW = x.canvas.width, OH = x.canvas.height, sh = Math.round((OW * scene.height) / scene.width / 2) * 2, bw = (OH * scene.width) / scene.height;
+  small.getContext('2d').drawImage(scene, 0, 0, small.width, small.height);
+  x.imageSmoothingEnabled = true; x.imageSmoothingQuality = 'high';
+  x.drawImage(small, (OW - bw) / 2, 0, bw, OH);
+  x.fillStyle = 'rgba(12,12,14,.42)'; x.fillRect(0, 0, OW, OH);
+  x.drawImage(scene, 0, Math.round((OH - sh) / 2), OW, sh);
+}
+export async function exportVideo(ui) {
+  const MB = await mb(); await fontsReady;
+  const P = buildPlan(); let W = S.opt.res === '720' ? 1280 : 1920, H = S.opt.res === '720' ? 720 : 1080, fps = +S.opt.fps || 30;
+  const q = S.opt.quality === 'very' ? MB.QUALITY_VERY_HIGH : MB.QUALITY_HIGH, tall = S.opt.shape === 'tall', can = () => MB.canEncodeVideo('avc', { width: tall ? H : W, height: tall ? W : H, frameRate: fps, bitrate: q });
+  let ok = await can(); if (!ok && fps > 30) { fps = 30; ok = await can(); } if (!ok && W > 1280) { W = 1280; H = 720; ok = await can(); }
+  if (!ok) throw new Error('이 브라우저는 MP4(H.264) 만들기를 지원하지 않아요. 최신 크롬이나 엣지에서 열어 주세요.');
+  ui.stage('소리 준비 중…');
+  await primeFonts(P);
+  let abuf = null; try { abuf = await mixAudio(P); } catch (e) { console.warn('소리 섞기 실패', e); }
+  if (cancelReq) return null;
+  const acodec = abuf ? await audioCodec(MB) : null, RX = new Renderer(W, H, 'export'); RX.plan = P; RX.lk = lookOf();
+  const output = new MB.Output({ format: new MB.Mp4OutputFormat({ fastStart: 'in-memory' }), target: new MB.BufferTarget() }), out = tall ? mk(H, W) : RX.out, ox = tall ? out.getContext('2d') : null, small = tall ? mk(64, 36) : null, vsrc = new MB.CanvasSource(out, { codec: 'avc', bitrate: q });
+  output.addVideoTrack(vsrc, { frameRate: fps });
+  let asrc = null; if (abuf && acodec) { asrc = new MB.AudioBufferSource({ codec: acodec, bitrate: MB.QUALITY_HIGH }); output.addAudioTrack(asrc); }
+  await output.start();
+  const N = Math.max(1, Math.round(P.total * fps)), t0 = performance.now(), audioP = asrc ? asrc.add(abuf).then(() => asrc.close()) : null;
+  let aerr = null; if (audioP) audioP.catch((e) => { aerr = e; });
+  try {
+    for (let f = 0; f < N; f++) {
+      if (cancelReq) { await output.cancel(); return null; }
+      if (aerr) throw aerr;
+      const t = f / fps; await RX.prepare(t, f, fps); RX.draw(t); if (tall) tallFrame(ox, RX.out, small); await vsrc.add(t, 1 / fps);
+      if (f % 6 === 0 || f === N - 1) { ui.progress(f + 1, N, t0, RX.out, t, P.total); await yieldUI(); }
+    }
+    vsrc.close(); if (audioP) await audioP; ui.stage('마무리 중…'); await output.finalize();
+  } catch (e) { try { await output.cancel(); } catch (e2) { /* 이미 닫힘 */ } throw e; } finally { RX.dispose(); }
+  return { blob: new Blob([output.target.buffer], { type: 'video/mp4' }), W: out.width, H: out.height, fps, total: P.total, audio: asrc ? acodec : '', failed: RX.failed.size };
+}
+export const fileName = () => (S.opt.title || '우리 반 1년').replace(/[\\/:*?"<>|]+/g, ' ').trim().slice(0, 60) + '.mp4';
+// 저장할 곳: Claude 아티팩트 안이면 downloads 기능, 저장 창을 쓸 수 있는 브라우저(크롬·엣지)면 바탕화면에서 여는 저장 창,
+// 그 밖에는 일반 다운로드(브라우저의 다운로드 폴더).
+export const canPickSave = () => typeof window.showSaveFilePicker === 'function';
+export const saveWhere = () => (dlP ? 'artifact' : canPickSave() ? 'picker' : 'download');
+// 돌려주는 값: 저장하면 { ok: true, where, name }(name 은 실제 파일 이름), 아니면 { ok: false }. 안 된 까닭은 여기서 알린다.
+export async function saveBlob(blob, name) {
+  const d = dlP ? await Promise.race([dlP, new Promise((r) => setTimeout(() => r(null), 1500))]) : null;
+  if (d) {
+    try { await d.save({ filename: name, data: blob }); return { ok: true, where: 'artifact', name }; } catch (e) { const c = e && e.code; toast(c === 'declined' ? '저장을 취소했어요' : c === 'too_large' ? '파일이 너무 커요. 720p로 다시 만들어 보세요.' : '이 화면에서는 저장할 수 없어요. 브라우저에서 직접 열어 주세요.'); }
+    return { ok: false };
+  }
+  if (canPickSave()) {
+    // 누른 순간 바로 연다(브라우저는 단추를 누른 직후에만 저장 창을 허락한다). 저장 창을 못 열면 일반 다운로드로 저장한다.
+    let h = null;
+    try { h = await window.showSaveFilePicker({ suggestedName: name, startIn: 'desktop', types: [{ description: 'MP4 영상', accept: { 'video/mp4': ['.mp4'] } }] }); } catch (e) {
+      if (e && e.name === 'AbortError') { toast('저장을 취소했어요'); return { ok: false }; }
+      console.warn('저장 창을 열지 못해 다운로드로 저장해요', e);
+    }
+    if (h) {
+      try { const w = await h.createWritable(); await w.write(blob); await w.close(); return { ok: true, where: 'picker', name: h.name }; } catch (e) { console.warn(e); toast('저장하지 못했어요. 다른 폴더를 골라 다시 저장해 주세요.'); return { ok: false }; }
+    }
+  }
+  const a = document.createElement('a'), url = URL.createObjectURL(blob); a.href = url; a.download = name; document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(url), 60000);
+  return { ok: true, where: 'download', name };
+}
+// 시안과 같이 앱을 열 때 Claude 아티팩트의 downloads 기능을 미리 청한다(없으면 일반 다운로드).
+setTimeout(() => { try { if (window.claude && window.claude.use) dlP = window.claude.use('downloads').catch(() => null); } catch (e) { dlP = null; } }, 0);

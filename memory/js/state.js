@@ -1,0 +1,73 @@
+// 상태(S), 기본값(DEF), localStorage 저장·복원 (PRD 8.6)
+// 시안 reference/prototype.html 의 '테마와 선택지'를 그대로 옮겼다.
+// 사진, 영상, 음악 파일, 명렬표 이름, 챕터 제목은 저장하지 않는다. 저장하는 것은 S.opt(선택값과 문구 4개)뿐이다.
+import { THEMES } from './engine/themes.js';
+
+export const TR_NAMES = { Fade: '부드럽게', Dreamy: '꿈결', CrossZoom: '줌 블러', Directional: '밀어내기', Cube: '큐브', WaterDrop: '물방울', Swirl: '소용돌이', HeartWipe: '하트', PolkaDotsCurtain: '땡땡이', BookFlip: '책장 넘기기', Snapshot: '찰칵', PhotoDevelop: '사진 인화', FilmBurn: '필름 번', SlideProjector: '영사기', Clothesline: '빨랫줄', SketchDissolve: '연필 스케치', Highlighter: '형광펜', PaperFold: '종이 접기', CardDeal: '카드 펼치기', PetalGust: '벚꽃 바람', Snowflake: '눈송이' };
+// 스케치북~별빛은 12-11 사용자 요청으로 더한 새 테마의 프레임이다(themes2.js).
+export const FRAMES = { theme: '테마 기본', full: '꽉 채우기', polaroid: '폴라로이드', film: '필름', chalk: '칠판 액자', sketch: '스케치북', water: '수채화', sky: '맑은 하늘', cork: '코르크 게시판', news: '학급 신문', pop: '팝 색종이', star: '별빛 밤하늘', custom: '내 PNG 프레임' };
+export const FXS = { auto: '계절 따라', petal: '벚꽃', snow: '눈', leaf: '낙엽', sparkle: '반짝이', confetti: '색종이', none: '없음' };
+export const LOOKS = { theme: '테마 기본', none: '원본', warm: '따뜻하게', film: '필름', mono: '흑백', bright: '선명하게' };
+export const SPEEDS = { fast: ['빠르게', 0.6], mid: ['보통', 0.9], slow: ['느리게', 1.3] };
+export const MONTH_SUB = ['', '새해', '마무리', '새 학기, 첫 만남', '봄이 왔어요', '푸른 오월', '초여름', '한여름', '여름 방학', '2학기 시작', '가을', '늦가을', '겨울'];
+export const DEF = { theme: 'polaroid', trans: [], speed: 'mid', frame: 'theme', fx: 'auto', look: 'theme', stamp: null, fit: true, beat: true, clipA: true, psec: 3, csec: 5, res: '1080', fps: '30', quality: 'high', shape: 'wide', title: '우리 반의 1년', sub: '2026학년도 · 우리 반', msg: '1년 동안 정말 고마웠어!', from: '담임 선생님이', splash: true }; // splash: 앱을 열 때 시작 소개(FC-5)
+export const S = { items: [], chapters: {}, music: null, overlay: null, names: '', opt: { ...DEF } };
+try { const o = JSON.parse(localStorage.getItem('class-year-video') || '{}'); for (const k of Object.keys(DEF)) if (k in o) S.opt[k] = o[k]; } catch (e) { /* 저장소 없음 */ }
+if (!THEMES[S.opt.theme]) S.opt.theme = 'polaroid';
+if (!Array.isArray(S.opt.trans)) S.opt.trans = [];
+export function saveOpt() { try { localStorage.setItem('class-year-video', JSON.stringify(S.opt)); } catch (e) { /* 저장소 없음 */ } }
+export const th = () => THEMES[S.opt.theme] || THEMES.polaroid;
+export const frameStyle = () => (S.opt.frame === 'theme' || (S.opt.frame === 'custom' && !S.overlay) ? th().frame : S.opt.frame);
+export const lookOf = () => (S.opt.look === 'theme' ? th().look : S.opt.look);
+export const stampOn = () => (S.opt.stamp == null ? th().stamp : S.opt.stamp);
+export const seasonOf = (m) => (m >= 3 && m <= 5 ? 'spring' : m >= 6 && m <= 8 ? 'summer' : m >= 9 && m <= 11 ? 'autumn' : m ? 'winter' : null);
+export const SEASON_FX = { spring: 'petal', summer: 'sparkle', autumn: 'leaf', winter: 'snow' };
+export const gkeyOf = (d) => d.getFullYear() * 100 + d.getMonth() + 1;
+export const chapSub = (key) => S.chapters[key] ?? MONTH_SUB[key % 100];
+export const monthLabel = (key, fy) => (Math.floor(key / 100) !== fy ? Math.floor(key / 100) + '년 ' : '') + (key % 100) + '월';
+
+// 화면 상태(시안에 없는 부분): 지금 단계, 가 본 가장 먼 단계
+export const UI = { step: 1, reached: 1 };
+
+// 학년도 (PRD F1-4, F1-5, 시안에 없음): 3월~이듬해 2월. 칸 열쇠(gkey)는 연도*100+월
+S.year = null; // 지금 학년도(3월이 든 해)
+S.yearPinned = false; // 사용자가 패널에서 고르면 true
+export const SCHOOL_MONTHS = [3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 1, 2];
+export const syOf = (key) => { const y = Math.floor(key / 100); return key % 100 >= 3 ? y : y - 1; };
+export const yearKeys = (fy) => SCHOOL_MONTHS.map((m) => (m >= 3 ? fy : fy + 1) * 100 + m);
+export const inYear = (it) => S.year != null && syOf(it.gkey) === S.year;
+export const usable = (it) => !it.bad && inYear(it); // 영상에 들어가는 것
+export const byOrder = (a, b) => a.gkey - b.gkey || a.sk - b.sk;
+// 사진이 가장 많이 들어가는 학년도. 날짜를 읽은 것으로 세고, 그런 것이 없으면 '날짜 추정'까지 센다. 같으면 최근 해.
+export function autoYear() {
+  const ok = S.items.filter((i) => !i.bad), known = ok.filter((i) => !i.guessed), pool = known.length ? known : ok.length ? ok : S.items;
+  const n = new Map();
+  for (const it of pool) { const y = syOf(it.gkey); n.set(y, (n.get(y) || 0) + 1); }
+  let best = null, bn = -1;
+  for (const [y, c] of n) if (c > bn || (c === bn && y > best)) { best = y; bn = c; }
+  return best;
+}
+export function fixYear() {
+  if (!S.items.length) { S.year = null; S.yearPinned = false; return; }
+  if (S.wantYear != null) { S.year = S.wantYear; S.yearPinned = true; S.wantYear = null; } // 불러온 작업의 학년도(ui/project.js)
+  if (!S.yearPinned || S.year == null) S.year = autoYear();
+}
+export const yearsOf = () => [...new Set(S.items.map((i) => syOf(i.gkey)).concat(S.year != null ? [S.year] : []))].sort((a, b) => a - b);
+
+// 모듈끼리 알리기: 'items'(사진이 바뀜), 'import'(불러오기 진행), 'chapters'(챕터 제목)
+const bus = new EventTarget();
+export const emit = (type, detail) => bus.dispatchEvent(new CustomEvent(type, { detail }));
+export const on = (type, fn) => bus.addEventListener(type, (e) => fn(e.detail));
+
+// 영상 쓸 부분 (PRD F1-15, 12-10 사용자 요청). it.clip = { start, end }(초)이 없으면 PRD 8장 표대로 처음부터 '클립 최대 길이'만큼.
+// dur 은 장면 길이로 시안과 같이 최소 1.5초다(clip 이 없으면 시안의 식과 같다). end 는 실제로 쓰는 영상의 끝(표시용).
+export const CLIP_MIN = 2, CLIP_MAX = 12;
+export function clipOf(it, csec = S.opt.csec) {
+  const d = it.dur || 3;
+  if (it.clip) {
+    const start = Math.min(Math.max(0, it.clip.start), Math.max(0, d - 0.1)), end = Math.min(d, Math.max(start, it.clip.end));
+    return { start, end, dur: Math.max(1.5, end - start), custom: true };
+  }
+  const end = Math.min(csec, d);
+  return { start: 0, end, dur: Math.max(1.5, end), custom: false };
+}

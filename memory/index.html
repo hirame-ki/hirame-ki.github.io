@@ -1,0 +1,189 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>추억 뚝딱 · 우리 반 1년 추억 영상 만들기</title>
+<meta name="description" content="1년 동안 찍은 학급 사진과 영상을 넣으면 브라우저 안에서 바로 추억 영상(MP4)을 만들어 줘요. 사진은 서버로 보내지 않아요.">
+<link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/pretendard@1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.css">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Gowun+Batang:wght@400;700&family=Jua&family=Nanum+Pen+Script&family=Gaegu:wght@400;700&family=Black+Han+Sans&family=Gowun+Dodum&display=swap">
+<link rel="stylesheet" href="css/tokens.css">
+<link rel="stylesheet" href="css/app.css">
+<link rel="stylesheet" href="css/splash.css">
+<script type="importmap">{"imports":{"mediabunny":"https://cdn.jsdelivr.net/npm/mediabunny@1.66.6/dist/bundles/mediabunny.min.mjs"}}</script>
+<script src="js/file-check.js"></script>
+<script src="js/splash-gate.js"></script>
+<script type="module" src="js/ui/splash.js"></script>
+<script type="module" src="js/main.js"></script>
+</head>
+<body>
+<div class="splash" id="splash"></div>
+<div class="app" id="app" data-step="1">
+  <header class="topbar">
+    <div class="brand">
+      <button class="brand-mark" type="button" id="splashReplay" aria-label="소개 다시 보기" title="소개 다시 보기" data-icon="polaroid" data-size="32" data-fill></button>
+      <h1 class="brand-name">추억 뚝딱</h1>
+    </div>
+    <nav class="stepper" aria-label="만들기 단계">
+      <ol class="steps" id="steps"></ol>
+      <p class="steps-short" id="stepsShort" aria-hidden="true"></p>
+    </nav>
+    <p class="badge" title="사진, 영상, 이름은 이 PC의 브라우저 밖으로 나가지 않아요"><span data-icon="lock" data-size="16"></span><span class="badge-text">내 PC에서만 처리</span></p>
+  </header>
+
+  <div class="garland" id="garland" aria-hidden="true"></div>
+  <svg class="snow-corner" aria-hidden="true" focusable="false" viewBox="0 0 260 150" width="260" height="150" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round">
+    <g transform="translate(196 52) scale(3.1) translate(-12 -12)"><path d="M12 3.1l.1 17.8M4.3 7.6l15.4 8.9M4.4 16.5l15.3-9M9.9 4.5l2.1 2.1 2.1-2.1M10 19.5l2.1-2.1 2.1 2M6.6 6.5l.7 2.9-2.9.7M17.4 17.6l-.7-2.8 2.9-.8M4.5 14l2.9.8-.7 2.8M19.6 10l-2.9-.7.7-2.9"/></g>
+    <g transform="translate(108 30) scale(1.7) translate(-12 -12) rotate(14 12 12)"><path d="M12 3.1l.1 17.8M4.3 7.6l15.4 8.9M4.4 16.5l15.3-9M9.9 4.5l2.1 2.1 2.1-2.1M10 19.5l2.1-2.1 2.1 2"/></g>
+    <g transform="translate(150 118) scale(1.3) translate(-12 -12) rotate(-10 12 12)"><path d="M12 3.1l.1 17.8M4.3 7.6l15.4 8.9M4.4 16.5l15.3-9"/></g>
+  </svg>
+
+  <main class="main">
+    <section class="stage-col" aria-label="무대">
+      <div class="stage" id="stage">
+        <!-- 1단계: 월별 보드 -->
+        <div class="board" id="board">
+          <div class="dropzone" id="drop">
+            <span class="dz-icon" data-icon="upload" data-size="32"></span>
+            <p class="dz-title">사진과 영상을 여기에 끌어다 놓으세요</p>
+            <p class="dz-sub">폴더째 놓아도 돼요. 찍은 날짜를 읽어서 달별로 나눠 드려요.</p>
+            <div class="dz-actions">
+              <button class="btn primary" type="button" id="pickFiles"><span data-icon="photo" data-size="20"></span>파일 고르기</button>
+              <button class="btn ghost" type="button" id="pickFolder"><span data-icon="folder" data-size="20"></span>폴더 고르기</button>
+            </div>
+            <button class="btn link" type="button" id="trySamples">예시 사진으로 둘러보기</button>
+            <button class="btn link" type="button" id="projLoad2">저장해 둔 작업 불러오기</button>
+            <p class="dz-note"><span data-icon="lock" data-size="16"></span>사진은 서버로 보내지 않고 이 PC에서만 처리해요.</p>
+            <p class="dz-progress" id="dzProgress" hidden></p>
+          </div>
+          <div class="months" id="months" hidden></div>
+        </div>
+        <div class="board-drop" id="boardDrop" hidden><span data-icon="upload" data-size="32"></span><b>놓으면 사진을 추가해요</b></div>
+        <!-- 2~6단계: 미리보기와 재생 막대 -->
+        <div class="viewer" id="viewer" hidden>
+          <div class="screen-wrap" id="screenWrap">
+            <div class="screen" id="screen">
+              <canvas id="pv" width="960" height="540" role="img" aria-label="영상 미리보기"></canvas>
+              <canvas id="jobc" width="960" height="540" role="img" aria-label="만들어지는 화면" hidden></canvas>
+              <video id="outv" controls playsinline preload="metadata" aria-label="만든 영상" hidden></video>
+            </div>
+          </div>
+          <div class="playbar" id="playbar">
+            <button class="icon-btn" type="button" id="play" aria-label="재생"><span data-icon="play" data-size="24"></span></button>
+            <input class="seek" id="seek" type="range" min="0" max="1000" value="0" aria-label="재생 위치">
+            <span class="time" id="time">0:00 / 0:00</span>
+            <span class="scene" id="scene"></span>
+          </div>
+          <!-- 4단계 음악 줄 (PRD F4-11): 음악을 끌어 시작 위치를, 숫자 손잡이를 끌어 곡이 바뀌는 때를 정한다 -->
+          <div class="mtl" id="mtl" hidden>
+            <div class="mtl-lane" id="mtlLane" tabindex="0" role="slider" aria-orientation="horizontal" aria-label="음악 시작 위치" aria-describedby="mtlHelp">
+              <canvas id="mtlCv" height="44" aria-hidden="true"></canvas>
+              <i class="mtl-now" id="mtlNow" aria-hidden="true"></i>
+            </div>
+            <p class="mtl-text"><b id="mtlInfo"></b><span id="mtlHelp">음악을 좌우로 끌어 시작하는 곳을, 숫자 손잡이를 끌어 곡이 바뀌는 때를 정해요.</span></p>
+          </div>
+          <!-- 6단계 만드는 중 (PRD F6-3) -->
+          <div class="jobbar" id="jobbar" hidden>
+            <div class="job-head"><b class="job-title" id="jobTitle">준비 중…</b><span class="job-pct" id="jobPct">0%</span></div>
+            <div class="progress big" id="jobProg" role="progressbar" aria-labelledby="jobTitle" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><i id="jobFill"></i></div>
+            <p class="notice info job-note" id="jobNote" hidden></p>
+            <div class="job-foot">
+              <span class="job-meta" id="jobMeta"></span>
+              <span class="job-keep"><span data-icon="info" data-size="16"></span>다 만들 때까지 이 탭을 열어 두세요.</span>
+              <button class="btn ghost small" type="button" id="jobStop"><span data-icon="close" data-size="16"></span>그만두기</button>
+            </div>
+          </div>
+        </div>
+      </div>
+      <ol class="timeline" id="timeline" aria-label="월 타임라인"></ol>
+    </section>
+
+    <aside class="panel" id="panel" aria-labelledby="panelTitle">
+      <header class="panel-head">
+        <p class="panel-kicker" id="panelKicker">1 / 6</p>
+        <h2 class="panel-title" id="panelTitle">사진 넣기</h2>
+        <p class="panel-desc" id="panelDesc"></p>
+      </header>
+      <div class="panel-body" id="panelBody">
+        <section class="step-body" data-step="1" aria-label="사진 넣기">
+          <div class="row gap">
+            <button class="btn ghost grow" type="button" id="addFiles"><span data-icon="photo" data-size="20"></span>파일 추가</button>
+            <button class="btn ghost grow" type="button" id="addFolder"><span data-icon="folder" data-size="20"></span>폴더 추가</button>
+          </div>
+          <div class="import-status">
+            <p class="hint" id="count">아직 사진이 없어요.</p>
+            <div class="progress" id="importBar" role="progressbar" aria-label="불러오기 진행률" aria-valuemin="0" aria-valuemax="1" aria-valuenow="0" hidden><i></i></div>
+            <p class="hint small" id="importNote" hidden></p>
+          </div>
+          <div class="field" id="yearField" hidden>
+            <label class="field-label" for="schoolYear"><span data-icon="calendar" data-size="16"></span>학년도</label>
+            <select id="schoolYear"></select>
+          </div>
+          <div class="check-list" id="checkList" hidden></div>
+          <p class="notice info" id="memNotice" hidden></p>
+          <button class="btn ghost" type="button" id="tidyBtn" hidden><span data-icon="sparkle" data-size="20"></span>사진 정리(비슷한 사진·달마다 장수)</button>
+          <p class="hint small">사진을 끌어 다른 달로 옮겨요. 사진을 누르고 Enter를 누르면 '월 옮기기'가 열리고, Delete로 빼고 Ctrl+Z로 되돌려요.</p>
+          <p class="hint small" id="clipHint" hidden></p>
+          <p class="hint small" id="photoHint" hidden>사진을 두 번 누르면 한 줄 문구와 중심(꼭 보여야 하는 곳)을 정할 수 있어요.</p>
+          <p class="hint small">지원 형식: 사진 JPG·PNG·WEBP·HEIC, 영상 MP4·MOV·M4V·WEBM</p>
+          <div class="proj">
+            <p class="field-label"><span data-icon="folder" data-size="16"></span>작업 이어하기</p>
+            <div class="row gap">
+              <button class="btn ghost grow" type="button" id="projSave"><span data-icon="download" data-size="20"></span>작업 저장</button>
+              <button class="btn ghost grow" type="button" id="projLoad"><span data-icon="upload" data-size="20"></span>작업 불러오기</button>
+            </div>
+            <p class="hint small">사진 배치와 고른 옵션을 작은 파일로 저장해 두었다가 이어서 해요. 사진과 학생 이름은 담지 않으니, 불러온 뒤 같은 사진을 다시 넣어 주세요.</p>
+          </div>
+        </section>
+        <section class="step-body" data-step="2" aria-label="테마" hidden>
+          <div class="themes" id="themes"></div>
+        </section>
+        <section class="step-body" data-step="3" aria-label="꾸미기" hidden>
+          <div class="accordion" id="decor"></div>
+          <div id="stampBox"></div>
+        </section>
+        <section class="step-body" data-step="4" aria-label="음악·시간" hidden>
+          <div id="musicBox"></div>
+        </section>
+        <section class="step-body" data-step="5" aria-label="오프닝·엔딩" hidden>
+          <div id="textBox"></div>
+        </section>
+        <section class="step-body" data-step="6" aria-label="만들기" hidden>
+          <div id="makeBox"></div>
+        </section>
+      </div>
+      <footer class="panel-foot">
+        <button class="btn link quick" type="button" id="quick" hidden><span data-icon="gift" data-size="20"></span>기본값으로 바로 만들기</button>
+        <div class="row gap">
+          <button class="btn ghost" type="button" id="prev"><span data-icon="arrow-left" data-size="20"></span>이전</button>
+          <button class="btn primary grow" type="button" id="next">다음<span data-icon="arrow-right" data-size="20"></span></button>
+        </div>
+      </footer>
+    </aside>
+  </main>
+
+  <div class="file-notice" id="fileNotice" role="alert" hidden>
+    <div class="file-card">
+      <h2 class="file-title">파일을 두 번 눌러 열면 앱이 움직이지 않아요</h2>
+      <p>브라우저가 보안 때문에 PC 안의 파일로는 앱을 켜지 않아요.</p>
+      <p class="file-do" id="fileDoDev">이 폴더의 「추억뚝딱_열기」를 두 번 눌러 열어 주세요.</p>
+      <p class="file-do" id="fileDoWeb">웹 주소 hirame-ki.github.io/memory 로 열어 주세요.</p>
+    </div>
+  </div>
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+  <p class="sr-only" id="srLive" role="status" aria-live="polite"></p>
+  <div class="tip" id="tip" role="tooltip" hidden></div>
+  <p class="sr-only" id="thumbHelp">Enter는 월 옮기기, Delete는 빼기, 스페이스는 고르기, 화살표는 옆 사진으로 가기예요. 영상은 Enter 메뉴에서 쓸 부분을, 사진은 문구와 중심을 정할 수 있어요.</p>
+</div>
+<input type="file" id="fileInput" multiple accept="image/*,video/*,.heic,.heif,.mov,.m4v,.webm" hidden>
+<input type="file" id="folderInput" webkitdirectory multiple hidden>
+<input type="file" id="projInput" accept=".json,application/json" hidden>
+<input type="file" id="ovlInput" accept="image/png,image/webp" hidden>
+<input type="file" id="musicInput" accept="audio/mpeg,audio/mp4,audio/x-m4a,audio/wav,audio/x-wav,.mp3,.m4a,.wav" hidden>
+<div id="vids" aria-hidden="true"></div>
+</body>
+</html>

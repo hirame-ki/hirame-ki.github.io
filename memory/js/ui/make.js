@@ -1,0 +1,406 @@
+// 6단계 만들기 (PRD 3장 6단계, 4.6 F6-1~F6-6, 6장 '완성 축하', 8.3)
+// - 설정: 해상도·fps·화질과 예상 크기(비트레이트 × 길이).
+// - 만드는 중: 무대에 만들어지는 화면, 진행 막대(%), 현재 위치/전체 길이, 남은 시간, [그만두기], '이 탭을 열어 두세요'.
+//   엔진은 그리는 동안 지금 고른 옵션(S.opt)을 읽으므로, 만드는 동안에는 다른 단계로 옮기거나 파일을 넣지 않게 한다.
+// - 다 만듦: 무대에 영상(2.5초 지점을 표지로), 패널에 '다 만들었어요', 영상 정보, 소리가 없으면 그 까닭.
+//   아래 큰 단추는 [MP4 저장]이 된다. 단계를 옮겨도 만든 영상은 남고, 그 뒤에 고친 것이 있으면 알린다.
+//   [다시 만들기]는 설정으로 돌아간다.
+import { $, toast, mb, reducedMotion, say, quarter } from '../util.js';
+import { S, UI, saveOpt, emit, on, chapSub } from '../state.js';
+import { importing } from '../media/import.js';
+import { icon } from './icons.js';
+import { STEPS } from './stepper.js';
+import { rovingRadios, syncRadios } from './theme-panel.js';
+import { setPlaying, stageShown } from './stage.js';
+import { buildPlan } from '../engine/plan.js';
+import { exportVideo, audioCodec, fileName, saveBlob, saveWhere, requestCancel, resetCancel } from '../engine/export.js';
+
+const OPTS = [
+  ['res', '해상도', [['1080', '1080p'], ['720', '720p']]],
+  ['fps', 'fps(1초에 담는 장면 수)', [['30', '30fps'], ['60', '60fps']]],
+  ['quality', '화질', [['high', '높음'], ['very', '아주 높음']]],
+  ['shape', '모양', [['wide', '가로 16:9'], ['tall', '세로 9:16']]], // 12-11 사용자 요청(F6-7)
+];
+const sizeOf = (o) => { const [w, h] = o.res === '720' ? [1280, 720] : [1920, 1080]; return o.shape === 'tall' ? [h, w] : [w, h]; };
+
+// 예상 크기. mediabunny 1.66.6 이 화질(Quality)을 비트레이트로 바꾸는 식(computeVideoBitrate, qualityToBitrateFactor)과 같다.
+const QV = { high: 0.75, very: 1 };
+export const videoBps = (W, H, q) => Math.ceil((3e6 * Math.pow((W * H) / 2073600, 0.95) * 0.3 * Math.exp(2.5538 * q)) / 1e3) * 1e3;
+const AUDIO_BPS = 192e3; // AAC 높음. Opus 로 만들어지면 이보다 작다.
+const clipSound = (P) => P.segs.some((s) => s.kind === 'video' && s.item && s.item.at);
+const soundIn = (P) => !!S.music || (S.opt.clipA && clipSound(P));
+export const estimate = (P) => { const [W, H] = sizeOf(S.opt); return ((videoBps(W, H, QV[S.opt.quality] ?? 0.75) + (soundIn(P) ? AUDIO_BPS : 0)) * P.total) / 8; };
+const mbText = (b) => { const m = b / 1048576; return (m < 10 ? m.toFixed(1) : String(Math.round(m))) + 'MB'; };
+const lenText = (s) => { s = Math.max(0, Math.round(s)); const m = Math.floor(s / 60); return m ? `${m}분 ${String(s % 60).padStart(2, '0')}초` : `${s}초`; };
+const timeText = (s) => { s = Math.max(0, Math.round(s || 0)); return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); };
+// 남은 시간은 초 단위로 흔들리지 않게 50초 밑은 10초 단위, 그 위는 분 단위로 보인다.
+const etaText = (s) => (s < 50 ? `약 ${Math.max(10, Math.round(s / 10) * 10)}초` : `약 ${Math.max(1, Math.round(s / 60))}분`);
+
+// 만든 뒤에 무엇을 고쳤는지 알아보는 표식. 사진 배치·길이·전환·글자·이름·음악·프레임 그림이 같으면 같은 영상이 나온다.
+const ids = new WeakMap();
+let idN = 0;
+const idOf = (o) => (o ? ids.get(o) || (ids.set(o, ++idN), idN) : 0);
+function sigOf(P) {
+  const o = { ...S.opt };
+  delete o.res; delete o.fps; delete o.quality; delete o.splash; // splash(시작 소개)는 영상과 상관없다
+  return JSON.stringify([o, Math.round(P.total * 1000), P.names, idOf(S.overlay), idOf(S.music), P.musicOffset || 0,
+    P.segs.map((s) => [s.kind, s.item ? s.item.id : '', s.key ?? '', s.kind === 'chapter' ? chapSub(s.key) : '', Math.round(s.start * 1000), Math.round(s.dur * 1000), s.tr ?? '', s.fx ?? '', s.clipStart ?? '', s.item && s.item.caption ? s.item.caption : '', s.item && s.item.focus ? `${s.item.focus.x},${s.item.focus.y}` : ''])]);
+}
+
+let mode = 'set'; // 'set' 설정, 'making' 만드는 중, 'done' 다 만듦
+let R = null; // 다 만든 영상 { blob, url, W, H, fps, total, audio, name, sig, notes, saved }
+let job = null, jc = null, setBox, doneBox, estEl, whereEl, errEl;
+export const makeView = () => (mode === 'making' ? 'progress' : mode === 'done' ? 'result' : 'preview');
+const here = () => UI.step === STEPS.length;
+const guard = (e) => { e.preventDefault(); e.returnValue = ''; };
+
+/* ---------- 설정 (F6-1) ---------- */
+function buildSet() {
+  const box = document.createElement('div');
+  box.className = 'make-set';
+  box.id = 'makeSet';
+  for (const [key, label, items] of OPTS) {
+    const f = document.createElement('div'), l = document.createElement('span'), seg = document.createElement('div');
+    f.className = 'make-field';
+    l.className = 'make-label';
+    l.id = 'mk-' + key;
+    l.textContent = label;
+    seg.className = 'seg';
+    seg.setAttribute('role', 'radiogroup');
+    seg.setAttribute('aria-labelledby', l.id);
+    seg.dataset.key = key;
+    for (const [v, t] of items) {
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'seg-btn';
+      b.setAttribute('role', 'radio');
+      b.dataset.v = v;
+      b.textContent = t;
+      b.addEventListener('click', () => { if (mode !== 'set' || String(S.opt[key]) === v) return; S.opt[key] = v; saveOpt(); syncSet(); emit('summary'); });
+      seg.append(b);
+    }
+    rovingRadios(seg);
+    f.append(l, seg);
+    box.append(f);
+  }
+  estEl = document.createElement('p');
+  estEl.className = 'make-est';
+  estEl.id = 'makeEst';
+  const hint = document.createElement('p');
+  hint.className = 'hint small';
+  hint.textContent = '기본값(1080p, 30fps, 높음, 가로)이면 TV와 휴대폰에서 모두 잘 보여요. 60fps와 아주 높음은 더 오래 걸려요. 세로 9:16은 휴대폰용으로, 가로 화면을 가운데에 두고 위아래를 흐린 배경으로 채워요.';
+  whereEl = document.createElement('p');
+  whereEl.className = 'make-where';
+  whereEl.id = 'makeWhere';
+  box.append(estEl, hint, whereEl);
+  return box;
+}
+function syncSet() {
+  for (const seg of setBox.querySelectorAll('.seg')) {
+    for (const b of seg.children) b.setAttribute('aria-checked', String(String(S.opt[seg.dataset.key]) === b.dataset.v));
+    syncRadios(seg);
+  }
+  showEst();
+}
+function showEst(P = buildPlan()) {
+  estEl.innerHTML = `${icon('clock', { size: 16 })}<span>길이 ${lenText(P.total)} · 예상 크기 약 ${mbText(estimate(P))}</span>`;
+  whereEl.innerHTML = `${icon('folder', { size: 16 })}<span>${WHERE_BEFORE[saveWhere()]}</span>`;
+}
+// 저장할 곳 (12-11 사용자 요청: 어느 폴더에 저장되는지 밝히고, 기본은 바탕화면, 저장하면 창으로 알림)
+const WHERE_BEFORE = {
+  picker: '다 만든 영상은 바탕화면에 저장해요. 저장 창에서 다른 폴더를 골라도 돼요.',
+  download: '다 만든 영상은 브라우저의 다운로드 폴더에 저장해요.',
+  artifact: '다 만든 영상은 다운로드 폴더에 저장해요.',
+};
+const WHERE_SHORT = { picker: '바탕화면(저장 창에서 바꿀 수 있어요)', download: '브라우저의 다운로드 폴더', artifact: '다운로드 폴더' };
+const WHERE_AFTER = {
+  picker: '저장 창에서 고른 폴더에 있어요. 따로 바꾸지 않았다면 바탕화면이에요.',
+  download: '브라우저의 다운로드 폴더에 있어요. 보통 ‘다운로드’ 폴더예요.',
+  artifact: '다운로드 폴더에 있어요.',
+};
+
+/* ---------- 다 만듦 (F6-4, F6-6) ---------- */
+function buildDone() {
+  const box = document.createElement('div');
+  box.className = 'make-done';
+  box.id = 'makeDone';
+  box.hidden = true;
+  box.innerHTML = `<p class="done-title" id="doneTitle" tabindex="-1">다 만들었어요</p>
+    <p class="done-info" id="doneInfo"></p>
+    <div class="done-notes" id="doneNotes"></div>
+    <p class="notice" id="doneStale" hidden>만든 뒤에 고친 내용은 이 영상에 없어요. [다시 만들기]로 새로 만들어 주세요.</p>
+    <p class="done-file">${icon('download', { size: 16 })}<span>저장할 파일 이름</span><b id="doneName"></b></p>
+    <p class="done-file">${icon('folder', { size: 16 })}<span>저장할 곳</span><b id="doneWhere"></b></p>
+    <button class="btn ghost" type="button" id="remake">${icon('arrow-left', { size: 20 })}다시 만들기</button>`;
+  return box;
+}
+function fillDone() {
+  $('#doneInfo').textContent = `${R.W}×${R.H} · ${R.fps}fps · ${timeText(R.total)} · ${(R.blob.size / 1048576).toFixed(1)}MB · ${R.audio ? '소리 ' + R.audio.toUpperCase() : '소리 없음'}`;
+  const notes = $('#doneNotes');
+  notes.textContent = '';
+  for (const n of R.notes) { const p = document.createElement('p'); p.className = 'notice info'; p.textContent = n; notes.append(p); }
+  $('#doneName').textContent = R.name;
+  $('#doneWhere').textContent = WHERE_SHORT[saveWhere()];
+  $('#doneStale').hidden = sigOf(buildPlan()) === R.sig;
+  const ov = $('#outv');
+  if (ov.dataset.url !== R.url) {
+    ov.dataset.url = R.url;
+    // 표지: 2.5초 지점(영상이 그보다 짧으면 가운데)
+    ov.addEventListener('loadedmetadata', () => { try { ov.currentTime = Math.min(2.5, ov.duration / 2); } catch (e) { /* 표지 없이 */ } }, { once: true });
+    ov.src = R.url;
+  }
+}
+// F6-6: 소리 없이 만들어졌으면 그 까닭(한 줄)
+async function silentWhy(P) {
+  const clips = clipSound(P);
+  if (!S.music && !clips) return '배경음악이 없어 소리 없이 만들었어요. 4단계에서 음악을 넣을 수 있어요.';
+  if (!S.music && !S.opt.clipA) return '배경음악이 없고 영상 소리를 꺼 두어 소리 없이 만들었어요.';
+  const codec = await mb().then((MB) => audioCodec(MB)).catch(() => null);
+  if (!codec) return '이 브라우저에서는 소리를 담을 수 없어 소리 없이 만들었어요. 최신 크롬이나 엣지에서 만들어 주세요.';
+  return S.music ? '음악을 읽지 못해 소리 없이 만들었어요. 음악을 MP3나 M4A로 바꿔 다시 넣어 주세요.' : '영상 속 소리를 읽지 못해 소리 없이 만들었어요.';
+}
+
+/* ---------- 무대: 미리보기, 진행 화면, 결과 영상 ---------- */
+function stageView(v) {
+  $('#pv').hidden = v !== 'preview';
+  $('#jobc').hidden = v !== 'progress';
+  $('#outv').hidden = v !== 'result';
+  $('#playbar').hidden = v !== 'preview';
+  $('#jobbar').hidden = v !== 'progress';
+  const tl = $('#timeline');
+  tl.inert = v !== 'preview';
+  tl.classList.toggle('dim', v !== 'preview');
+  if (v !== 'result' && !$('#outv').paused) $('#outv').pause();
+  emit('layout');
+}
+// 아래 큰 단추: 설정 [영상 만들기], 만드는 중 [만드는 중…](누를 수 없음), 다 만듦 [MP4 저장]
+function syncFoot() {
+  const next = $('#next');
+  next.innerHTML = mode === 'done' ? `${icon('download', { size: 20 })}MP4 저장` : `${icon('gift', { size: 20 })}${mode === 'making' ? '만드는 중…' : '영상 만들기'}`;
+  next.dataset.role = mode === 'done' ? 'save' : 'make';
+  next.setAttribute('aria-disabled', String(mode === 'making'));
+  $('#prev').setAttribute('aria-disabled', String(mode === 'making'));
+}
+function show() {
+  setBox.hidden = mode === 'done';
+  setBox.inert = mode === 'making';
+  setBox.classList.toggle('busy', mode === 'making');
+  doneBox.hidden = mode !== 'done';
+  if (mode === 'done') fillDone();
+  else showEst();
+  if (!here()) return;
+  stageView(makeView());
+  syncFoot();
+}
+// goStep 이 부른다. 6단계가 아니면 무대는 늘 미리보기다.
+on('project', () => { if (setBox) { syncSet(); if (here()) show(); } });
+export function makeShown(on) {
+  if (on) show();
+  else { stageView('preview'); $('#prev').setAttribute('aria-disabled', 'false'); }
+}
+
+/* ---------- 진행 화면 (F6-3) ---------- */
+function jobStart() {
+  const c = $('#jobc');
+  jc = c.getContext('2d');
+  jc.fillStyle = '#1E1B17';
+  jc.fillRect(0, 0, c.width, c.height);
+  job = { f: 0, N: 0, pct: 0, t: 0, total: 0, eta: 0, stopping: false, note: '', q: 0 };
+  $('#jobTitle').textContent = '준비 중…';
+  $('#jobPct').textContent = '0%';
+  $('#jobFill').style.width = '0%';
+  $('#jobProg').setAttribute('aria-valuenow', '0');
+  $('#jobMeta').textContent = '글꼴과 영상 도구를 불러오고 있어요.';
+  $('#jobNote').hidden = true;
+  $('#jobStop').disabled = false;
+}
+function jobNote(text) { job.note = text; const n = $('#jobNote'); n.textContent = text; n.hidden = false; emit('layout'); }
+const ui = {
+  stage: (txt) => { if (!job.stopping) $('#jobTitle').textContent = txt; },
+  progress: (f, N, t0, cv, t, total) => {
+    const pct = Math.floor((f / N) * 100), el = (performance.now() - t0) / 1000, eta = (el / f) * (N - f);
+    Object.assign(job, { f, N, pct, t, total, eta });
+    if (!job.stopping) $('#jobTitle').textContent = '영상 만드는 중';
+    $('#jobPct').textContent = pct + '%';
+    $('#jobFill').style.width = pct + '%';
+    $('#jobProg').setAttribute('aria-valuenow', String(pct));
+    $('#jobMeta').textContent = `${timeText(t)} / ${timeText(total)} · 남은 시간 ${f < 30 && el < 3 ? '계산 중' : etaText(eta)}`;
+    jc.drawImage(cv, 0, 0, jc.canvas.width, jc.canvas.height);
+    const q = quarter(f, N);
+    if (q > job.q && q < 4) { job.q = q; say(`영상 만드는 중 ${q * 25}%`); }
+  },
+};
+function stopJob() {
+  if (mode !== 'making' || job.stopping) return;
+  job.stopping = true;
+  requestCancel();
+  $('#jobTitle').textContent = '그만두는 중…';
+  $('#jobStop').disabled = true;
+}
+
+/* ---------- 만들기 ---------- */
+// F6-2: 만들기 전에 H.264 를 확인해 fps, 해상도 순으로 낮춘다(엔진 exportVideo 와 같은 확인). 낮추면 미리 알린다.
+async function outCheck(want) {
+  const MB = await mb();
+  let { W, H, fps } = want;
+  const q = S.opt.quality === 'very' ? MB.QUALITY_VERY_HIGH : MB.QUALITY_HIGH, can = () => MB.canEncodeVideo('avc', { width: W, height: H, frameRate: fps, bitrate: q });
+  let ok = await can();
+  if (!ok && fps > 30) { fps = 30; ok = await can(); }
+  if (!ok && Math.max(W, H) > 1280) { [W, H] = W > H ? [1280, 720] : [720, 1280]; ok = await can(); }
+  return { W, H, fps, ok };
+}
+const outName = (o) => `${Math.min(o.W, o.H)}p ${o.fps}fps`;
+const lowered = (want, got, done) => `이 PC에서는 ${outName(want)}로 만들 수 없어 ${outName(got)}로 만들${done ? '었어요' : '어요'}.`;
+function failText(e) {
+  const m = String((e && e.message) || e || '');
+  if (/MP4\(H\.264\)/.test(m)) return m;
+  if (e instanceof TypeError && /import|module|fetch/i.test(m)) return '영상 도구를 불러오지 못했어요. 인터넷 연결을 확인하고 다시 눌러 주세요.';
+  return '영상을 만들다 멈췄어요. 다른 탭과 프로그램을 닫거나 720p로 바꿔 다시 만들어 주세요.';
+}
+function failMsg(text) { errEl.textContent = text; errEl.hidden = !text; }
+
+async function make() {
+  if (UI.canMake === false) { toast('이 브라우저에서는 영상을 만들 수 없어요. 최신 크롬이나 엣지에서 열어 주세요.'); return; }
+  // 불러오는 중에 만들면 그때까지 들어온 사진만 담긴다.
+  if (importing) { toast('사진을 불러오는 중이에요. 다 불러온 뒤에 만들어 주세요.'); return; }
+  const P = buildPlan();
+  if (!P.segs.some((s) => s.item)) { toast('영상에 넣을 사진이 없어요. 1단계에서 사진을 넣어 주세요.'); return; }
+  drop();
+  setPlaying(false);
+  const [W, H] = sizeOf(S.opt), want = { W, H, fps: +S.opt.fps || 30 }, sig = sigOf(P), name = fileName();
+  mode = 'making';
+  UI.making = true;
+  failMsg('');
+  stageShown(false);
+  resetCancel(); // [그만두기]를 누를 수 있게 되기 전에 지운다. 준비하는 동안 누른 것도 남아 있어야 한다.
+  jobStart();
+  show();
+  say('영상을 만들기 시작했어요.');
+  addEventListener('beforeunload', guard);
+  let r = null, err = null;
+  try {
+    const got = await outCheck(want);
+    if (got.ok && (got.W !== want.W || got.fps !== want.fps)) jobNote(lowered(want, got));
+    r = job.stopping ? null : await exportVideo(ui);
+  } catch (e) { err = e; console.error(e); }
+  UI.making = false;
+  if (err || !r) {
+    mode = 'set';
+    removeEventListener('beforeunload', guard);
+    stageShown(true);
+    show();
+    if (err) failMsg(failText(err)); // role="alert" 로 읽힌다
+    else toast('만들기를 그만뒀어요');
+    return;
+  }
+  const notes = [];
+  if (r.W !== want.W || r.fps !== want.fps) notes.push(lowered(want, r, true));
+  if (!r.audio) notes.push(await silentWhy(P));
+  if (r.failed) notes.push(`사진 ${r.failed}장은 파일을 다시 읽지 못해 흐리게 들어갔어요. 사진이 있던 USB나 폴더를 확인하고 다시 만들어 주세요.`);
+  R = { ...r, url: URL.createObjectURL(r.blob), name, sig, notes, saved: false };
+  mode = 'done';
+  show();
+  celebrate();
+  say('다 만들었어요. 아래 MP4 저장 단추로 저장할 수 있어요.');
+  if (here()) $('#doneTitle').focus({ preventScroll: true });
+}
+function drop() {
+  if (!R) return;
+  const ov = $('#outv');
+  ov.pause();
+  ov.removeAttribute('src');
+  delete ov.dataset.url;
+  ov.load();
+  URL.revokeObjectURL(R.url);
+  R = null;
+  removeEventListener('beforeunload', guard);
+}
+function remake() {
+  drop();
+  mode = 'set';
+  stageShown(true);
+  show();
+  const on = setBox.querySelector('[role="radio"][aria-checked="true"]');
+  if (on) on.focus();
+}
+// 저장하는 동안 또 누르거나 [다시 만들기]를 눌러도 꼬이지 않게 한다.
+let saving = false;
+async function save() {
+  if (!R || saving) return;
+  const cur = R;
+  let r;
+  saving = true;
+  try { r = await saveBlob(cur.blob, cur.name); } finally { saving = false; }
+  if (!r.ok || R !== cur) return;
+  R.saved = true;
+  removeEventListener('beforeunload', guard);
+  showSaved(r);
+}
+// 저장을 마치면 어디에 저장했는지 창으로 알린다. [확인]이나 Esc 로 닫는다.
+let savedDlg = null;
+function showSaved(r) {
+  if (!savedDlg) {
+    savedDlg = document.createElement('dialog');
+    savedDlg.className = 'savedlg';
+    savedDlg.id = 'savedDlg';
+    savedDlg.setAttribute('aria-labelledby', 'savedTitle');
+    savedDlg.setAttribute('aria-describedby', 'savedWhere');
+    savedDlg.innerHTML = `<div class="saved-head"><span class="saved-ico">${icon('check', { size: 24 })}</span><h2 class="saved-title" id="savedTitle">저장했어요</h2></div>
+      <p class="saved-name" id="savedName"></p>
+      <p class="saved-where" id="savedWhere"></p>
+      <div class="saved-act"><button class="btn primary" type="button" id="savedOk">확인</button></div>`;
+    savedDlg.querySelector('#savedOk').addEventListener('click', () => savedDlg.close());
+    document.body.append(savedDlg);
+  }
+  $('#savedName').textContent = `「${r.name}」`;
+  $('#savedWhere').textContent = WHERE_AFTER[r.where];
+  savedDlg.showModal();
+  $('#savedOk').focus();
+}
+// 아래 큰 단추와 Enter. [기본값으로 바로 만들기](fresh)는 만든 영상이 있어도 새로 만든다.
+function onMake(d) {
+  if (mode === 'making') return;
+  if (mode === 'done' && !(d && d.fresh)) { save(); return; }
+  make();
+}
+
+/* ---------- 완성 축하: 골드·레드·그린 색종이가 0.8초 한 번 (6장) ---------- */
+function celebrate() {
+  if (reducedMotion() || !here()) return;
+  const box = document.createElement('div'), colors = ['var(--gold)', 'var(--red)', 'var(--green)'];
+  box.className = 'confetti';
+  box.setAttribute('aria-hidden', 'true');
+  for (let i = 0; i < 42; i++) {
+    const p = document.createElement('i');
+    p.style.cssText = `left:${(2 + Math.random() * 96).toFixed(1)}%;--dx:${Math.round((Math.random() - 0.5) * 160)}px;--dy:${Math.round(220 + Math.random() * 260)}px;--r:${Math.round(Math.random() * 720 - 360)}deg;--d:${(Math.random() * 0.12).toFixed(2)}s;background:${colors[i % 3]}`;
+    box.append(p);
+  }
+  $('#stage').append(box);
+  setTimeout(() => box.remove(), 1100);
+}
+
+export function bindMake() {
+  const host = $('#makeBox');
+  errEl = document.createElement('p');
+  errEl.className = 'notice';
+  errEl.id = 'makeErr';
+  errEl.setAttribute('role', 'alert');
+  errEl.hidden = true;
+  setBox = buildSet();
+  doneBox = buildDone();
+  host.append(errEl, setBox, doneBox);
+  syncSet();
+  $('#jobStop').addEventListener('click', stopJob);
+  $('#remake').addEventListener('click', remake);
+  document.addEventListener('makeVideo', (e) => onMake(e.detail));
+  on('plan', (P) => { if (mode === 'set') showEst(P); });
+}
+
+// 시험용
+export const makeState = () => ({
+  mode, job: job && { ...job },
+  result: R && { W: R.W, H: R.H, fps: R.fps, total: R.total, audio: R.audio, size: R.blob.size, name: R.name, notes: [...R.notes], saved: R.saved },
+  savedOpen: !!(savedDlg && savedDlg.open),
+});
+export const makeBlob = () => (R ? R.blob : null);
+export { stopJob as cancelMake };

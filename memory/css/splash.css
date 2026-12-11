@@ -1,0 +1,89 @@
+/* 시작 소개 (js/ui/splash.js, js/splash-gate.js, PRD FC-5)
+   장면 판은 가로 1920×1080, 세로 1080×1920 크기로 그리고 화면에 맞춰 통째로 줄인다. 글자 크기는 판 기준이다.
+   움직임은 transform 과 opacity 만 쓴다(흐림 없음). */
+.splash { display: none; }
+html.splash-on .splash {
+  display: block;
+  position: fixed;
+  inset: 0;
+  z-index: 90;
+  overflow: hidden;
+  background: var(--bg);
+  color: var(--ink);
+  font-family: var(--font);
+  -webkit-user-select: none;
+  user-select: none;
+  touch-action: manipulation;
+}
+
+.sp-board { position: absolute; left: 50%; top: 50%; overflow: hidden; background: var(--bg); transform-origin: 50% 50%; }
+.sp-a { position: absolute; left: 0; top: 0; width: 0; height: 0; }
+.sp-c { position: absolute; left: 0; top: 0; transform: translate(-50%, -50%); }
+/* 움직이는 조각은 처음부터 그래픽 층으로(시작 순간 끊김 방지, splash.js 의 두 장면 기다림과 함께) */
+.sp-a, .sp-bar, .sp-shot, .sp-chip-on, .sp-prog-in { will-change: transform, opacity; }
+
+/* 눈송이, 넣는 자리 */
+.sp-snow .sp-c { color: #B9D3E6; }
+.sp-drop .sp-c { display: grid; place-items: center; border: 4px dashed var(--line-strong); border-radius: 32px; color: var(--line-strong); }
+.sp-drop .ico { transform: scale(3); }
+
+/* 장면 글 */
+.sp-cap { z-index: 3; } /* 떨어지는 사진보다 위 */
+.sp-cap .sp-c { display: flex; align-items: center; gap: 22px; }
+.sp-cap-i { display: grid; place-items: center; flex: none; width: 76px; height: 76px; border-radius: 22px; background: var(--red-soft); color: var(--red); }
+.sp-cap-i .ico { transform: scale(1.5); }
+.sp-cap-t { font-size: 60px; font-weight: 800; line-height: 1.2; letter-spacing: -0.01em; white-space: nowrap; }
+.sp-board.p .sp-cap .sp-c { flex-direction: column; gap: 18px; width: 940px; text-align: center; }
+.sp-board.p .sp-cap-t { font-size: 66px; white-space: normal; text-wrap: balance; }
+
+/* 달 사진 카드 */
+.sp-card { position: relative; border-radius: 4px; background: #fff; box-shadow: 0 10px 24px rgba(34, 37, 42, 0.16), 0 1px 3px rgba(34, 37, 42, 0.12); }
+.sp-ph { display: block; object-fit: cover; background: var(--line); }
+.sp-date { display: block; font-weight: 600; color: var(--ink-2); text-align: center; white-space: nowrap; }
+.sp-ring { position: absolute; box-sizing: border-box; border: 5px solid var(--gold); }
+.sp-play { position: absolute; display: grid; place-items: center; width: 74px; height: 74px; margin: -37px 0 0 -37px; border-radius: 50%; background: #fff; color: var(--ink); box-shadow: 0 2px 8px rgba(34, 37, 42, 0.2); }
+.sp-play .ico { transform: scale(1.25); }
+.sp-mon .sp-c { font-size: 36px; font-weight: 800; letter-spacing: -0.01em; color: var(--green); white-space: nowrap; }
+.sp-board.p .sp-mon .sp-c { font-size: 42px; }
+
+/* 미리보기 화면 */
+.sp-screen { position: relative; overflow: hidden; border-radius: 12px; background: #fff; box-shadow: 0 14px 40px rgba(34, 37, 42, 0.18), 0 2px 6px rgba(34, 37, 42, 0.1); }
+.sp-shot { position: absolute; left: 0; top: 0; width: 100%; height: 100%; object-fit: cover; }
+
+/* 음악 막대와 진행 막대 */
+.sp-wave-in { display: flex; align-items: center; gap: 32px; }
+.sp-wave-i { display: grid; place-items: center; flex: none; width: 48px; color: var(--red); }
+.sp-wave-i .ico { transform: scale(1.6); }
+.sp-bars { display: flex; align-items: center; justify-content: space-between; }
+.sp-bar { display: block; flex: none; background: var(--green); }
+.sp-prog-t { height: 16px; overflow: hidden; border-radius: 8px; background: var(--red-soft); }
+.sp-prog-in { width: 100%; height: 100%; border-radius: 8px; background: var(--red); transform-origin: 0 50%; }
+
+/* 테마 이름 칩 */
+.sp-chips-in { display: flex; flex-wrap: wrap; justify-content: center; gap: 16px 14px; }
+.sp-chip { position: relative; padding: 10px 24px; border: 2px solid var(--line-strong); border-radius: 999px; background: #fff; color: var(--ink-2); font-size: 26px; font-weight: 700; white-space: nowrap; }
+.sp-chip-on { position: absolute; inset: -2px; display: grid; place-items: center; border-radius: 999px; background: var(--red); color: #fff; }
+.sp-board.p .sp-chip { padding: 12px 28px; font-size: 34px; }
+
+/* MP4 저장, 색종이 */
+.sp-mp4 .sp-c { display: flex; align-items: center; gap: 14px; padding: 18px 34px; border-radius: 999px; background: var(--green); color: #fff; font-size: 34px; font-weight: 800; white-space: nowrap; box-shadow: 0 8px 20px rgba(44, 107, 80, 0.28); }
+.sp-mp4 .ico { transform: scale(1.3); }
+.sp-conf .sp-c { width: 14px; height: 24px; border-radius: 3px; }
+.sp-conf.round .sp-c { width: 16px; height: 16px; border-radius: 50%; }
+
+/* 로고 */
+.sp-mark-i { display: block; }
+.sp-name .sp-c { font-size: 128px; font-weight: 800; line-height: 1.1; letter-spacing: -0.01em; white-space: nowrap; }
+.sp-tag .sp-c { font-size: 40px; font-weight: 600; color: var(--ink-2); white-space: nowrap; }
+.sp-badge .sp-c { display: flex; align-items: center; gap: 12px; padding: 12px 26px; border-radius: 999px; background: var(--green-soft); color: var(--green); font-size: 30px; font-weight: 700; white-space: nowrap; }
+.sp-badge .ico { transform: scale(1.1); }
+.sp-spark .sp-c { color: var(--gold); }
+.sp-spark .ico { transform: scale(1.6); }
+.sp-board.p .sp-name .sp-c { font-size: 140px; }
+.sp-board.p .sp-tag .sp-c { font-size: 44px; }
+.sp-board.p .sp-badge .sp-c { font-size: 34px; }
+
+/* 아래쪽 단추: 판 밖이라 화면 크기 그대로 */
+.sp-foot { position: absolute; left: 0; right: 0; bottom: 0; display: flex; justify-content: space-between; gap: 12px; padding: 16px 20px calc(16px + env(safe-area-inset-bottom, 0px)); pointer-events: none; }
+.sp-btn { display: inline-flex; align-items: center; gap: 6px; min-height: 40px; padding: 8px 16px; border: 1px solid var(--line-strong); border-radius: var(--r-pill); background: rgba(255, 255, 255, 0.86); color: var(--ink-2); font: var(--t-label); pointer-events: auto; }
+.sp-btn:hover { background: #fff; color: var(--ink); }
