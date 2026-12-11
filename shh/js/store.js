@@ -38,7 +38,7 @@
     sign: { text: '집중 시간', icon: 'pencil', visible: true, size: 'M', pos: [0.5, 0.12] },
     /* hideButtons: 가만히 있으면 단추 숨기기 'full'(전체 화면에서만) | 'always' | 'never'
        glass: 작동 중 창 투명도 0~90% (12-08 사용자 요청) */
-    ui: { reducedMotion: 'auto', hideButtons: 'full', glass: 0, maxOnStage: 30 }
+    ui: { reducedMotion: 'auto', hideButtons: 'full', glass: 0, maxOnStage: 30, splash: true }
   };
 
   const DEFAULT_CLASSES = { list: [{ id: 'c1', name: '1반' }], records: {} };
