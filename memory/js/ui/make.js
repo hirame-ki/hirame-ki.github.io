@@ -5,7 +5,7 @@
 // - 다 만듦: 무대에 영상(2.5초 지점을 표지로), 패널에 '다 만들었어요', 영상 정보, 소리가 없으면 그 까닭.
 //   아래 큰 단추는 [MP4 저장]이 된다. 단계를 옮겨도 만든 영상은 남고, 그 뒤에 고친 것이 있으면 알린다.
 //   [다시 만들기]는 설정으로 돌아간다.
-import { $, toast, mb, reducedMotion, say, quarter, isPC, inApp } from '../util.js';
+import { $, toast, mb, reducedMotion, say, quarter, isPC, inApp, chromeLink } from '../util.js';
 import { S, UI, saveOpt, emit, on, chapSub } from '../state.js';
 import { importing } from '../media/import.js';
 import { icon } from './icons.js';
@@ -13,7 +13,7 @@ import { STEPS } from './stepper.js';
 import { rovingRadios, syncRadios } from './theme-panel.js';
 import { setPlaying, stageShown } from './stage.js';
 import { buildPlan } from '../engine/plan.js';
-import { exportVideo, audioCodec, fileName, saveBlob, saveWhere, requestCancel, resetCancel } from '../engine/export.js';
+import { exportVideo, audioCodec, fileName, saveBlob, saveWhere, requestCancel, resetCancel, shareBlob, canShareSave } from '../engine/export.js';
 
 const OPTS = [
   ['res', '해상도', [['1080', '1080p'], ['720', '720p']]],
@@ -104,26 +104,28 @@ function syncSet() {
 }
 function showEst(P = buildPlan()) {
   estEl.innerHTML = `${icon('clock', { size: 16 })}<span>길이 ${lenText(P.total)} · 예상 크기 약 ${mbText(estimate(P))}</span>`;
-  whereEl.innerHTML = `${icon('folder', { size: 16 })}<span>${WHERE_BEFORE[whereKey(saveWhere())]}</span>`;
+  // 앱 안의 브라우저면 만들기 전에 크롬으로 열 수 있게 단추를 같이 둔다(만든 뒤에 옮기면 다시 만들어야 한다).
+  const out = inApp() ? chromeLink() : '';
+  whereEl.innerHTML = `${icon('folder', { size: 16 })}<span>${WHERE_BEFORE[whereKey(saveWhere())]}${out ? ` <a class="inlink" id="makeOpenChrome" href="${out.replace(/&/g, '&amp;').replace(/"/g, '&quot;')}">${/Android/.test(navigator.userAgent) ? '크롬으로 열기' : '브라우저로 열기'}</a>` : ''}</span>`;
 }
 // 저장할 곳 (12-11 사용자 요청: 어느 폴더에 저장되는지 밝히고, 기본은 바탕화면, 저장하면 창으로 알림)
-// 휴대폰·태블릿에는 바탕화면이 없으므로(12-11 휴대폰 시험) 저장 창이 있어도 바탕화면이라고 하지 않는다(pickerm).
+// 휴대폰·태블릿(12-11 사용자가 휴대폰으로 해 봄)은 다운로드 폴더로 바로 저장하고 갤러리에서 찾는 법을 알린다(downloadm).
 // 앱 안의 브라우저(네이버·카카오톡 등)는 일반 다운로드를 막는 일이 많아, 저장이 안 될 수 있다고 미리 알린다(inapp).
-const whereKey = (w) => (w === 'picker' && !isPC() ? 'pickerm' : w === 'download' && inApp() ? 'inapp' : w);
+const whereKey = (w) => (w !== 'download' ? w : inApp() ? 'inapp' : isPC() ? 'download' : 'downloadm');
 const WHERE_BEFORE = {
   picker: '다 만든 영상은 바탕화면에 저장해요. 저장 창에서 다른 폴더를 골라도 돼요.',
-  pickerm: '다 만든 영상은 저장 창에서 고른 폴더에 저장해요.',
-  share: '다 만든 영상은 공유 창으로 저장해요. 공유 창에서 내 파일, 갤러리, 드라이브처럼 저장할 곳을 골라요.',
+  share: '다 만든 영상은 공유 창으로 저장해요. 공유 창에서 저장할 곳을 골라요.',
   inapp: '이 앱 안에서는 만든 영상이 저장되지 않을 수 있어요. 만들기 전에 크롬에서 이 주소를 열어 주세요.',
+  downloadm: '다 만든 영상은 다운로드 폴더에 저장해요. 갤러리에서는 ‘다운로드’ 앨범에서 볼 수 있어요.',
   download: '다 만든 영상은 브라우저의 다운로드 폴더에 저장해요.',
   artifact: '다 만든 영상은 다운로드 폴더에 저장해요.',
 };
-const WHERE_SHORT = { picker: '바탕화면(저장 창에서 바꿀 수 있어요)', pickerm: '저장 창에서 고르는 폴더', share: '공유 창에서 고르는 곳', inapp: '다운로드 폴더(이 앱 안에서는 저장이 안 될 수 있어요)', download: '브라우저의 다운로드 폴더', artifact: '다운로드 폴더' };
+const WHERE_SHORT = { picker: '바탕화면(저장 창에서 바꿀 수 있어요)', share: '공유 창에서 고르는 곳', inapp: '다운로드 폴더(이 앱 안에서는 저장이 안 될 수 있어요)', downloadm: '다운로드 폴더(갤러리의 ‘다운로드’ 앨범)', download: '브라우저의 다운로드 폴더', artifact: '다운로드 폴더' };
 const WHERE_AFTER = {
   picker: '저장 창에서 고른 폴더에 있어요. 따로 바꾸지 않았다면 바탕화면이에요.',
-  pickerm: '저장 창에서 고른 폴더에 있어요. 파일 앱(내 파일)에서 찾을 수 있어요.',
   share: '공유 창에서 고른 곳에 있어요.',
   inapp: '다운로드 폴더에 파일이 없으면 이 앱이 저장을 막은 거예요. 크롬에서 이 주소를 열어 다시 만들어 주세요.',
+  downloadm: '다운로드 폴더에 있어요. 갤러리에서는 ‘다운로드’ 앨범에서 볼 수 있어요.',
   download: '브라우저의 다운로드 폴더에 있어요. 보통 ‘다운로드’ 폴더예요.',
   artifact: '다운로드 폴더에 있어요.',
 };
@@ -321,6 +323,7 @@ async function make() {
   if (r.W !== want.W || r.fps !== want.fps) notes.push(lowered(want, r, true));
   if (!r.audio) notes.push(await silentWhy(P));
   if (r.failed) notes.push(`사진 ${r.failed}장은 파일을 다시 읽지 못해 흐리게 들어갔어요. 사진이 있던 USB나 폴더를 확인하고 다시 만들어 주세요.`);
+  if (r.badClips) notes.push(`영상 ${r.badClips}개는 이 브라우저가 끝까지 읽지 못해 멈춘 화면으로 들어갔어요. ${isPC() ? '영상을 MP4(H.264)로 바꿔 넣거나 다른 탭을 닫고' : '크롬에서 열어'} 다시 만들어 주세요.`);
   R = { ...r, url: URL.createObjectURL(r.blob), name, sig, notes, saved: false };
   mode = 'done';
   show();
@@ -355,7 +358,6 @@ async function save() {
   let r;
   saving = true;
   try { r = await saveBlob(cur.blob, cur.name); } finally { saving = false; }
-  if (R === cur) $('#doneWhere').textContent = WHERE_SHORT[whereKey(saveWhere())]; // 저장 창이 쓰지 못해 다른 길로 저장했으면 저장할 곳이 바뀐다
   if (!r.ok || R !== cur) return;
   R.saved = true;
   removeEventListener('beforeunload', guard);
@@ -373,16 +375,33 @@ function showSaved(r) {
     savedDlg.innerHTML = `<div class="saved-head"><span class="saved-ico">${icon('check', { size: 24 })}</span><h2 class="saved-title" id="savedTitle">저장했어요</h2></div>
       <p class="saved-name" id="savedName"></p>
       <p class="saved-where" id="savedWhere"></p>
-      <div class="saved-act"><button class="btn primary" type="button" id="savedOk">확인</button></div>`;
+      <p class="saved-where" id="savedMore" hidden>파일이 보이지 않으면 [저장할 곳 고르기]로 내 파일이나 드라이브에 저장해 보세요.</p>
+      <div class="saved-act"><button class="btn ghost" type="button" id="savedShare" hidden>저장할 곳 고르기</button><button class="btn primary" type="button" id="savedOk">확인</button></div>`;
     savedDlg.querySelector('#savedOk').addEventListener('click', () => savedDlg.close());
+    savedDlg.querySelector('#savedShare').addEventListener('click', shareSaved);
     document.body.append(savedDlg);
   }
   const k = whereKey(r.where);
   $('#savedTitle').textContent = k === 'inapp' ? '저장을 눌렀어요' : '저장했어요'; // 앱 안에서는 저장됐는지 알 수 없다
   $('#savedName').textContent = `「${r.name}」`;
   $('#savedWhere').textContent = WHERE_AFTER[k];
+  // 휴대폰의 일반 다운로드는 됐는지 알 수 없다. 공유 창을 쓸 수 있으면 다른 곳에 저장하는 길을 같이 둔다.
+  const more = (k === 'downloadm' || k === 'inapp') && canShareSave();
+  $('#savedMore').hidden = $('#savedShare').hidden = !more;
   savedDlg.showModal();
   $('#savedOk').focus();
+}
+// 저장 알림 창의 [저장할 곳 고르기]: 공유 창으로 한 번 더 저장한다.
+let sharing = false;
+async function shareSaved() {
+  if (!R || sharing) return;
+  const cur = R;
+  let r;
+  sharing = true;
+  try { r = await shareBlob(cur.blob, cur.name); } finally { sharing = false; }
+  if (R !== cur) return;
+  if (r.ok) { $('#savedTitle').textContent = '저장했어요'; $('#savedWhere').textContent = WHERE_AFTER.share; $('#savedMore').hidden = $('#savedShare').hidden = true; $('#savedOk').focus(); return; }
+  toast(r.why === 'closed' ? '공유 창을 닫았어요' : '이 브라우저에서는 공유 창을 열 수 없어요. 크롬에서 열어 주세요.', 5000);
 }
 // 아래 큰 단추와 Enter. [기본값으로 바로 만들기](fresh)는 만든 영상이 있어도 새로 만든다.
 function onMake(d) {

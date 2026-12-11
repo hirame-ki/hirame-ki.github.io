@@ -24,6 +24,8 @@ export function isPC() {
   if (/Macintosh/.test(ua)) return touch < 2; // 아이패드는 자기를 맥이라고 한다
   return touch === 0;
 }
+// isIOS: 아이폰·아이패드. 공유 창에 '비디오 저장'이 있어 저장을 공유 창으로 한다.
+export const isIOS = () => /iPhone|iPad|iPod/.test(navigator.userAgent) || (/Macintosh/.test(navigator.userAgent) && (navigator.maxTouchPoints || 0) > 1);
 // inApp: 네이버·카카오톡 같은 앱 안의 브라우저면 그 앱 이름, 아니면 ''. 이런 브라우저는 영상 만들기가 안 될 수 있다.
 export function inApp() {
   const ua = navigator.userAgent;

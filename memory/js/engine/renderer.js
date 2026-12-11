@@ -2,6 +2,9 @@
 // 입자(fx)와 색감(look, vig, grain)은 particles.js, looks.js 로 나눴다. 메서드 이름과 동작은 그대로다.
 // 미리보기 모드에서 쓰는 videoEl, syncVideo, requestRedraw 는 무대(ui/stage.js)에 있다.
 // 시안에 없는 것(12-11, 그림은 같다): warm(전환 셰이더 미리 컴파일), prepare 의 다음 사진 미리 읽기, dispose 뒤 늦게 읽힌 사진 닫기(dead).
+// pull 의 영상 읽기 실패 다루기(12-11 사용자 휴대폰의 네이버 앱에서 'EncodingError: Decoding error.'로 만들기가 통째로 멈춤):
+// 영상 디코더가 도중에 멈추면 그 자리부터 한 번 다시 열어 보고, 또 멈추면 그 영상만 마지막으로 읽은 장면(없으면 썸네일)으로 두고
+// badClips 에 적는다. 읽기가 멈추지 않으면 그림은 시안과 같다.
 import { clamp, smooth, rng, hash, mk, mb, toast } from '../util.js';
 import { th, frameStyle } from '../state.js';
 import { asSrc, caption as drawCaption } from './draw.js';
@@ -16,7 +19,7 @@ export class Renderer {
     Object.assign(this, { W, H, mode, s: W / 1920, hint: 0, tick: 0, plan: null, lk: 'none' });
     this.out = canvas || mk(W, H); this.out.width = W; this.out.height = H; this.ctx = this.out.getContext('2d');
     this.A = mk(W, H); this.B = mk(W, H); this.C = mk(W, H);
-    this.cache = new Map(); this.pending = new Map(); this.maxCache = mode === 'export' ? 8 : 14; this.failed = new Set(); this.bg = {}; this.glt = undefined; this.iters = new Set();
+    this.cache = new Map(); this.pending = new Map(); this.maxCache = mode === 'export' ? 8 : 14; this.failed = new Set(); this.badClips = new Set(); this.bg = {}; this.glt = undefined; this.iters = new Set();
   }
   gl() { if (this.glt === undefined) { try { this.glt = new GLT(this.W, this.H); } catch (e) { console.warn('WebGL을 쓸 수 없어 기본 전환으로 바꿔요', e); this.glt = null; } } return this.glt; }
   // 이 계획이 쓰는 전환 셰이더를 미리 컴파일해 둔다(gl.js warm). 미리보기가 계획을 새로 세울 때마다 부른다.
@@ -72,15 +75,32 @@ export class Renderer {
   }
   async pull(s, f, fps) {
     if (s._done) return;
-    if (!s._iter) {
+    // open(from): from 번째 프레임부터 읽는 디코더를 연다. 처음에는 from 이 없어 첫 프레임(_f0)부터다.
+    const open = async (from) => {
       const MB = await mb(), it = s.item;
       s._f0 = Math.ceil(s.start * fps - 1e-6); s._f1 = Math.ceil((s.start + s.dur) * fps - 1e-6);
-      const ts = []; for (let k = s._f0; k < s._f1; k++) ts.push(Math.max(0, s.clipStart + k / fps - s.start));
+      const k0 = from === undefined ? s._f0 : from;
+      const ts = []; for (let k = k0; k < s._f1; k++) ts.push(Math.max(0, s.clipStart + k / fps - s.start));
       const dw = it.vw || 1280, dh = it.vh || 720, sc = it.aspect >= 1.3 ? Math.max(this.W / dw, this.H / dh) : this.H / dh;
       const sink = new MB.CanvasSink(it.vt, { width: Math.max(2, Math.round((dw * sc) / 2) * 2), height: Math.max(2, Math.round((dh * sc) / 2) * 2), fit: 'fill', poolSize: 3 });
-      s._iter = sink.canvasesAtTimestamps(ts); s._next = s._f0; this.iters.add(s);
+      s._iter = sink.canvasesAtTimestamps(ts); s._next = k0; this.iters.add(s);
+    };
+    // 읽기가 멈추면 그 자리부터 한 번 다시 열고, 또 멈추면 이 영상은 지금까지 읽은 장면으로 둔다(만들기를 멈추지 않는다).
+    const broke = async (e) => {
+      console.warn('영상을 읽다가 멈췄어요', s.item && s.item.name, e);
+      const at = s._next === undefined ? s._f0 : s._next;
+      if (s._iter && s._iter.return) { try { s._iter.return().catch(() => {}); } catch (e2) { /* 이미 닫힘 */ } }
+      s._iter = null;
+      if (s._retried) { s._done = true; this.badClips.add(s.item.id); return false; }
+      s._retried = true;
+      try { await open(at); return true; } catch (e2) { console.warn(e2); s._done = true; this.badClips.add(s.item.id); return false; }
+    };
+    if (!s._iter) { try { await open(); } catch (e) { if (!(await broke(e))) return; } }
+    while (s._iter && s._next <= f) {
+      let r;
+      try { r = await s._iter.next(); } catch (e) { if (await broke(e)) continue; break; }
+      s._next++; if (r.done) { s._iter = null; s._done = true; break; } if (r.value) s._fr = r.value.canvas;
     }
-    while (s._iter && s._next <= f) { const r = await s._iter.next(); s._next++; if (r.done) { s._iter = null; s._done = true; break; } if (r.value) s._fr = r.value.canvas; }
   }
   seg(ctx, s, lt) {
     const T = th(); ctx.save(); ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'source-over'; ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = 'high'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
