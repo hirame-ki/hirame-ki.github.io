@@ -5,7 +5,7 @@
 // - 다 만듦: 무대에 영상(2.5초 지점을 표지로), 패널에 '다 만들었어요', 영상 정보, 소리가 없으면 그 까닭.
 //   아래 큰 단추는 [MP4 저장]이 된다. 단계를 옮겨도 만든 영상은 남고, 그 뒤에 고친 것이 있으면 알린다.
 //   [다시 만들기]는 설정으로 돌아간다.
-import { $, toast, mb, reducedMotion, say, quarter } from '../util.js';
+import { $, toast, mb, reducedMotion, say, quarter, isPC, inApp } from '../util.js';
 import { S, UI, saveOpt, emit, on, chapSub } from '../state.js';
 import { importing } from '../media/import.js';
 import { icon } from './icons.js';
@@ -104,17 +104,26 @@ function syncSet() {
 }
 function showEst(P = buildPlan()) {
   estEl.innerHTML = `${icon('clock', { size: 16 })}<span>길이 ${lenText(P.total)} · 예상 크기 약 ${mbText(estimate(P))}</span>`;
-  whereEl.innerHTML = `${icon('folder', { size: 16 })}<span>${WHERE_BEFORE[saveWhere()]}</span>`;
+  whereEl.innerHTML = `${icon('folder', { size: 16 })}<span>${WHERE_BEFORE[whereKey(saveWhere())]}</span>`;
 }
 // 저장할 곳 (12-11 사용자 요청: 어느 폴더에 저장되는지 밝히고, 기본은 바탕화면, 저장하면 창으로 알림)
+// 휴대폰·태블릿에는 바탕화면이 없으므로(12-11 휴대폰 시험) 저장 창이 있어도 바탕화면이라고 하지 않는다(pickerm).
+// 앱 안의 브라우저(네이버·카카오톡 등)는 일반 다운로드를 막는 일이 많아, 저장이 안 될 수 있다고 미리 알린다(inapp).
+const whereKey = (w) => (w === 'picker' && !isPC() ? 'pickerm' : w === 'download' && inApp() ? 'inapp' : w);
 const WHERE_BEFORE = {
   picker: '다 만든 영상은 바탕화면에 저장해요. 저장 창에서 다른 폴더를 골라도 돼요.',
+  pickerm: '다 만든 영상은 저장 창에서 고른 폴더에 저장해요.',
+  share: '다 만든 영상은 공유 창으로 저장해요. 공유 창에서 내 파일, 갤러리, 드라이브처럼 저장할 곳을 골라요.',
+  inapp: '이 앱 안에서는 만든 영상이 저장되지 않을 수 있어요. 만들기 전에 크롬에서 이 주소를 열어 주세요.',
   download: '다 만든 영상은 브라우저의 다운로드 폴더에 저장해요.',
   artifact: '다 만든 영상은 다운로드 폴더에 저장해요.',
 };
-const WHERE_SHORT = { picker: '바탕화면(저장 창에서 바꿀 수 있어요)', download: '브라우저의 다운로드 폴더', artifact: '다운로드 폴더' };
+const WHERE_SHORT = { picker: '바탕화면(저장 창에서 바꿀 수 있어요)', pickerm: '저장 창에서 고르는 폴더', share: '공유 창에서 고르는 곳', inapp: '다운로드 폴더(이 앱 안에서는 저장이 안 될 수 있어요)', download: '브라우저의 다운로드 폴더', artifact: '다운로드 폴더' };
 const WHERE_AFTER = {
   picker: '저장 창에서 고른 폴더에 있어요. 따로 바꾸지 않았다면 바탕화면이에요.',
+  pickerm: '저장 창에서 고른 폴더에 있어요. 파일 앱(내 파일)에서 찾을 수 있어요.',
+  share: '공유 창에서 고른 곳에 있어요.',
+  inapp: '다운로드 폴더에 파일이 없으면 이 앱이 저장을 막은 거예요. 크롬에서 이 주소를 열어 다시 만들어 주세요.',
   download: '브라우저의 다운로드 폴더에 있어요. 보통 ‘다운로드’ 폴더예요.',
   artifact: '다운로드 폴더에 있어요.',
 };
@@ -140,7 +149,7 @@ function fillDone() {
   notes.textContent = '';
   for (const n of R.notes) { const p = document.createElement('p'); p.className = 'notice info'; p.textContent = n; notes.append(p); }
   $('#doneName').textContent = R.name;
-  $('#doneWhere').textContent = WHERE_SHORT[saveWhere()];
+  $('#doneWhere').textContent = WHERE_SHORT[whereKey(saveWhere())];
   $('#doneStale').hidden = sigOf(buildPlan()) === R.sig;
   const ov = $('#outv');
   if (ov.dataset.url !== R.url) {
@@ -255,9 +264,24 @@ function failText(e) {
   const m = String((e && e.message) || e || '');
   if (/MP4\(H\.264\)/.test(m)) return m;
   if (e instanceof TypeError && /import|module|fetch/i.test(m)) return '영상 도구를 불러오지 못했어요. 인터넷 연결을 확인하고 다시 눌러 주세요.';
+  // 12-11 휴대폰 시험: 앱 안의 브라우저와 휴대폰에서는 할 수 있는 일이 다르므로 안내도 달리한다.
+  const app = inApp();
+  if (app) return `${app} 안에서는 영상을 만들지 못했어요. 크롬에서 이 주소를 열어 다시 만들어 주세요.`;
+  if (!isPC()) return '영상을 만들다 멈췄어요. 다른 앱을 닫고 720p로 바꿔 다시 만들어 주세요. 그래도 안 되면 PC의 크롬이나 엣지에서 만들어 주세요.';
   return '영상을 만들다 멈췄어요. 다른 탭과 프로그램을 닫거나 720p로 바꿔 다시 만들어 주세요.';
 }
-function failMsg(text) { errEl.textContent = text; errEl.hidden = !text; }
+// 왜 멈췄는지 브라우저가 알려 준 말(영어일 수 있다)을 작게 덧붙인다. 물어볼 때 이 줄을 알려 주면 까닭을 찾기 쉽다.
+function failWhy(e) {
+  const m = String((e && e.message) || e || '').replace(/\s+/g, ' ').trim();
+  if (!m || /MP4\(H\.264\)/.test(m)) return '';
+  const n = e && e.name && e.name !== 'Error' ? e.name + ': ' : '';
+  return (n + m).slice(0, 160);
+}
+function failMsg(text, why = '') {
+  errEl.textContent = text;
+  if (text && why) { const s = document.createElement('span'); s.className = 'err-why'; s.id = 'makeErrWhy'; s.textContent = '까닭: ' + why; errEl.append(s); }
+  errEl.hidden = !text;
+}
 
 async function make() {
   if (UI.canMake === false) { toast('이 브라우저에서는 영상을 만들 수 없어요. 최신 크롬이나 엣지에서 열어 주세요.'); return; }
@@ -289,7 +313,7 @@ async function make() {
     removeEventListener('beforeunload', guard);
     stageShown(true);
     show();
-    if (err) failMsg(failText(err)); // role="alert" 로 읽힌다
+    if (err) failMsg(failText(err), failWhy(err)); // role="alert" 로 읽힌다
     else toast('만들기를 그만뒀어요');
     return;
   }
@@ -331,6 +355,7 @@ async function save() {
   let r;
   saving = true;
   try { r = await saveBlob(cur.blob, cur.name); } finally { saving = false; }
+  if (R === cur) $('#doneWhere').textContent = WHERE_SHORT[whereKey(saveWhere())]; // 저장 창이 쓰지 못해 다른 길로 저장했으면 저장할 곳이 바뀐다
   if (!r.ok || R !== cur) return;
   R.saved = true;
   removeEventListener('beforeunload', guard);
@@ -352,8 +377,10 @@ function showSaved(r) {
     savedDlg.querySelector('#savedOk').addEventListener('click', () => savedDlg.close());
     document.body.append(savedDlg);
   }
+  const k = whereKey(r.where);
+  $('#savedTitle').textContent = k === 'inapp' ? '저장을 눌렀어요' : '저장했어요'; // 앱 안에서는 저장됐는지 알 수 없다
   $('#savedName').textContent = `「${r.name}」`;
-  $('#savedWhere').textContent = WHERE_AFTER[r.where];
+  $('#savedWhere').textContent = WHERE_AFTER[k];
   savedDlg.showModal();
   $('#savedOk').focus();
 }

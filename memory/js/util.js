@@ -15,6 +15,34 @@ export function mk(w, h) { const c = document.createElement('canvas'); c.width =
 let toastT = 0;
 export function toast(msg, ms = 3500) { const t = $('#toast'); t.textContent = msg; t.classList.add('on'); clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove('on'), ms); }
 export const reducedMotion = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
+// 기기와 브라우저 (12-11 휴대폰 시험에서 더함)
+// isPC: 저장 창이 바탕화면에서 열리는 PC 인지. 휴대폰 크롬의 '데스크톱 사이트'는 자기를 리눅스 PC 라고 하므로 터치 여부도 본다.
+export function isPC() {
+  const ua = navigator.userAgent, touch = navigator.maxTouchPoints || 0;
+  if (/Android|iPhone|iPad|iPod/.test(ua)) return false;
+  if (/Windows|CrOS/.test(ua)) return true;
+  if (/Macintosh/.test(ua)) return touch < 2; // 아이패드는 자기를 맥이라고 한다
+  return touch === 0;
+}
+// inApp: 네이버·카카오톡 같은 앱 안의 브라우저면 그 앱 이름, 아니면 ''. 이런 브라우저는 영상 만들기가 안 될 수 있다.
+export function inApp() {
+  const ua = navigator.userAgent;
+  if (/NAVER\(inapp/i.test(ua)) return '네이버 앱';
+  if (/KAKAOTALK/i.test(ua)) return '카카오톡';
+  if (/Instagram/i.test(ua)) return '인스타그램';
+  if (/FBAN|FBAV|FB_IAB/.test(ua)) return '페이스북';
+  if (/\bLine\//.test(ua)) return '라인';
+  if (/BAND\/|DaumApps|; wv\)/.test(ua)) return '앱';
+  return '';
+}
+// 앱 안의 브라우저에서 지금 주소를 바깥 브라우저로 여는 주소. 안드로이드는 크롬(intent), 아이폰 카카오톡은 기본 브라우저. 그 밖에는 ''.
+export function chromeLink() {
+  const ua = navigator.userAgent;
+  if (!/^https?:$/.test(location.protocol)) return '';
+  if (/Android/.test(ua)) return `intent://${location.host}${location.pathname}${location.search}#Intent;scheme=${location.protocol.slice(0, -1)};package=com.android.chrome;end`;
+  if (/KAKAOTALK/i.test(ua)) return 'kakaotalk://web/openExternal?url=' + encodeURIComponent(location.href);
+  return '';
+}
 // 화면 읽기 프로그램에만 읽어 주는 알림(진행률 등, PRD 8.7). 같은 말을 다시 해도 읽히도록 비웠다가 넣는다.
 export function say(text) { const el = $('#srLive'); if (!el) return; el.textContent = ''; requestAnimationFrame(() => { el.textContent = text; }); }
 // 진행률이 몇 번째 4분의 1에 있는지(0~4). 25%를 넘을 때마다 한 번씩 읽어 주는 데 쓴다.

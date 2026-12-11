@@ -1,5 +1,5 @@
 // 시작, 기능 확인, 단계 전환 (PRD 3장, 8.3)
-import { $, toast, fmt, reducedMotion, mb, say, quarter } from './util.js';
+import { $, toast, fmt, reducedMotion, mb, say, quarter, inApp, chromeLink } from './util.js';
 import { S, UI, th, frameStyle, FRAMES, TR_NAMES, on, emit, fixYear, usable, inYear, yearsOf, syOf, clipOf } from './state.js';
 import { icon, hydrateIcons } from './ui/icons.js';
 import { STEPS, renderStepper, bindTips } from './ui/stepper.js';
@@ -331,6 +331,16 @@ function boot() {
   for (const id of ['#pickFolder', '#addFolder']) $(id).addEventListener('click', () => $('#folderInput').click());
   new ResizeObserver(sizeScreen).observe($('#stage'));
   goStep(1, { force: true });
+  // 12-11 휴대폰 시험: 네이버·카카오톡 같은 앱 안의 브라우저에서는 영상 만들기가 안 될 수 있어 먼저 알린다.
+  const app = inApp();
+  if (app) {
+    const box = $('#inappNotice'), p = document.createElement('p'), link = chromeLink();
+    const and = /Android/.test(navigator.userAgent);
+    p.textContent = `${app} 안에서 열면 영상을 만들거나 저장하지 못할 수 있어요. ${link ? `아래 단추로 ${and ? '크롬' : '브라우저'}에서 열어 주세요.` : '크롬이나 사파리에서 이 주소를 열어 주세요.'}`;
+    box.append(p);
+    if (link) { const a = document.createElement('a'); a.className = 'btn ghost'; a.id = 'openChrome'; a.href = link; a.textContent = and ? '크롬으로 열기' : '브라우저로 열기'; box.append(a); }
+    box.hidden = false;
+  }
   canMakeVideo().then((ok) => {
     UI.canMake = ok;
     if (!ok) {

@@ -2,10 +2,11 @@
 // 이름과 동작 그대로 옮겼다. 시안의 전역 값 cancelReq(그만두기)와 dlP(Claude 아티팩트의 downloads 기능)는 이 모듈 안에 두고,
 // 화면(js/ui/make.js)은 requestCancel 과 resetCancel 로 그만두기를 알린다.
 // 바꾼 곳: saveBlob 은 12-11 사용자 요청으로 저장 창(바탕화면에서 시작)을 먼저 쓰고, 어디에 저장했는지 돌려준다.
+// 휴대폰·태블릿에서 저장 창이 없으면 공유 창(navigator.share)으로 저장한다(12-11 사용자가 휴대폰으로 해 보니 일반 다운로드가 막힘).
 // 12-11 검토로 더한 것(만든 영상의 그림은 같다): primeFonts(글꼴 조각 미리 받기), 준비 단계의 그만두기 확인,
 // 만들다 오류가 나면 인코더를 닫기(output.cancel), 소리 인코딩 오류를 바로 알아채기.
 import { S, lookOf } from '../state.js';
-import { toast, mb, yieldUI, mk } from '../util.js';
+import { toast, mb, yieldUI, mk, isPC } from '../util.js';
 import { buildPlan } from './plan.js';
 import { Renderer } from './renderer.js';
 import { fontsReady } from './themes.js';
@@ -88,9 +89,15 @@ export async function exportVideo(ui) {
 }
 export const fileName = () => (S.opt.title || '우리 반 1년').replace(/[\\/:*?"<>|]+/g, ' ').trim().slice(0, 60) + '.mp4';
 // 저장할 곳: Claude 아티팩트 안이면 downloads 기능, 저장 창을 쓸 수 있는 브라우저(크롬·엣지)면 바탕화면에서 여는 저장 창,
-// 그 밖에는 일반 다운로드(브라우저의 다운로드 폴더).
-export const canPickSave = () => typeof window.showSaveFilePicker === 'function';
-export const saveWhere = () => (dlP ? 'artifact' : canPickSave() ? 'picker' : 'download');
+// 휴대폰·태블릿이고 파일을 공유할 수 있으면 공유 창(거기서 '내 파일'·갤러리·드라이브를 고른다), 그 밖에는 일반 다운로드(브라우저의 다운로드 폴더).
+// pickBad: 휴대폰 브라우저 가운데에는 저장 창은 열리는데 파일을 쓰지 못하는 것이 있다(12-11 사용자 휴대폰). 한 번 그러면 저장 창을 다시 쓰지 않는다.
+let pickBad = false;
+export const canPickSave = () => typeof window.showSaveFilePicker === 'function' && !pickBad;
+const mp4File = (blob, name) => new File([blob], name, { type: 'video/mp4' });
+export function canShareSave() {
+  try { return !isPC() && typeof navigator.share === 'function' && typeof navigator.canShare === 'function' && navigator.canShare({ files: [mp4File('', 'a.mp4')] }); } catch (e) { return false; }
+}
+export const saveWhere = () => (dlP ? 'artifact' : canPickSave() ? 'picker' : canShareSave() ? 'share' : 'download');
 // 돌려주는 값: 저장하면 { ok: true, where, name }(name 은 실제 파일 이름), 아니면 { ok: false }. 안 된 까닭은 여기서 알린다.
 export async function saveBlob(blob, name) {
   const d = dlP ? await Promise.race([dlP, new Promise((r) => setTimeout(() => r(null), 1500))]) : null;
@@ -106,7 +113,18 @@ export async function saveBlob(blob, name) {
       console.warn('저장 창을 열지 못해 다운로드로 저장해요', e);
     }
     if (h) {
-      try { const w = await h.createWritable(); await w.write(blob); await w.close(); return { ok: true, where: 'picker', name: h.name }; } catch (e) { console.warn(e); toast('저장하지 못했어요. 다른 폴더를 골라 다시 저장해 주세요.'); return { ok: false }; }
+      try { const w = await h.createWritable(); await w.write(blob); await w.close(); return { ok: true, where: 'picker', name: h.name }; } catch (e) {
+        console.warn(e);
+        if (isPC()) { toast('저장하지 못했어요. 다른 폴더를 골라 다시 저장해 주세요.'); return { ok: false }; }
+        pickBad = true; // 휴대폰·태블릿: 포기하지 않고 아래의 공유 창, 일반 다운로드로 이어서 저장한다
+      }
+    }
+  }
+  if (canShareSave()) {
+    // 공유 창도 단추를 누른 직후에만 열린다. 닫으면 취소, 열지 못하면 일반 다운로드로 저장한다.
+    try { await navigator.share({ files: [mp4File(blob, name)], title: name }); return { ok: true, where: 'share', name }; } catch (e) {
+      if (e && e.name === 'AbortError') { toast('저장을 취소했어요'); return { ok: false }; }
+      console.warn('공유 창을 열지 못해 다운로드로 저장해요', e);
     }
   }
   const a = document.createElement('a'), url = URL.createObjectURL(blob); a.href = url; a.download = name; document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(url), 60000);
