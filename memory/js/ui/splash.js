@@ -1,4 +1,4 @@
-// 시작 소개: 앱을 열면 약 8초 동안 추억 뚝딱이 하는 일을 보여 준다(PRD FC-5).
+// 시작 소개: 앱을 열면 약 8초 동안 엔딩 크레딧이 하는 일을 보여 준다(PRD FC-5).
 // 12-11 사용자 요청: "어떤 웹앱인지 특징을 알 수 있는 오프닝으로 약 8초 가량".
 // - 장면: 1 사진·영상을 넣으면 / 2 찍은 날짜를 읽어 달마다 정리 / 3 테마와 음악 박자 / 4 영상 만들기와 MP4 저장 / 5 로고.
 // - 보여 줄지는 js/splash-gate.js 가 문서 머리에서 정한다(html.splash-on). 이 파일은 그때와 왼쪽 위 로고(#splashReplay)를 누를 때만 장면을 만든다.
@@ -248,7 +248,7 @@ function build(L, list) {
   const mark = img('assets/favicon.svg', 'sp-mark-i', G.size, G.size);
   const mka = anchor('sp-mark', mark);
   track(mka, [[6350, at(L.cx, G.mark, { r: -14, s: 0.5, o: 0 }), BACK], [6720, at(L.cx, G.mark)]]);
-  const nm = anchor('sp-name', '추억 뚝딱');
+  const nm = anchor('sp-name', '엔딩 크레딧');
   track(nm, [[6450, at(L.cx, G.name + 26, { o: 0 }), EASE_OUT], [6800, at(L.cx, G.name)]]);
   const tg = anchor('sp-tag', '사진으로 만드는 우리 반 1년 추억 영상');
   track(tg, [[6600, at(L.cx, G.tag + 18, { o: 0 }), EASE_OUT], [6950, at(L.cx, G.tag)]]);
@@ -263,7 +263,7 @@ function build(L, list) {
 
 async function ready(imgs) {
   const all = imgs.map((i) => i.decode().catch(() => {}));
-  if (document.fonts) all.push(document.fonts.load('800 60px "Pretendard Variable"', '추억뚝딱사진영상달마다테마음악저장').catch(() => {}));
+  if (document.fonts) all.push(document.fonts.load('800 60px "Pretendard Variable"', '엔딩크레딧사진영상달마다테마음악저장').catch(() => {}));
   await Promise.race([Promise.all(all), new Promise((ok) => setTimeout(ok, WAIT))]);
   return imgs.every((i) => i.complete && i.naturalWidth > 0);
 }

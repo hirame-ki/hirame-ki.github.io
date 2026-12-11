@@ -22,7 +22,7 @@ export function saveProject() {
     items: real.map(recordOf), removed: [...removed],
     music: S.music ? { libs: S.music.parts.map((p) => p.lib || null), start: S.music.start || 0, cuts: S.music.parts.map((p) => Math.round(p.cut || 0)) } : null,
   };
-  const name = `추억뚝딱 작업 ${(S.opt.title || '우리 반').replace(/[\\/:*?"<>|]+/g, ' ').trim().slice(0, 40)}.json`;
+  const name = `엔딩크레딧 작업 ${(S.opt.title || '우리 반').replace(/[\\/:*?"<>|]+/g, ' ').trim().slice(0, 40)}.json`;
   const a = document.createElement('a'), url = URL.createObjectURL(new Blob([JSON.stringify(data)], { type: 'application/json' }));
   a.href = url; a.download = name;
   document.body.append(a); a.click(); a.remove();
@@ -35,7 +35,7 @@ const okOpt = (k, v) => (k === 'stamp' ? v === null || typeof v === 'boolean' : 
 export async function loadProject(file) {
   let o = null;
   try { o = JSON.parse(await file.text()); } catch (e) { o = null; }
-  if (!o || o.app !== APP || !Array.isArray(o.items)) { toast('추억 뚝딱에서 저장한 작업 파일이 아니에요. [작업 저장]으로 만든 파일을 골라 주세요.', 5000); return false; }
+  if (!o || o.app !== APP || !Array.isArray(o.items)) { toast('엔딩 크레딧에서 저장한 작업 파일이 아니에요. [작업 저장]으로 만든 파일을 골라 주세요.', 5000); return false; }
   for (const k of Object.keys(DEF)) if (k !== 'splash' && o.opt && k in o.opt && okOpt(k, o.opt[k])) S.opt[k] = o.opt[k];
   if (!THEMES[S.opt.theme]) S.opt.theme = DEF.theme;
   S.chapters = {};

@@ -1,6 +1,6 @@
-# 추억 뚝딱이 쓰는 외부 구성요소
+# 엔딩 크레딧이 쓰는 외부 구성요소
 
-추억 뚝딱은 아래 라이브러리와 글꼴, 전환 효과를 씁니다. 라이브러리는 원본을 고치지 않고 jsDelivr에서 버전을 고정해 그대로 불러옵니다. 사진, 영상, 이름은 어디로도 보내지 않고 브라우저 안에서만 처리합니다.
+엔딩 크레딧은 아래 라이브러리와 글꼴, 전환 효과를 씁니다. 라이브러리는 원본을 고치지 않고 jsDelivr에서 버전을 고정해 그대로 불러옵니다. 사진, 영상, 이름은 어디로도 보내지 않고 브라우저 안에서만 처리합니다.
 
 ## 라이브러리
 
@@ -79,7 +79,7 @@
 | m01.webp | 1월 | Sunrise over the clouds seen from a mountaintop.… | Som Shrestha | https://wordpress.org/photos/photo/3016aac26d/ |
 | m02.webp | 2월 | Photo which is about unity of friends, Sunset… | Sanyogg Shelar | https://wordpress.org/photos/photo/900639d668/ |
 
-- 같은 폴더의 테마 화면 8장(t-polaroid, t-film, t-chalk, t-sky, t-pop, t-news, v-open, v-end)은 이 가운데 4장(4월, 7월, 10월, 12월)으로 추억 뚝딱이 직접 그린 장면입니다. 엔딩의 이름은 지어낸 이름입니다.
+- 같은 폴더의 테마 화면 8장(t-polaroid, t-film, t-chalk, t-sky, t-pop, t-news, v-open, v-end)은 이 가운데 4장(4월, 7월, 10월, 12월)으로 엔딩 크레딧이 직접 그린 장면입니다. 엔딩의 이름은 지어낸 이름입니다.
 - 사진 속 날짜(달 이름 아래 글자)는 소개를 위해 붙인 것이고, 실제로 찍은 날짜와 장소는 다릅니다.
 
 ## 전환 효과
