@@ -1,4 +1,4 @@
-// 5단계 오프닝·엔딩 (PRD 4.5): 영상 제목, 부제, 마무리 인사, 보내는 사람, 명렬표 붙여넣기와 이름 칩.
+// 5단계 오프닝·엔딩 (PRD 4.5): 영상 제목, 부제, 마무리 인사, 보내는 사람, 명렬표 붙여넣기와 이름 칩. 그 아래에 사진 자막 목록(captions.js, F5-6).
 // - 입력칸에 포커스하면 무대가 그 장면(오프닝 또는 엔딩)으로 가서 입력을 바로 보여 준다(F5-4).
 // - 이름은 저장하지 않는다(F5-5). S.names 는 화면에만 있고 localStorage 에는 S.opt 만 저장된다.
 // - 이름 뽑기는 엔진의 parseNames(시안 그대로)를 쓴다. 다만 명렬표 머리글 가운데 시안이 거르지 않는
@@ -8,6 +8,7 @@ import { S, on } from '../state.js';
 import { parseNames } from '../engine/plan.js';
 import { changed, replanSoon, seekScene, stageState } from './stage.js';
 import { icon } from './icons.js';
+import { captionBox, bindCaptions } from './captions.js';
 
 const HEADS = new Set(['성별', '학번', '생년월일', '비고', '출석번호', '학년', '반', '이름(한글)', '학생명', '학생 이름', '연번', '순번']);
 // 시안 parseNames 는 앞의 숫자와 '번'을 먼저 떼고 거르므로 머리글 '번호'가 '호'로 남는다. 머리글 칸은 미리 뺀다.
@@ -55,6 +56,7 @@ export function renderTexts() {
       <p class="hint small with-ico">${icon('lock', { size: 16 })}<span>이름은 저장하지 않고 이 화면에서만 써요</span></p>
     </div>`;
   $('#tFields').append(...FIELDS.map(field));
+  host.append(captionBox());
   const ta = $('#o-names');
   ta.value = namesOf(S.names).join('\n');
   // 붙여 넣으면 바로 이름만 남긴다(F5-2). 손으로 쓰는 중에는 칩만 바꾸고, 칸을 떠날 때 한 줄에 한 명으로 정리한다.
@@ -138,6 +140,7 @@ function editChip(chip, i) {
 
 export function bindTexts() {
   renderTexts();
+  bindCaptions();
   // 글을 바꾸면 계획이 다시 만들어진다. 엔딩 길이가 바뀌므로 포커스한 칸의 장면으로 다시 맞춘다.
   on('plan', () => { if (focusScene && !stageState().playing) seekScene(focusScene); });
 }
