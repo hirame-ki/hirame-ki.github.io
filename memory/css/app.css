@@ -719,7 +719,8 @@ button.th-vid:hover, .th-vid.cut { background: var(--gold); }
 .screen > video { display: block; width: 100%; height: 100%; background: #1E1B17; }
 /* 만드는 중 (F6-3): 화면 전체를 덮는다. 큰 숫자에 물이 아래에서 찰랑이며 차오르고, 100%에서 글자가 꼭 다 찬다.
    숫자 층(.mk-cut)은 바탕색 판에 검은 글자를 얹고 '밝은 쪽 고르기(lighten)'로 섞어서, 글자 자리로만 그 밑의 물이 비쳐 보인다.
-   그래서 물과 빈 글자색은 바탕색보다 어두워야 한다. 물은 transform 만 움직여서 만드는 동안에도 끊기지 않는다. */
+   그래서 물과 빈 글자색은 바탕색보다 어두워야 한다. 물결은 transform 만 움직여서 만드는 동안에도 끊기지 않는다.
+   물 높이는 진행률을 받는 대로 바로 옮긴다(부드럽게 따라가게 하면 화면이 가려져 있던 동안 높이가 뒤처진다). */
 .mk {
   --mk-bg: var(--sky-pale); --mk-empty: #A0DBF5; --mk-water: #1568F2; --mk-foam: var(--sky); --mk-wave: clamp(10px, 2.4vw, 30px);
   position: fixed; inset: 0; z-index: 50; overflow: hidden; outline: none;
@@ -729,16 +730,18 @@ button.th-vid:hover, .th-vid.cut { background: var(--gold); }
 }
 html.mk-open, html.mk-open body { overflow: hidden; }
 .mk-title { font: 900 clamp(20px, 2.6vw, 30px)/1.2 var(--font-display); text-align: center; }
-.mk-num { position: relative; isolation: isolate; width: 100%; background: var(--mk-empty); font: 400 var(--mk-size, min(30vw, 56vh))/1 var(--font-poster); }
+.mk-num { position: relative; isolation: isolate; width: 100%; font: 400 var(--mk-size, min(30vw, 56vh))/1 var(--font-poster); }
 /* 세로로 긴 화면(휴대폰): 숫자와 % 를 두 줄로 쌓아 화면 너비를 채운다 */
 @media (max-aspect-ratio: 4/5) {
   .mk-num { line-height: 0.82; }
   .mk-line { display: block; }
 }
+/* 빈 글자색 판과 물 칸은 숫자 층보다 2px 안쪽에 둔다(화면 배율 125% 같은 데서 가장자리에 실선이 비치지 않게) */
+.mk-num::before { content: ''; position: absolute; inset: 2px; background: var(--mk-empty); }
 .mk-cut { position: relative; z-index: 1; background: var(--mk-bg); color: #000; text-align: center; white-space: nowrap; font-variant-numeric: tabular-nums; mix-blend-mode: lighten; }
 .mk-base { display: inline-block; width: 0; height: 0; vertical-align: baseline; }
-.mk-tank { position: absolute; left: 0; right: 0; top: var(--mk-top, 14%); bottom: var(--mk-bot, 14%); overflow: hidden; }
-.mk-level { position: absolute; left: 0; right: 0; top: 0; height: calc(100% + var(--mk-wave)); transform: translateY(calc((1 - var(--p, 0)) * 100% - var(--mk-wave))); transition: transform 260ms linear; will-change: transform; }
+.mk-tank { position: absolute; left: 2px; right: 2px; top: var(--mk-top, 14%); bottom: var(--mk-bot, 14%); overflow: hidden; }
+.mk-level { position: absolute; left: 0; right: 0; top: 0; height: calc(100% + var(--mk-wave)); transform: translateY(calc((1 - var(--p, 0)) * 100% - var(--mk-wave))); will-change: transform; }
 .mk-body { position: absolute; left: 0; right: 0; top: calc(var(--mk-wave) - 1px); bottom: 0; background: var(--mk-water); }
 .mk-surf { position: absolute; left: 0; top: 0; width: 100%; height: var(--mk-wave); transform-origin: 50% 100%; animation: mk-bob 2.3s ease-in-out infinite alternate; }
 .mk-surf.back { animation-duration: 3.1s; animation-delay: -1.4s; }
@@ -759,7 +762,6 @@ html.mk-open, html.mk-open body { overflow: hidden; }
   .mk-foot > .btn { flex: 1 0 100%; justify-content: center; }
 }
 @media (prefers-reduced-motion: reduce) {
-  .mk-level { transition: none; }
   .mk-surf, .mk-wave { animation: none; }
 }
 .btn.small { min-height: 36px; padding: 0 14px; font-size: 14px; }
