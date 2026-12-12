@@ -70,7 +70,11 @@ export class Renderer {
     const { a, b } = this.active(t), segs = this.plan.segs;
     // 다음 사진 두 장은 기다리지 않고 읽기만 시작해 둔다. 장면이 바뀔 때마다 사진 읽기를 기다리느라 만들기가 멈추던 시간을 줄인다.
     for (let i = (b || a).i + 1, n = 0; i < segs.length && n < 2; i++) if (segs[i].kind === 'photo') { this.load(segs[i].item); n++; }
-    for (const s of b ? [a, b] : [a]) { if (s.kind === 'photo') await this.load(s.item); else if (s.kind === 'video') await this.pull(s, f, fps); }
+    for (const s of b ? [a, b] : [a]) {
+      if (s.kind === 'photo') await this.load(s.item); else if (s.kind === 'video') await this.pull(s, f, fps);
+      // 오프닝과 챕터가 크게 보이는 대표 사진(첫 사진, 그 달의 첫 사진)도 원본으로 읽어 둔다(12-12 새 테마).
+      else { const h = s.kind === 'intro' ? (segs.find((x) => x.item) || {}).item : s.kind === 'chapter' ? (s.items || [])[0] : null; if (h) await this.load(h); }
+    }
     for (const s of this.iters) if (s !== a && s !== b && f >= s._f1 - 1) { if (s._iter && s._iter.return) s._iter.return(); s._iter = null; s._fr = null; this.iters.delete(s); }
   }
   async pull(s, f, fps) {
@@ -138,19 +142,8 @@ export class Renderer {
   tex(key) {
     if (this.bg[key]) return this.bg[key];
     const { W, H, s } = this, c = mk(W, H), x = c.getContext('2d'), r = rng(hash(key));
-    if (key === 'kraft') {
-      const g = x.createLinearGradient(0, 0, W, H); g.addColorStop(0, '#dcc7a3'); g.addColorStop(1, '#cbb088'); x.fillStyle = g; x.fillRect(0, 0, W, H);
-      for (let i = 0; i < 2600; i++) { x.strokeStyle = r() < 0.5 ? 'rgba(120,90,50,.07)' : 'rgba(255,250,235,.09)'; x.lineWidth = (0.6 + r()) * s; const px = r() * W, py = r() * H, a = r() * Math.PI, l = (8 + r() * 26) * s; x.beginPath(); x.moveTo(px, py); x.lineTo(px + Math.cos(a) * l, py + Math.sin(a) * l); x.stroke(); }
-    } else if (TEX[key]) TEX[key](x, W, H, s, r); // 새 테마 배경(themes2.js)
-    else {
-      x.fillStyle = '#26413a'; x.fillRect(0, 0, W, H);
-      for (let i = 0; i < 14; i++) { const px = r() * W, py = r() * H, rad = (120 + r() * 380) * s, g = x.createRadialGradient(px, py, 0, px, py, rad); g.addColorStop(0, 'rgba(255,255,255,.05)'); g.addColorStop(1, 'rgba(255,255,255,0)'); x.fillStyle = g; x.fillRect(0, 0, W, H); }
-      x.lineCap = 'round'; for (let i = 0; i < 60; i++) { x.strokeStyle = 'rgba(255,255,255,.035)'; x.lineWidth = (10 + r() * 40) * s; const px = r() * W, py = r() * H; x.beginPath(); x.moveTo(px, py); x.quadraticCurveTo(px + (r() - 0.5) * 300 * s, py + (r() - 0.5) * 80 * s, px + (r() - 0.5) * 500 * s, py + (r() - 0.5) * 60 * s); x.stroke(); }
-      const f = H * 0.035; x.fillStyle = '#7a4f2c'; x.fillRect(0, 0, W, f); x.fillRect(0, H - f * 1.4, W, f * 1.4); x.fillRect(0, 0, f, H); x.fillRect(W - f, 0, f, H);
-      x.lineCap = 'butt'; for (let i = 0; i < 60; i++) { x.strokeStyle = 'rgba(40,20,5,.2)'; x.lineWidth = 1.2 * s; const yy = r() * f; x.beginPath(); x.moveTo(0, yy); x.lineTo(W, yy + (r() - 0.5) * 4 * s); x.stroke(); }
-      x.fillStyle = 'rgba(0,0,0,.28)'; x.fillRect(f, f, W - 2 * f, 4 * s); x.fillStyle = '#5d3a1e'; x.fillRect(0, H - f * 1.4, W, f * 0.35);
-      x.fillStyle = '#f2efe6'; x.fillRect(W * 0.7, H - f * 1.62, W * 0.05, f * 0.28); x.fillStyle = '#ffd84d'; x.fillRect(W * 0.78, H - f * 1.6, W * 0.035, f * 0.25);
-    }
+    if (TEX[key]) TEX[key](x, W, H, s, r); // 테마 배경(themes2.js)
+    else { x.fillStyle = '#000'; x.fillRect(0, 0, W, H); }
     return (this.bg[key] = c);
   }
 }

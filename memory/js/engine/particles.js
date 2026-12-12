@@ -2,7 +2,7 @@
 // 입자 위치는 시각(t)과 효과 이름으로만 계산하므로, 같은 시각은 미리보기와 결과에서 같은 그림이 된다.
 import { lerp, TAU, rng, hash } from '../util.js';
 import { star4 } from './draw.js';
-import { th } from '../state.js';
+import { S, th } from '../state.js';
 
 export const PT = {
   petal: { n: 28, col: ['#ffc7d4', '#ffb2c5', '#ffe0e8'], sz: [11, 20], sp: [70, 130], sw: 70 },
@@ -14,7 +14,10 @@ export const PT = {
 
 // 시안 Renderer.fx(ctx, type, t, alpha). this 자리에 렌더러(R)를 받는다.
 export function fx(R, ctx, type, t, alpha) {
-  const P = type && PT[type]; if (!P || alpha <= 0.01) return; const { W, H, s } = R, r = rng(hash(type)), m = 40 * s, span = H + 2 * m;
+  const P = type && PT[type]; if (!P || alpha <= 0.01) return;
+  // 차분한 테마(themes2.js 의 quiet)는 '테마에 맞게'일 때 오프닝의 반짝이를 그리지 않는다. 직접 고른 효과는 그대로 그린다.
+  if (S.opt.fx === 'auto' && (th().quiet || []).includes(type)) return;
+  const { W, H, s } = R, r = rng(hash(type)), m = 40 * s, span = H + 2 * m;
   // 흰 종이 테마(themes2.js 의 fxCol)는 흰 눈·옅은 반짝이 대신 보이는 색을 쓴다. 난수를 쓰는 차례는 같다.
   const fc = th().fxCol, cols = (fc && fc[type]) || P.col;
   ctx.save();

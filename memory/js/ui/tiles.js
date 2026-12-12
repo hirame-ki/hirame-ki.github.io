@@ -19,7 +19,8 @@ export const mini = () => MINI || (MINI = new Renderer(MW, MH, 'mini'));
 // 작은 타일에서 잘 안 보이는 것(특수효과 입자, 날짜 도장)은 두 배 크기로 그려 spec.crop 부분만 잘라 보여 준다.
 let ZOOM = null;
 const zoomR = () => ZOOM || (ZOOM = new Renderer(MW * 2, MH * 2, 'mini'));
-const rendererOf = (spec) => (spec.crop ? zoomR() : mini());
+// 잘라 쓰는 타일(crop)과 큰 타일(big: 테마 카드. 휴대폰에서는 화면 너비만큼 크게 보인다)은 두 배 크기 렌더러로 그린다.
+const rendererOf = (spec) => (spec.crop || spec.big ? zoomR() : mini());
 
 const BASE = { trans: [], speed: 'mid', frame: 'theme', fx: 'none', look: 'theme', stamp: false, psec: 3, fit: false, beat: false };
 
@@ -82,7 +83,7 @@ export const transAt = (name, at) => (R, P) => {
 };
 
 /* ---------- 캐시와 그리기 줄 ---------- */
-const cache = new Map(); // 캐시 키 → 320×180 캔버스
+const cache = new Map(); // 캐시 키 → 320×180 캔버스(큰 타일은 640×360)
 const vis = new Set(); // 화면에 보이는 타일 캔버스
 const queue = [];
 let busy = false;
@@ -134,7 +135,8 @@ async function batch() {
       if (!img) {
         const R = rendererOf(spec), [x, y, w, h] = spec.crop || [0, 0, 1, 1];
         try { withTilePlan(optOf(spec), spec.draw, R); } catch (e) { console.warn('미리보기 타일을 그리지 못했어요', spec.id, e); continue; }
-        img = mk(MW, MH); img.getContext('2d').drawImage(R.out, x * R.W, y * R.H, w * R.W, h * R.H, 0, 0, MW, MH);
+        const k = spec.big ? 2 : 1;
+        img = mk(MW * k, MH * k); img.getContext('2d').drawImage(R.out, x * R.W, y * R.H, w * R.W, h * R.H, 0, 0, MW * k, MH * k);
         cache.set(key, img);
       }
       blit(cv, img, key);

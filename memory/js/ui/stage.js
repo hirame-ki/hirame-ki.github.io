@@ -12,18 +12,19 @@
 // - 배경음악은 만든 영상과 같게 들려준다(musicAt, musicTick, 12-11 사용자 요청). 시안은 곡이 끝나면 늘 반복하고 크기를 바꾸지 않아,
 //   만든 영상에서는 조용한 끝부분이 미리보기에서는 들렸다.
 import { $, mk, clamp, fmt } from '../util.js';
-import { S, SCHOOL_MONTHS, yearKeys, usable, byOrder, chapSub, lookOf, saveOpt, emit, on } from '../state.js';
+import { S, SCHOOL_MONTHS, yearKeys, usable, byOrder, chapSub, lookOf, saveOpt, emit, on, syOf } from '../state.js';
 import { cover, asSrc } from '../engine/draw.js';
 import { fontsReady } from '../engine/themes.js';
 import { Renderer } from '../engine/renderer.js';
 import { buildPlan } from '../engine/plan.js';
 import { musicSpan, musicGain } from '../engine/audio.js';
 import { icon } from './icons.js';
+import { makeSamples } from '../media/samples.js';
 
 /* ---------- 월 타임라인 ---------- */
 // 칸은 학년도 12개월이고, 칸마다 대표 썸네일과 장수를 보여 준다.
-// 1단계에서는 누르면 보드의 그 달로 가고, 보드의 사진을 끌어다 놓으면 그 달로 옮긴다(board.js).
-// 2~6단계에서는 누르면 미리보기가 그 달 챕터로 간다.
+// 사진 넣기(2단계)에서는 누르면 보드의 그 달로 가고, 보드의 사진을 끌어다 놓으면 그 달로 옮긴다(board.js).
+// 나머지 단계에서는 누르면 미리보기가 그 달 챕터로 간다.
 export function renderTimeline(onPick) {
   const host = $('#timeline'), keys = S.year != null ? yearKeys(S.year) : SCHOOL_MONTHS.map((m) => m);
   const groups = new Map();
@@ -169,9 +170,19 @@ export function seekScene(which) {
 }
 let planT = 0;
 export function replanSoon() { clearTimeout(planT); planT = setTimeout(replan, 120); }
+// 사진을 아직 넣지 않았으면(테마를 먼저 고르는 1단계) 예시 사진 9장으로 계획을 짜 미리보기를 보여 준다.
+// 사진 목록(S.items)과 학년도는 계획을 짜는 동안만 잠깐 바꿨다 되돌린다(tiles.js 의 withTilePlan 과 같은 방식).
+let demo = null;
+function planNow() {
+  if (S.items.length) return buildPlan();
+  const keep = { items: S.items, year: S.year };
+  if (!demo) { let k = 0; demo = makeSamples(() => 'demo' + ++k); }
+  S.items = demo; S.year = syOf(demo[0].gkey);
+  try { return buildPlan(); } finally { Object.assign(S, keep); }
+}
 export function replan() {
   clearTimeout(planT);
-  plan = buildPlan(); if (PV) { PV.hint = 0; PV.warm(plan); } tCur = clamp(tCur, 0, plan.total);
+  plan = planNow(); if (PV) { PV.hint = 0; PV.warm(plan); } tCur = clamp(tCur, 0, plan.total);
   emit('plan', plan);
   render();
 }

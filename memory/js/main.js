@@ -1,15 +1,16 @@
 // 시작, 기능 확인, 단계 전환 (PRD 3장, 8.3)
-import { $, toast, fmt, reducedMotion, mb, say, quarter, inApp, chromeLink } from './util.js';
+import { $, toast, fmt, reducedMotion, mb, say, quarter, inApp, chromeLink, isPC } from './util.js';
 import { S, UI, th, frameStyle, FRAMES, TR_NAMES, on, emit, fixYear, usable, inYear, yearsOf, syOf, clipOf } from './state.js';
 import { icon, hydrateIcons } from './ui/icons.js';
-import { STEPS, renderStepper, bindTips } from './ui/stepper.js';
+import { STEPS, STEP, STEP_ART, STEP_DECO, renderStepper, bindTips } from './ui/stepper.js';
+import { rollHTML, reveal } from './ui/motion.js';
 import { renderTimeline, bindStage, stageShown, seekChapter, stageState, replan, render, changed, showChange } from './ui/stage.js';
 import { renderBoard, bindBoard, boardShown, goMonth, highlight, clearUndo, boardInfo, moveItems, removeItems, undoLast, needsCheck, tidyBoard } from './ui/board.js';
 import { bindProject, saveProject, loadProject } from './ui/project.js';
 import { similarGroups, overLimit } from './ui/tidy.js';
 import { bindMusic, setMusic, isAudio, musicShown, syncMusic } from './ui/music.js';
 import { bindMusicLine, musicLineShown } from './ui/musicline.js';
-import { renderThemes, pickTheme, syncThemes } from './ui/theme-panel.js';
+import { renderThemes, pickTheme, syncThemes, showPicked } from './ui/theme-panel.js';
 import { bindDecor, openSection, syncDecor } from './ui/decor.js';
 import { bindTexts, cleanNames, renderTexts } from './ui/texts.js';
 import { tilesBusy } from './ui/tiles.js';
@@ -34,8 +35,8 @@ function summaries() {
   const T = th(), custom = S.opt.trans.filter((k) => TR_NAMES[k]), list = custom.length ? custom : T.trans;
   const tr = list.length ? TR_NAMES[list[0]] + (list.length > 1 ? ` 외 ${list.length - 1}` : '') : '';
   return [
-    use.length ? whatText(p, v) : '아직 없음',
     T.name,
+    use.length ? whatText(p, v) : '아직 없음',
     `${FRAMES[frameStyle()]} · ${tr}`,
     `${S.music ? '음악 ' + fmt(S.music.dur) : '음악 없음'} · 사진 ${S.music && S.opt.fit ? '자동' : S.opt.psec + '초'}`,
     S.opt.title || '제목 없음',
@@ -43,8 +44,9 @@ function summaries() {
   ];
 }
 
-function canLeave(step) {
-  if (step !== 1) return true;
+// 사진 넣기(2단계)를 지나 그다음 단계로 가려면 영상에 들어갈 사진이 있어야 한다. 테마(1단계)와 사진 넣기 사이는 언제든 오간다.
+function canEnter(n) {
+  if (n <= STEP.photos) return true;
   if (!S.items.length) { toast('사진이나 영상을 1개 이상 넣어 주세요. 예시 사진으로 둘러볼 수도 있어요.'); return false; }
   if (!S.items.some(usable)) { toast('영상에 넣을 사진이 없어요. 학년도를 바꾸거나 사진을 달 칸으로 옮겨 주세요.'); return false; }
   return true;
@@ -53,7 +55,12 @@ function canLeave(step) {
 export function refresh() {
   renderStepper($('#steps'), $('#stepsShort'), { step: UI.step, reached: UI.reached, summaries: summaries() }, goStep);
   const next = $('#next');
-  next.setAttribute('aria-disabled', String((UI.step === 1 && !S.items.some(usable)) || !!UI.making));
+  const has = S.items.some(usable);
+  next.setAttribute('aria-disabled', String((UI.step === STEP.photos && !has) || !!UI.making));
+  // [기본값으로 바로 만들기]는 넣은 사진이 있을 때만 보인다
+  $('#quick').hidden = UI.step === STEPS.length || !has;
+  // 사진을 넣기 전의 1단계에서는 빈 월 타임라인을 감춘다(미리보기는 예시 사진으로 보여 준다, stage.js)
+  $('#app').classList.toggle('no-items', !S.items.length);
 }
 
 export function goStep(n, { force = false } = {}) {
@@ -61,29 +68,39 @@ export function goStep(n, { force = false } = {}) {
   // 영상을 만드는 동안에는 다른 단계로 옮기지 않는다(엔진이 그리는 중에 옵션을 읽으므로, PRD F6-3)
   if (UI.making && n !== UI.step) { toast('영상을 만드는 중이에요. 다 만들거나 그만둔 뒤에 옮겨 주세요.'); return; }
   if (!force && n > UI.reached && n !== UI.step + 1) return;
-  if (!force && n > UI.step && !canLeave(UI.step)) return;
+  if (!force && n > UI.step && !canEnter(n)) return;
   const changed = n !== UI.step;
   UI.step = n;
   UI.reached = Math.max(UI.reached, n);
   $('#app').dataset.step = String(n);
-  $('#panelKicker').textContent = `${n} / ${STEPS.length}`;
-  $('#panelTitle').textContent = STEPS[n - 1].name;
-  $('#panelDesc').textContent = STEPS[n - 1].desc;
+  // 단계 번호와 제목은 단계가 바뀔 때 가려진 줄 안에서 아래에서 올라온다(motion.js)
+  reveal($('#panelKicker'), `${n} / ${STEPS.length}`, changed);
+  reveal($('#panelTitle'), STEPS[n - 1].name, changed);
+  // 좁은 화면(휴대폰)에서는 마우스 대신 손가락으로 하는 방법을 적는다
+  $('#panelDesc').textContent = (matchMedia('(max-width: 899px)').matches && STEPS[n - 1].descNarrow) || STEPS[n - 1].desc;
+  // 단계 대표 물건: 단계가 바뀌면 그림을 갈고 한 번 튀어 오른다
+  const obj = $('#panelObj'), art = `assets/art/${STEP_ART[n - 1]}.webp`;
+  if (obj.getAttribute('src') !== art) obj.setAttribute('src', art);
+  // 곁의 작은 그림 셋도 단계마다 갈고, 차례로 튀어 오른 뒤 둥둥 떠 있는다
+  const deco = $('#panelDeco');
+  [...deco.children].forEach((im, i) => { const src = `assets/art/${STEP_DECO[n - 1][i]}.webp`; if (im.getAttribute('src') !== src) im.setAttribute('src', src); });
+  if (changed && !reducedMotion()) { for (const e of [obj, deco]) { e.classList.remove('pop'); void e.offsetWidth; e.classList.add('pop'); } }
   for (const sec of document.querySelectorAll('.step-body')) {
     const on = +sec.dataset.step === n;
     sec.hidden = !on;
     if (on && changed && !reducedMotion()) { sec.classList.remove('enter'); void sec.offsetWidth; sec.classList.add('enter'); }
   }
-  $('#board').hidden = n !== 1;
-  $('#viewer').hidden = n === 1;
-  stageShown(n !== 1 && (n !== STEPS.length || makeView() === 'preview'));
-  if (n === 1) boardShown();
+  if (n === STEP.theme) showPicked(); // 좁은 화면: 고른 테마 카드가 가운데에 오게
+  $('#board').hidden = n !== STEP.photos;
+  $('#viewer').hidden = n === STEP.photos;
+  stageShown(n !== STEP.photos && (n !== STEPS.length || makeView() === 'preview'));
+  if (n === STEP.photos) boardShown();
   musicShown(n === 4);
   musicLineShown(n === 4);
   $('#prev').hidden = n === 1;
-  $('#quick').hidden = n === 1 || n === STEPS.length;
   const next = $('#next');
-  next.innerHTML = n === STEPS.length ? `${icon('gift', { size: 20 })}영상 만들기` : `다음${icon('arrow-right', { size: 20 })}`;
+  next.innerHTML = n === STEPS.length ? `${icon('gift', { size: 20 })}${rollHTML('영상 만들기')}` : `${rollHTML('다음')}${icon('arrow-right', { size: 20 })}`;
+  next.setAttribute('aria-label', n === STEPS.length ? '영상 만들기' : '다음'); // 글자를 한 자씩 감싸므로 읽어 주는 이름을 따로 둔다
   next.dataset.role = n === STEPS.length ? 'make' : 'next';
   makeShown(n === STEPS.length);
   if (changed) $('#panelBody').scrollTop = 0;
@@ -96,11 +113,14 @@ function sizeScreen() {
   const viewer = $('#viewer'), wrap = $('#screenWrap'), scr = $('#screen'), bars = [$('#playbar'), $('#mtl'), $('#jobbar')].filter((b) => !b.hidden);
   if (viewer.hidden) return;
   const stacked = matchMedia('(max-width: 899px)').matches;
-  const W = viewer.clientWidth, H = stacked ? Infinity : viewer.clientHeight - bars.reduce((a, b) => a + b.offsetHeight, 0);
+  // 좁은 화면에서는 무대의 겉 상자가 풀려 있어(display: contents) 너비를 미리보기 감싸개에서 잰다
+  const W = (stacked ? wrap : viewer).clientWidth, H = stacked ? Infinity : viewer.clientHeight - bars.reduce((a, b) => a + b.offsetHeight, 0);
   const h = Math.max(90, Math.floor(Math.min(H, (W * 9) / 16))), w = Math.floor((h * 16) / 9);
   scr.style.width = w + 'px';
   scr.style.height = h + 'px';
   wrap.style.height = h + 'px';
+  // 좁은 화면: 아래로 내리면 미리보기가 오른쪽 위에 작게(너비 168px 남짓) 붙어 따라온다
+  scr.style.setProperty('--mini', String(Math.min(0.5, 168 / w).toFixed(3)));
   for (const b of bars) b.style.maxWidth = Math.max(w, 320) + 'px';
 }
 
@@ -112,10 +132,10 @@ function itemsChanged() {
   renderStepOne();
   refresh();
 }
-// 월 타임라인 누르기: 1단계는 보드의 그 달로, 2~6단계는 미리보기의 그 달 챕터로 (PRD 2장)
+// 월 타임라인 누르기: 사진 넣기(2단계)는 보드의 그 달로, 나머지 단계는 미리보기의 그 달 챕터로 (PRD 2장)
 function pickMonth(key) {
-  if (UI.step === 1) goMonth(key);
-  else if (!seekChapter(key)) toast(`${key % 100}월에는 영상에 들어가는 사진이 없어요. 1단계에서 이 달 칸에 사진을 넣을 수 있어요.`);
+  if (UI.step === STEP.photos) goMonth(key);
+  else if (!seekChapter(key)) toast(`${key % 100}월에는 영상에 들어가는 사진이 없어요. 2단계에서 이 달 칸에 사진을 넣을 수 있어요.`);
 }
 
 const np0 = () => S.items.filter((i) => i.type === 'photo' && !i.sample && !i.bad && inYear(i)).length; // 정리할 수 있는 사진 수
@@ -221,34 +241,34 @@ function bindFileDrop() {
     const entries = [...(e.dataTransfer.items || [])].map((i) => i.webkitGetAsEntry && i.webkitGetAsEntry()).filter(Boolean), plain = [...e.dataTransfer.files];
     // 음악 파일만 놓으면 배경음악으로 넣는다(4단계 음악 칸 밖에 놓아도)
     if (plain.length && plain.every(isAudio)) { setMusic(plain[0]); return; }
+    // 테마를 고르는 중(1단계)에 사진을 놓으면 사진 넣기(2단계)로 옮겨 달별로 나뉜 것을 보여 준다
+    if (UI.step === STEP.theme) goStep(STEP.photos);
     addFiles(await filesFrom(entries, plain));
   });
 }
 
-/* ---------- 장식: 가랜드 전구 12개 (PRD 6.1) ---------- */
-function buildGarland() {
-  const host = $('#garland'), NS = 'http://www.w3.org/2000/svg', COLORS = ['#C8363F', '#2C6B50', '#E6A925'];
-  let d = 'M0 3.5';
-  for (let i = 0; i < 12; i++) {
-    const x0 = i * 100, wob = [0.6, -0.4, 0.3, -0.7, 0.5, -0.2, 0.4, -0.5, 0.7, -0.3, 0.2, -0.6][i];
-    d += ` Q${x0 + 50 + wob * 6} ${13.5 + wob} ${x0 + 100} ${3.5 + wob * 0.6}`;
-  }
-  host.innerHTML = `<svg class="wire" viewBox="0 0 1200 12" preserveAspectRatio="none"><path d="${d}"/></svg>`;
-  for (let i = 0; i < 12; i++) {
-    const c = COLORS[i % 3], s = document.createElementNS(NS, 'svg');
-    s.setAttribute('class', 'bulb');
-    s.setAttribute('viewBox', '0 0 12 17');
-    s.style.left = `calc(${((i + 0.5) / 12) * 100}% )`;
-    s.style.top = '5px';
-    s.innerHTML = `<defs><radialGradient id="h${i}"><stop offset="0" stop-color="${c}" stop-opacity=".9"/><stop offset="1" stop-color="${c}" stop-opacity="0"/></radialGradient></defs>`
-      + `<circle class="halo" cx="6" cy="10.5" r="8" fill="url(#h${i})"/>`
-      + `<rect class="cap" x="4" y="1" width="4" height="3.4" rx="1"/>`
-      + `<path class="glass" d="M6 4.6c2.5 0 4.4 2.3 4.4 5.3-.1 3.1-2 5.5-4.4 5.6-2.4 0-4.4-2.5-4.4-5.6 0-3 1.9-5.3 4.4-5.3z" stroke="${c}" fill="${c}"/>`;
-    const delay = `${-((i * 0.37) % 3).toFixed(2)}s`;
-    s.querySelector('.glass').style.animationDelay = delay;
-    s.querySelector('.halo').style.animationDelay = delay;
-    host.append(s);
-  }
+/* ---------- 좁은 화면: 따라오는 작은 미리보기 (PRD 2장) ---------- */
+// 휴대폰에서는 옵션을 고르려고 아래로 내리면 미리보기가 화면 밖으로 나간다. 그래서 미리보기를 위에 붙여 두고,
+// 조금 내리면 오른쪽 위에 작게 줄여 고른 것이 어떻게 보이는지 계속 볼 수 있게 한다. 작은 미리보기를 누르면 맨 위로 올라간다.
+function bindMiniPreview() {
+  const wrap = $('#screenWrap'), scr = $('#screen'), bar = document.querySelector('.topbar'), mq = matchMedia('(max-width: 899px)');
+  let raf = 0;
+  const run = () => {
+    raf = 0;
+    document.documentElement.style.setProperty('--tb-h', bar.offsetHeight + 'px');
+    wrap.classList.toggle('mini', mq.matches && !$('#viewer').hidden && scrollY > 36);
+  };
+  const ask = () => { if (!raf) raf = requestAnimationFrame(run); };
+  addEventListener('scroll', ask, { passive: true });
+  addEventListener('resize', () => { ask(); sizeScreen(); });
+  on('layout', ask);
+  scr.addEventListener('click', (e) => {
+    if (!wrap.classList.contains('mini')) return;
+    e.preventDefault();
+    e.stopPropagation();
+    scrollTo({ top: 0, behavior: reducedMotion() ? 'auto' : 'smooth' });
+  }, true);
+  run();
 }
 
 /* ---------- 누를 때 셔터 (PRD 6.4) ---------- */
@@ -273,7 +293,7 @@ function bindKeys() {
     const t = e.target;
     if (t && t.closest && (t.closest(TYPING) || (t !== document.body && t.closest(ACTIVE)))) return;
     if (e.key === 'Enter') { e.preventDefault(); if (e.shiftKey) goStep(UI.step - 1); else nextStep(); }
-    else if (e.key === ' ' && UI.step > 1) { e.preventDefault(); document.dispatchEvent(new CustomEvent('togglePlay')); }
+    else if (e.key === ' ' && UI.step !== STEP.photos) { e.preventDefault(); document.dispatchEvent(new CustomEvent('togglePlay')); }
   });
 }
 
@@ -292,9 +312,23 @@ async function canMakeVideo() {
 }
 
 /* ---------- 시작 ---------- */
+// 휴대폰·태블릿에서 열면(12-12 휴대폰 먼저): PC 라는 말을 '기기'로 바꾸고, 끌어다 놓기 대신 고르기를 권하며,
+// 휴대폰 브라우저가 못 하는 폴더 고르기는 숨긴다.
+function phoneWords() {
+  if (isPC()) return;
+  document.documentElement.classList.add('phone');
+  const badge = $('.badge');
+  badge.title = '사진, 영상, 이름은 이 기기의 브라우저 밖으로 나가지 않아요';
+  badge.querySelector('.badge-text').textContent = '내 기기에서만 처리';
+  $('.dz-title').textContent = '1년 동안 찍은 사진과 영상을 골라 주세요';
+  $('.dz-sub').textContent = '한꺼번에 여러 장을 골라도 돼요. 찍은 날짜를 읽어서 달별로 나눠 드려요.';
+  $('.dz-note').lastChild.textContent = '사진은 서버로 보내지 않고 이 기기에서만 처리해요.';
+  for (const id of ['#pickFolder', '#addFolder']) $(id).hidden = true;
+}
+
 function boot() {
   hydrateIcons();
-  buildGarland();
+  phoneWords();
   on('items', itemsChanged);
   on('samples-cleared', clearUndo);
   on('import', importUI);
@@ -330,6 +364,7 @@ function boot() {
   for (const id of ['#pickFiles', '#addFiles']) $(id).addEventListener('click', () => $('#fileInput').click());
   for (const id of ['#pickFolder', '#addFolder']) $(id).addEventListener('click', () => $('#folderInput').click());
   new ResizeObserver(sizeScreen).observe($('#stage'));
+  bindMiniPreview();
   goStep(1, { force: true });
   // 12-11 휴대폰 시험: 네이버·카카오톡 같은 앱 안의 브라우저에서는 영상을 만들지 않으므로(make.js) 먼저 알린다.
   const app = inApp();

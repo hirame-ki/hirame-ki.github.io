@@ -1,31 +1,69 @@
-/* 엔딩 크레딧 디자인 토큰 (PRD 6장, DESIGN.md) */
-:root {
-  /* 6.1 색 */
-  --bg: #FFFCF7;
-  --surface: #FFFFFF;
-  --ink: #22252A;
-  --ink-2: #5E6672;
-  --line: #ECE5D9;
-  --red: #C8363F;
-  --red-soft: #FCE9E8;
-  --green: #2C6B50;
-  --green-soft: #E5F1EA;
-  --gold: #E6A925;
-  --ice: #EAF3FA;
-  --line-strong: #DDD3C3;
-  --ink-3: #8A919B; /* 흐린 상태(아직 안 간 단계 등). 글씨 본문에는 쓰지 않는다 */
+/* 엔딩 크레딧 디자인 토큰 (PRD 6장, DESIGN.md)
+   2026-12-12 개편: 밝고 청량한 무대. 따뜻한 흰 바탕과 흰 카드, 글자는 모두 먹색, 단계마다 맑은 색 하나를 크게 깐다. */
+@font-face { font-family: 'Paperlogy'; src: url("../assets/fonts/Paperlogy-8ExtraBold.woff2") format("woff2"); font-weight: 800; font-style: normal; font-display: swap; }
+@font-face { font-family: 'Paperlogy'; src: url("../assets/fonts/Paperlogy-9Black.woff2") format("woff2"); font-weight: 900; font-style: normal; font-display: swap; }
 
-  /* 6.2 글자: Pretendard 하나 */
+:root {
+  /* 6.1 색: 바탕과 글자 */
+  --bg: #FFF8F1;
+  --surface: #FFFFFF;
+  --surface-2: #FFEFE0; /* 입력칸, 비활성 칸, 마우스를 올린 자리 */
+  --line: #EADFD3;
+  --line-strong: #D6C8B8;
+  --ink: #141414;
+  --ink-2: #5C5A57;
+  --ink-3: #8F8C88; /* 흐린 상태(아직 안 간 단계 등). 글씨 본문에는 쓰지 않는다 */
+  --hover: var(--surface-2);
+
+  /* 장면색: 단계마다 하나를 크게 깐다. 이 색 위의 글자는 늘 먹색이다(흰 글자는 대비가 모자란다) */
+  --sky: #36C5F0;
+  --sky-pale: #B9ECFF;
+  --lemon: #FFD23F;
+  --tomato: #FF4B2B;
+  --tangerine: #FF8A1F;
+  --pink: #FF8FB1;
+  --mint: #6FE0B8;
+  --peri: #8FA8FF;
+  --scene: var(--sky-pale); /* 지금 단계의 장면색. app.css 가 단계마다 바꾼다 */
+  --accent: var(--sky); /* 고른 것·진행 표시 */
+  --accent-soft: #D9F3FC;
+
+  /* 계절 4색 (3~5월, 6~8월, 9~11월, 12~2월) */
+  --spring: var(--pink);
+  --summer: var(--sky);
+  --autumn: var(--tangerine);
+  --winter: var(--peri);
+
+  /* 알림: 글자로 써도 읽히는 빨강 */
+  --danger: #C92A1B;
+  --danger-soft: #FFE9E4;
+
+  /* 예전 이름. 뜻이 바뀌었다: 그린 = 고른 것(먹색), 레드 = 경고, 골드 = 영상 표시(레몬) */
+  --red: var(--danger);
+  --red-soft: var(--danger-soft);
+  --green: var(--ink);
+  --green-soft: var(--accent-soft);
+  --gold: var(--lemon);
+  --ice: #E3F6FD;
+
+  /* 6.2 글자: 화면은 Pretendard, 큰 제목은 페이퍼로지, 구역마다 분위기에 맞는 글씨체 하나 */
   --font: 'Pretendard Variable', Pretendard, -apple-system, BlinkMacSystemFont, system-ui, 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif;
-  --t-display: 800 40px/48px var(--font);
-  --t-title: 800 28px/36px var(--font);
-  --t-step: 700 22px/30px var(--font);
+  --font-display: 'Paperlogy', 'Black Han Sans', var(--font);
+  /* 구역별 글씨체(12-12): 짧고 큰 글자에만 쓴다. 본문·단추·입력칸은 늘 Pretendard 다 */
+  --font-round: 'Jua', var(--font); /* 스티커 라벨, 달 이름, 사진 넣기 */
+  --font-hand: 'Gaegu', var(--font); /* 손글씨: 꾸미기, 폴라로이드 글 (굵게 700, 20px 이상) */
+  --font-poster: 'Black Han Sans', var(--font-display); /* 큰 숫자, 음악·시간 */
+  --font-serif: 'Gowun Batang', var(--font); /* 영화 자막 느낌: 오프닝·엔딩 */
+  --font-soft: 'Gowun Dodum', var(--font); /* 부드러운 테마 이름 */
+  --t-display: 900 40px/44px var(--font-display);
+  --t-title: 900 26px/32px var(--font-display);
+  --t-step: 800 22px/30px var(--font-display);
   --t-section: 700 17px/24px var(--font);
   --t-body: 500 15px/22px var(--font);
   --t-label: 600 13px/18px var(--font);
   --t-caption: 500 12px/16px var(--font);
   --t-number: 700 14px/20px var(--font);
-  --tight: -0.01em; /* 22px 이상 */
+  --tight: -0.02em; /* 22px 이상 */
 
   /* 간격 */
   --s1: 4px;
@@ -36,25 +74,34 @@
   --s6: 24px;
   --s8: 32px;
 
-  /* 모서리 */
-  --r-sm: 6px;
-  --r: 8px;
+  /* 모서리: 카드 20, 칸 14, 작은 것 8, 버튼과 칩은 알약 */
+  --r-sm: 8px;
+  --r: 14px;
+  --r-card: 20px;
   --r-screen: 12px; /* 미리보기 화면에만 */
   --r-pill: 999px;
 
   /* 그림자 */
-  --shadow-screen: 0 6px 24px rgba(34, 37, 42, 0.12), 0 1px 3px rgba(34, 37, 42, 0.08);
-  --shadow-tile: 0 1px 2px rgba(34, 37, 42, 0.08);
-  --shadow-tile-hover: 0 6px 16px rgba(34, 37, 42, 0.16);
+  --shadow-screen: 0 22px 44px -22px rgba(20, 20, 20, 0.45), 0 2px 6px rgba(20, 20, 20, 0.1);
+  --shadow-tile: 0 1px 2px rgba(20, 20, 20, 0.1);
+  --shadow-tile-hover: 0 12px 24px -12px rgba(20, 20, 20, 0.35), 0 1px 3px rgba(20, 20, 20, 0.1);
+  --shadow-float: 0 16px 36px -16px rgba(20, 20, 20, 0.4), 0 1px 3px rgba(20, 20, 20, 0.08);
 
   /* 한 화면 배치 (PRD 2장) */
   --topbar: 64px;
   --playbar: 56px;
   --timeline: 88px;
   --panel: 400px;
+  --gap: 12px; /* 화면 가장자리와 카드 사이 */
+  --dock: 64px; /* 좁은 화면 아래에 떠 있는 이전·다음 줄 */
 
   /* 움직임 (PRD 6.5) */
-  --ease-out: cubic-bezier(0.2, 0.7, 0.2, 1);
+  --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+  --ease-pop: cubic-bezier(0.34, 1.56, 0.64, 1); /* 스티커·체크가 튀어나올 때만 */
+  --dur-press: 120ms;
+  --dur-hover: 200ms;
+  --dur-panel: 360ms;
+  --dur-reveal: 600ms;
   --dur-acc: 220ms;
   --dur-step: 180ms;
 }

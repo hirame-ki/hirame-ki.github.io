@@ -1,6 +1,6 @@
 // 4단계 음악·시간 (PRD 4.4, 7.5). 음악 파일을 읽고 박자를 찾는 setMusic 은 시안 reference/prototype.html 의 것을 옮겼다.
 // 음악은 브라우저 안에서만 읽고 저장하지 않는다.
-// 패널: 음악 1곡(이름, 길이, BPM, 10초 미리 듣기, 빼기, 파형과 박자 점), 기본 음악 20곡(분위기별, 곡마다 미리 듣기),
+// 패널: 음악 1곡(이름, 길이, BPM, 10초 미리 듣기, 빼기, 파형과 박자 점), 기본 음악 25곡(분위기별, 곡마다 미리 듣기),
 // 맞추기 스위치 3개, 사진 시간·클립 길이 슬라이더, 전체 영상 길이(8분을 넘으면 줄이는 방법 안내), 저작권 안내 한 줄.
 import { $, toast, fmt, clamp } from '../util.js';
 import { S, emit, on, usable } from '../state.js';
@@ -154,11 +154,11 @@ function drawWave() {
   x.clearRect(0, 0, w, h);
   for (let i = 0; i < PEAKS; i++) {
     const a = Math.max(1.5, pk[i] * (mid - 2));
-    x.fillStyle = (i + 0.5) / PEAKS < played ? '#2C6B50' : 'rgba(94,102,114,.42)';
+    x.fillStyle = (i + 0.5) / PEAKS < played ? '#141414' : 'rgba(94,102,114,.42)';
     x.fillRect(i * bw + bw * 0.18, mid - a, Math.max(1, bw * 0.64), a * 2);
   }
   // 시작 위치 앞(영상에 쓰지 않는 부분)은 흐리게 덮고 초록 세로선을 긋는다.
-  if (m.start) { const sx = (m.start / m.dur) * w; x.fillStyle = 'rgba(255,253,248,.74)'; x.fillRect(0, 0, sx, h - 8); x.fillStyle = '#2C6B50'; x.fillRect(Math.max(0, sx - 1), 0, 2, h - 8); }
+  if (m.start) { const sx = (m.start / m.dur) * w; x.fillStyle = 'rgba(255,253,248,.74)'; x.fillRect(0, 0, sx, h - 8); x.fillStyle = '#141414'; x.fillRect(Math.max(0, sx - 1), 0, 2, h - 8); }
   // 곡이 바뀌는 곳: 세로 점선과 곡 순서
   if (m.marks && m.marks.length > 1) {
     x.font = '700 11px Pretendard, sans-serif'; x.textBaseline = 'top';
@@ -174,7 +174,7 @@ function drawWave() {
     const beat = 60 / m.bpm, px = (beat / m.dur) * w;
     let every = 1;
     while (px * every < 4) every *= 2;
-    x.fillStyle = '#C8363F';
+    x.fillStyle = '#FF4B2B';
     for (let k = 0, t = m.phase % beat; t < m.dur; k++, t += beat) {
       if (k % every) continue;
       x.beginPath(); x.arc((t / m.dur) * w, h - 3, every > 1 ? 1.6 : 1.3, 0, Math.PI * 2); x.fill();
@@ -300,7 +300,7 @@ export function setCut(k, cut) {
   }, 350);
 }
 
-/* ---------- 기본 음악 20곡 (tracks.js) ---------- */
+/* ---------- 기본 음악 25곡 (tracks.js) ---------- */
 // 곡마다 [미리 듣기](처음부터 30초, 다른 곡을 누르면 바뀐다)와 고르기(오른쪽 끝 체크박스). 고르면 파일을 받아 setMusic 으로 넣는다.
 const LIB_SEC = 30;
 const lp = { el: null, id: null, t: 0 };
@@ -448,7 +448,7 @@ export function syncMusic() {
   note.hidden = !vids.length;
   note.textContent = !vids.length ? ''
     : chosen ? `쓸 부분을 고른 영상 ${chosen}개는 고른 길이대로 나와요.${vids.length > chosen ? ` 나머지 ${vids.length - chosen}개는 처음부터 이 길이만큼 써요.` : ''}`
-      : `영상 ${vids.length}개를 처음부터 이 길이만큼 써요. 1단계에서 영상을 두 번 누르면 쓸 부분을 고를 수 있어요.`;
+      : `영상 ${vids.length}개를 처음부터 이 길이만큼 써요. 2단계에서 영상을 두 번 누르면 쓸 부분을 고를 수 있어요.`;
   renderLen();
 }
 

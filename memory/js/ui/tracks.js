@@ -1,4 +1,5 @@
-// 기본 음악 20곡 (12-11 사용자 요청: 작별 영상에 어울리게 잔잔하고 따뜻한 곡을 늘리고, 무겁게 들리는 클래식풍 곡은 뺐다).
+// 기본 음악 25곡 (12-11 사용자 요청: 작별 영상에 어울리게 잔잔하고 따뜻한 곡을 늘리고, 무겁게 들리는 클래식풍 곡은 뺐다.
+// 12-12 사용자 요청: 빠른 곡을 5곡 더해 8곡으로 늘렸다).
 // 파일은 assets/music/<id>.mp3 이고, 곡을 고르거나 미리 들을 때만 이 사이트에서 받는다. 사진, 영상, 이름과는 상관없다.
 // 모두 CC0(저작권을 포기한 곡)이다. 곡 정보와 원본 주소는 LICENSES.md '기본 음악'에 있다.
 // 분위기 이름과 묶음은 곡을 올린 곳(FreePD)의 설명과 잰 빠르기·음 밀도로 정했다. dur 는 파일 길이(초)다.
@@ -25,6 +26,11 @@ export const TRACKS = [
   { id: 'pickled-pink', name: '명랑한 우쿨렐레', tag: '우쿨렐레', tempo: 'fast', dur: 175.0, title: 'Pickled Pink', by: 'Kevin MacLeod', lic: 'CC0' },
   { id: 'and-just-like-that', name: '귀여운 놀이', tag: '통통 튀는', tempo: 'fast', dur: 109.1, title: 'And Just Like That', by: 'Bryan Teoh', lic: 'CC0' },
   { id: 'city-sunshine', name: '신나는 햇살', tag: '경쾌한 리듬', tempo: 'fast', dur: 182.6, title: 'City Sunshine', by: 'Kevin MacLeod', lic: 'CC0' },
+  { id: 'funshine', name: '즐거운 소풍', tag: '밝고 경쾌한', tempo: 'fast', dur: 162.2, title: 'Funshine', by: 'Kevin MacLeod', lic: 'CC0' },
+  { id: 'inventing-flight', name: '날아오르는 꿈', tag: '힘차게 달리는', tempo: 'fast', dur: 140.3, title: 'Inventing Flight', by: 'Bryan Teoh', lic: 'CC0' },
+  { id: 'going-bananas', name: '장난꾸러기', tag: '익살스러운', tempo: 'fast', dur: 136.5, title: 'Going Bananas', by: 'Bryan Teoh', lic: 'CC0' },
+  { id: 'wakka-wakka', name: '신나는 쉬는 시간', tag: '흥겨운 리듬', tempo: 'fast', dur: 117.9, title: 'Wakka Wakka', by: 'Bryan Teoh', lic: 'CC0' },
+  { id: 'my-giant-bunny-friend', name: '깡충깡충', tag: '발랄한', tempo: 'fast', dur: 161.8, title: 'My Giant Bunny Friend', by: 'Bryan Teoh', lic: 'CC0' },
 ];
 
 export const trackUrl = (t) => `assets/music/${t.id}.mp3`;

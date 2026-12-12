@@ -21,6 +21,8 @@ let overlayVer = 0;
 
 // 가까이 갔을 때의 움직임(preview.js). 전환은 앞뒤로 조금씩 멈췄다가 넘어가기를 되풀이한다.
 const HOLD = 0.35;
+// 멈춘 그림은 전환 한가운데(0.5)를 쓰는데, 한가운데가 거의 빈 종이인 전환은 그림이 드러난 때를 쓴다
+const STILL_AT = { PhotoDevelop: 0.74, SketchDissolve: 0.64 };
 const transLoop = (name, dur) => ({ dur, at: (R, P, u) => transAt(typeof name === 'function' ? name() : name, clamp((u - (dur - P.Tr) / 2) / P.Tr, 0, 1))(R, P) });
 const SEASONS = ['spring', 'summer', 'autumn', 'winter'];
 
@@ -30,7 +32,7 @@ const SPEC = {
   frame: (k) => ({ id: 'frame:' + k, opt: () => ({ frame: k === 'custom' && !S.overlay ? 'full' : k }), draw: stillPhoto(1.2), extra: k === 'custom' ? () => String(S.overlay ? overlayVer : 0) : null,
     anim: { dur: 3, loop: false, at: (R, P, u) => R.still(photoSegs(P)[0], 1.2 + u * 0.6) } }),
   // 전환: 가까이 가면 1.6초마다 A에서 B로 넘어가기를 되풀이한다(F3-5).
-  trans: (k) => ({ id: 'trans:' + k, opt: { frame: 'full' }, draw: transAt(k, 0.5), anim: transLoop(k, 1.6) }),
+  trans: (k) => ({ id: 'trans:' + k, opt: { frame: 'full' }, draw: transAt(k, STILL_AT[k] || 0.5), anim: transLoop(k, 1.6) }),
   // 속도 타일: 전환이 시작되고 0.3초 뒤의 모습(빠를수록 많이 넘어가 있다). 전환은 테마 추천의 첫 번째.
   // 가까이 가면 그 속도로 넘어가기를 되풀이한다(F3-6).
   speed: (k) => ({ id: 'speed:' + k, opt: { speed: k, frame: 'full' }, draw: (R, P) => transAt(th().trans[0], (Tr) => Math.min(1, 0.3 / Tr))(R, P), anim: transLoop(() => th().trans[0], SPEEDS[k][1] + 2 * HOLD) }),

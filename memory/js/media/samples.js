@@ -21,9 +21,10 @@ export function paintSample(x, w, h, kind) {
   else { sky('#cfe3f5', '#f4f9ff'); hill(h * 0.62, '#ffffff', 25, 0.8); hill(h * 0.78, '#eef4fa', 18, 2.4); x.fillStyle = '#fff'; x.beginPath(); x.arc(w * 0.7, h * 0.72, h * 0.1, 0, TAU); x.fill(); x.beginPath(); x.arc(w * 0.7, h * 0.56, h * 0.07, 0, TAU); x.fill(); x.fillStyle = '#333'; x.fillRect(w * 0.665, h * 0.44, w * 0.07, h * 0.06); x.fillStyle = 'rgba(255,255,255,.9)'; const r = rng(3); for (let i = 0; i < 60; i++) { x.beginPath(); x.arc(r() * w, r() * h * 0.7, 2 + r() * 4, 0, TAU); x.fill(); } }
   x.fillStyle = 'rgba(0,0,0,.45)'; rr(x, w * 0.03, h * 0.04, h * 0.14, h * 0.07, h * 0.02); x.fill(); x.fillStyle = '#fff'; x.font = `600 ${Math.round(h * 0.04)}px sans-serif`; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText('예시', w * 0.03 + h * 0.07, h * 0.075);
 }
-export function makeSamples() {
+// idOf: 사진 번호를 만드는 함수. 사진을 넣기 전 미리보기에만 쓰는 대역(stage.js)은 번호를 쓰지 않게 따로 준다.
+export function makeSamples(idOf = newId) {
   const defs = [[3, 3, 'spring'], [4, 17, 'picnic'], [5, 22, 'sports'], [6, 12, 'class', 1], [7, 16, 'sea'], [9, 1, 'sunset'], [10, 23, 'autumn'], [11, 20, 'stage'], [12, 4, 'snow']];
-  return defs.map(([m, d, kind, portrait]) => { const w = portrait ? 810 : 1440, h = 1080, c = mk(w, h); paintSample(c.getContext('2d'), w, h, kind); const date = new Date(2026, m - 1, d, 11); return asBitmap({ id: newId(), type: 'photo', sample: true, src: c, thumb: c, name: '예시', date, guessed: false, gkey: gkeyOf(date), sk: date.getTime(), aspect: w / h }); });
+  return defs.map(([m, d, kind, portrait]) => { const w = portrait ? 810 : 1440, h = 1080, c = mk(w, h); paintSample(c.getContext('2d'), w, h, kind); const date = new Date(2026, m - 1, d, 11); return asBitmap({ id: idOf(), type: 'photo', sample: true, src: c, thumb: c, name: '예시', date, guessed: false, gkey: gkeyOf(date), sk: date.getTime(), aspect: w / h }); });
 }
 // 시안에 없는 것(12-11 사용자 요청, 전환 속도): 예시 사진의 src 를 같은 그림의 ImageBitmap 으로 바꿔 둔다.
 // 캔버스를 그림으로 그리면 브라우저가 그릴 때마다 캔버스를 통째로 베끼는데(1440×1080 한 장에 약 7ms),

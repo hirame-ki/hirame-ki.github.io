@@ -9,6 +9,7 @@ import { $, toast, mb, reducedMotion, say, quarter, isPC, inApp, chromeLink } fr
 import { S, UI, saveOpt, emit, on, chapSub } from '../state.js';
 import { importing } from '../media/import.js';
 import { icon } from './icons.js';
+import { rollHTML } from './motion.js';
 import { STEPS } from './stepper.js';
 import { rovingRadios, syncRadios } from './theme-panel.js';
 import { setPlaying, stageShown } from './stage.js';
@@ -140,7 +141,8 @@ function buildDone() {
   box.className = 'make-done';
   box.id = 'makeDone';
   box.hidden = true;
-  box.innerHTML = `<p class="done-title" id="doneTitle" tabindex="-1">다 만들었어요</p>
+  box.innerHTML = `<div class="done-art" aria-hidden="true"><img src="assets/art/obj-bouquet.webp" alt="" width="86" height="112"><span class="done-badge">MP4</span></div>
+    <p class="done-title" id="doneTitle" tabindex="-1">다 만들었어요</p>
     <p class="done-info" id="doneInfo"></p>
     <div class="done-notes" id="doneNotes"></div>
     <p class="notice" id="doneStale" hidden>만든 뒤에 고친 내용은 이 영상에 없어요. [다시 만들기]로 새로 만들어 주세요.</p>
@@ -189,9 +191,13 @@ function stageView(v) {
   emit('layout');
 }
 // 아래 큰 단추: 설정 [영상 만들기], 만드는 중 [만드는 중…](누를 수 없음), 다 만듦 [MP4 저장]
+let footLabel = null;
 function syncFoot() {
-  const next = $('#next');
-  next.innerHTML = mode === 'done' ? `${icon('download', { size: 20 })}MP4 저장` : `${icon('gift', { size: 20 })}${mode === 'making' ? '만드는 중…' : '영상 만들기'}`;
+  const next = $('#next'), label = mode === 'done' ? 'MP4 저장' : mode === 'making' ? '만드는 중…' : '영상 만들기';
+  // 글자가 바뀔 때는 아래에서 굴러 올라온다(motion.js)
+  next.innerHTML = `${icon(mode === 'done' ? 'download' : 'gift', { size: 20 })}${rollHTML(label, footLabel !== null && footLabel !== label)}`;
+  next.setAttribute('aria-label', label);
+  footLabel = label;
   next.dataset.role = mode === 'done' ? 'save' : 'make';
   next.setAttribute('aria-disabled', String(mode === 'making'));
   $('#prev').setAttribute('aria-disabled', String(mode === 'making'));
@@ -200,6 +206,7 @@ function show() {
   setBox.hidden = mode === 'done';
   setBox.inert = mode === 'making';
   setBox.classList.toggle('busy', mode === 'making');
+  $('#app').classList.toggle('making', mode === 'making'); // 만드는 동안에는 떠 있는 그림을 멈춘다(app.css)
   doneBox.hidden = mode !== 'done';
   if (mode === 'done') fillDone();
   else showEst();
@@ -294,7 +301,7 @@ async function make() {
   // 불러오는 중에 만들면 그때까지 들어온 사진만 담긴다.
   if (importing) { toast('사진을 불러오는 중이에요. 다 불러온 뒤에 만들어 주세요.'); return; }
   const P = buildPlan();
-  if (!P.segs.some((s) => s.item)) { toast('영상에 넣을 사진이 없어요. 1단계에서 사진을 넣어 주세요.'); return; }
+  if (!P.segs.some((s) => s.item)) { toast('영상에 넣을 사진이 없어요. 2단계에서 사진을 넣어 주세요.'); return; }
   drop();
   setPlaying(false);
   const [W, H] = sizeOf(S.opt), want = { W, H, fps: +S.opt.fps || 30 }, sig = sigOf(P), name = fileName();
@@ -412,19 +419,21 @@ function onMake(d) {
   make();
 }
 
-/* ---------- 완성 축하: 골드·레드·그린 색종이가 0.8초 한 번 (6장) ---------- */
+/* ---------- 완성 축하: 색종이 그림(assets/art/conf-*)이 한 번 떨어진다 (6장) ---------- */
 function celebrate() {
   if (reducedMotion() || !here()) return;
-  const box = document.createElement('div'), colors = ['var(--gold)', 'var(--red)', 'var(--green)'];
+  const box = document.createElement('div');
   box.className = 'confetti';
   box.setAttribute('aria-hidden', 'true');
-  for (let i = 0; i < 42; i++) {
-    const p = document.createElement('i');
-    p.style.cssText = `left:${(2 + Math.random() * 96).toFixed(1)}%;--dx:${Math.round((Math.random() - 0.5) * 160)}px;--dy:${Math.round(220 + Math.random() * 260)}px;--r:${Math.round(Math.random() * 720 - 360)}deg;--d:${(Math.random() * 0.12).toFixed(2)}s;background:${colors[i % 3]}`;
+  for (let i = 0; i < 30; i++) {
+    const p = new Image(), n = 1 + ((i * 7) % 24);
+    p.alt = '';
+    p.src = `assets/art/conf-${String(n).padStart(2, '0')}.webp`;
+    p.style.cssText = `left:${(2 + Math.random() * 96).toFixed(1)}%;--dx:${Math.round((Math.random() - 0.5) * 160)}px;--dy:${Math.round(220 + Math.random() * 260)}px;--r:${Math.round(Math.random() * 720 - 360)}deg;--d:${(Math.random() * 0.18).toFixed(2)}s;width:${Math.round(14 + Math.random() * 22)}px`;
     box.append(p);
   }
   $('#stage').append(box);
-  setTimeout(() => box.remove(), 1100);
+  setTimeout(() => box.remove(), 1500);
 }
 
 export function bindMake() {

@@ -12,6 +12,7 @@ import { $, toast, fmt, mk, clamp, reducedMotion } from '../util.js';
 import { S, UI, chapSub, yearKeys, inYear, byOrder, emit, clipOf } from '../state.js';
 import { cover, asSrc } from '../engine/draw.js';
 import { icon } from './icons.js';
+import { STEP } from './stepper.js';
 import { markTimeline } from './stage.js';
 import { openClip, clipIsOpen, fmtT, lenText } from './clip.js';
 import { openPhoto } from './photo.js';
@@ -722,7 +723,7 @@ export function bindBoard() {
   // 길게 눌러 끄는 동안 화면이 스크롤되지 않게 한다(터치).
   document.addEventListener('touchmove', (e) => { if (drag && drag.on && e.cancelable) e.preventDefault(); }, { passive: false });
   document.addEventListener('keydown', (e) => {
-    if (UI.step !== 1 || clipIsOpen() || isTyping(e.target) || e.altKey || e.shiftKey || !(e.ctrlKey || e.metaKey)) return;
+    if (UI.step !== STEP.photos || clipIsOpen() || isTyping(e.target) || e.altKey || e.shiftKey || !(e.ctrlKey || e.metaKey)) return;
     if (e.key === 'z' || e.key === 'Z' || e.code === 'KeyZ') { e.preventDefault(); undoLast(); }
   });
 }

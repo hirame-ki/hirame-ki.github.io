@@ -1,0 +1,89 @@
+/* 오프닝: 스크롤 장면 (js/ui/opening.js, js/splash-gate.js, PRD FC-5)
+   내리는 만큼 자리를 옮기고, 가만히 두면 조각들이 제자리에서 둥둥 떠 있다. 움직이는 것은 transform(translate·rotate 포함)과 opacity 뿐이다(흐림 없음).
+   글꼴: 이름과 문장은 페이퍼로지, 폴라로이드 손글씨는 개구, 한 줄 설명과 달 이름표는 주아, 숫자는 검은고딕. */
+.splash { display: none; }
+html.splash-on .splash {
+  display: block;
+  position: fixed;
+  inset: 0;
+  z-index: 90;
+  overflow: hidden;
+  background: var(--sky-pale);
+  color: var(--ink);
+  font-family: var(--font);
+}
+.op-scroll { position: absolute; inset: 0; overflow-x: hidden; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: none; outline: none; }
+.op-scroll::-webkit-scrollbar { display: none; }
+.op-scroll.wait { overflow-y: hidden; }
+.op-track { position: relative; }
+.op-stage { position: sticky; top: 0; height: 100vh; height: 100dvh; overflow: hidden; -webkit-user-select: none; user-select: none; }
+
+/* 바탕: 하늘 → 레몬 → 토마토. 색 판을 겹쳐 두고 투명도만 바꾼다 */
+.op-bg { position: absolute; inset: 0; opacity: 0; will-change: opacity; }
+.op-bg.b1 { background: var(--lemon); }
+.op-bg.b2 { background: var(--tomato); }
+
+/* 조각 */
+.op-art { position: absolute; inset: 0; pointer-events: none; }
+.op-l { position: absolute; left: 0; top: 0; z-index: 30; will-change: transform, opacity; }
+.op-l img { display: block; width: 100%; height: auto; }
+.op-film { z-index: 1; }
+.op-conf { z-index: 4; }
+/* 둥둥: 조각마다 폭(--fx, --fy)·기울기(--fr)·빠르기(--fd)·시작(--fdl)이 다르다. 오르내림과 기울임의 박자를 달리해 같은 움직임이 되풀이돼 보이지 않게 한다 */
+html.splash-run .op-fl { animation: opBob var(--fd) ease-in-out var(--fdl) infinite alternate, opTilt calc(var(--fd) * 1.37) ease-in-out var(--fdl) infinite alternate; will-change: translate, rotate; }
+@keyframes opBob { from { translate: calc(var(--fx) * var(--fl, 1) * -1) calc(var(--fy) * var(--fl, 1) * -1); } to { translate: calc(var(--fx) * var(--fl, 1)) calc(var(--fy) * var(--fl, 1)); } }
+@keyframes opTilt { from { rotate: calc(var(--fr) * var(--fl, 1) * -1); } to { rotate: calc(var(--fr) * var(--fl, 1)); } }
+.op-in { position: relative; opacity: 0; transform: scale(0.7); }
+html.splash-run .op-in { opacity: 1; transform: none; transition: opacity 0.3s ease-out calc(var(--k) * 35ms), transform var(--dur-reveal) var(--ease-pop) calc(var(--k) * 35ms); }
+.op-pol .op-in { border-radius: 3px; box-shadow: 0 12px 22px -12px rgba(20, 20, 20, 0.5), 0 1px 3px rgba(20, 20, 20, 0.2); }
+.op-pol img { border-radius: 3px; }
+/* 폴라로이드 아래 흰 띠의 손글씨 */
+.op-cap { position: absolute; left: 5%; right: 5%; bottom: 2.5%; height: 12.5%; display: flex; align-items: center; justify-content: center; font: 700 var(--fs, 12px)/1 'Gaegu', var(--font); letter-spacing: -0.06em; color: #2A2A2A; white-space: nowrap; opacity: var(--cap, 1); }
+.op-pol.wide .op-cap { height: 15%; }
+/* 달 이름표: 계절색 스티커 */
+.op-tag { position: absolute; left: -7%; top: -5%; padding: 0.1em 0.62em 0.04em; border-radius: var(--r-pill); background: var(--season); color: var(--ink); font: 400 var(--ft, 14px)/1.3 'Jua', var(--font); transform: rotate(-6deg); opacity: var(--tag, 0); box-shadow: 0 1px 2px rgba(20, 20, 20, 0.25); }
+
+/* 장면 글: 줄마다 가려진 칸 안에서 아래에서 올라온다 */
+.op-copy { position: absolute; z-index: 40; left: 0; right: 0; top: max(6.5%, calc(env(safe-area-inset-top, 0px) + 26px)); text-align: center; pointer-events: none; }
+.op-block { position: absolute; left: 0; right: 0; top: 0; padding: 0 20px; }
+.op-line { display: block; overflow: hidden; padding: 0.06em 0.04em; }
+.op-line > span { display: block; transform: translateY(118%); transition: transform var(--dur-reveal) var(--ease-out); transition-delay: calc(var(--i) * 60ms); }
+.op-block.on .op-line > span { transform: none; }
+.op-block.past .op-line > span { transform: translateY(-118%); transition-duration: 0.3s; transition-delay: 0s; }
+.op-big { font: 900 clamp(48px, 15.5vw, 96px)/1.04 var(--font-display); letter-spacing: -0.03em; }
+.op-big .op-line { display: inline-block; vertical-align: top; }
+.op-sub { margin-top: 8px; font: 400 clamp(20px, 5.6vw, 30px)/1.25 'Jua', var(--font); }
+.op-say { font: 900 clamp(30px, 9.4vw, 60px)/1.14 var(--font-display); letter-spacing: var(--tight); }
+.op-block .op-go { margin-top: 14px; min-height: 52px; padding: 0 26px; font-size: 17px; pointer-events: auto; opacity: 0; transform: translateY(12px); transition: opacity 0.3s ease-out, transform var(--dur-reveal) var(--ease-out); }
+.op-block .op-go:disabled { pointer-events: none; opacity: 0; }
+.op-block.on .op-go:not(:disabled) { opacity: 1; transform: none; transition-delay: 0.24s; }
+.op-note { display: flex; align-items: center; justify-content: center; gap: 5px; margin-top: 10px; font: var(--t-label); color: var(--ink); opacity: 0; transition: opacity 0.3s ease-out; }
+.op-block.on .op-note { opacity: 1; transition-delay: 0.36s; }
+
+/* 가로 화면: 글은 왼쪽 가운데, 그림은 오른쪽 */
+.op-stage:not(.port) .op-copy { left: 6%; right: auto; top: 50%; width: 35%; text-align: left; }
+.op-stage:not(.port) .op-block { top: 0; padding: 0; transform: translateY(-50%); }
+.op-stage:not(.port) .op-big { font-size: clamp(56px, 8.4vw, 150px); }
+.op-stage:not(.port) .op-big .op-line { display: block; }
+.op-stage:not(.port) .op-sub { font-size: clamp(22px, 2.3vw, 40px); }
+.op-stage:not(.port) .op-say { font-size: clamp(34px, 4.4vw, 78px); }
+.op-stage:not(.port) .op-note { justify-content: flex-start; }
+
+/* 아래 안내: 받는 동안은 숫자, 다 받으면 내려 보라는 말. 내리기 시작하면 사라진다 */
+.op-hint { position: absolute; z-index: 40; left: 0; right: 0; bottom: calc(76px + env(safe-area-inset-bottom, 0px)); display: flex; align-items: center; justify-content: center; gap: 6px; font: 700 16px/22px var(--font); color: var(--ink); pointer-events: none; transition: opacity 0.3s ease-out; }
+.op-stage.moved .op-hint { opacity: 0; }
+.op-load { white-space: pre; }
+.op-num { display: inline-flex; font: 400 22px/1 'Black Han Sans', var(--font-display); font-variant-numeric: tabular-nums; }
+.op-dg { display: inline-block; height: 1em; overflow: hidden; }
+.op-dg.off { display: none; }
+.op-dg > i { display: block; font-style: normal; line-height: 1; transition: transform 0.2s var(--ease-out); }
+
+/* 아래쪽 단추 */
+.op-foot { position: absolute; z-index: 50; left: 0; right: 0; bottom: 0; display: flex; justify-content: space-between; gap: 12px; padding: 16px 16px calc(16px + env(safe-area-inset-bottom, 0px)); pointer-events: none; }
+.op-btn { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; padding: 8px 16px; border: 0; border-radius: var(--r-pill); background: rgba(255, 255, 255, 0.9); color: var(--ink); font: var(--t-label); pointer-events: auto; }
+.op-btn:hover { background: #fff; }
+
+@media (prefers-reduced-motion: reduce) {
+  .op-in, .op-line > span, .op-go, .op-note, .op-hint, .op-dg > i { transition: none !important; }
+  html.splash-run .op-fl { animation: none; }
+}

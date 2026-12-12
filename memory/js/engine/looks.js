@@ -1,5 +1,6 @@
 // 색감, 비네트, 그레인, 빛 번짐 (PRD 4.3). 시안의 CAN_FILTER, FILTERS 와 Renderer.look·vig·grain 을 옮겼다.
 import { mk, rng } from '../util.js';
+import { S, th } from '../state.js';
 
 export const CAN_FILTER = (() => { try { const c = mk(2, 2).getContext('2d'); c.filter = 'blur(1px)'; return c.filter === 'blur(1px)'; } catch (e) { return false; } })();
 export const FILTERS = { warm: 'sepia(0.16) saturate(1.12) brightness(1.03)', film: 'sepia(0.3) saturate(0.9) contrast(0.93) brightness(1.05)', mono: 'grayscale(1) contrast(1.12)', bright: 'saturate(1.28) contrast(1.06)' };
@@ -15,7 +16,9 @@ export function look(R, t) {
     ctx.globalCompositeOperation = 'source-over';
   }
   if (L === 'film') { const x = W * (0.5 + 0.45 * Math.sin(t * 0.23)), y = H * (0.3 + 0.25 * Math.sin(t * 0.31 + 1)), a = 0.1 + 0.07 * Math.sin(t * 0.7), g = ctx.createRadialGradient(x, y, 0, x, y, W * 0.6); g.addColorStop(0, `rgba(255,140,60,${a})`); g.addColorStop(1, 'rgba(255,90,40,0)'); ctx.globalCompositeOperation = 'screen'; ctx.fillStyle = g; ctx.fillRect(0, 0, W, H); ctx.globalCompositeOperation = 'source-over'; }
-  if (L === 'film' || L === 'warm' || L === 'mono') ctx.drawImage(vig(R), 0, 0);
+  // 납작한 색면으로 그린 테마(themes2.js 의 flat)는 테마 기본 색감일 때 가장자리를 어둡게 하지 않는다. 색감을 직접 고르면 그대로 어둡게 한다.
+  const flat = th().flat && S.opt.look === 'theme';
+  if ((L === 'film' || L === 'warm' || L === 'mono') && !flat) ctx.drawImage(vig(R), 0, 0);
   if (L === 'film' || L === 'mono') { const tiles = grain(R); ctx.globalAlpha = L === 'film' ? 0.1 : 0.07; ctx.globalCompositeOperation = 'overlay'; ctx.fillStyle = ctx.createPattern(tiles[Math.floor(t * 24) % tiles.length], 'repeat'); ctx.fillRect(0, 0, W, H); }
   ctx.restore();
 }

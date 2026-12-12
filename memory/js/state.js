@@ -4,19 +4,20 @@
 import { THEMES } from './engine/themes.js';
 
 export const TR_NAMES = { Fade: '부드럽게', Dreamy: '꿈결', CrossZoom: '줌 블러', Directional: '밀어내기', Cube: '큐브', WaterDrop: '물방울', Swirl: '소용돌이', HeartWipe: '하트', PolkaDotsCurtain: '땡땡이', BookFlip: '책장 넘기기', Snapshot: '찰칵', PhotoDevelop: '사진 인화', FilmBurn: '필름 번', SlideProjector: '영사기', Clothesline: '빨랫줄', SketchDissolve: '연필 스케치', Highlighter: '형광펜', PaperFold: '종이 접기', CardDeal: '카드 펼치기', PetalGust: '벚꽃 바람', Snowflake: '눈송이' };
-// 스케치북~별빛은 12-11 사용자 요청으로 더한 새 테마의 프레임이다(themes2.js).
-export const FRAMES = { theme: '테마 기본', full: '꽉 채우기', polaroid: '폴라로이드', film: '필름', chalk: '칠판 액자', sketch: '스케치북', water: '수채화', sky: '맑은 하늘', cork: '코르크 게시판', news: '학급 신문', pop: '팝 색종이', star: '별빛 밤하늘', custom: '내 PNG 프레임' };
+// 매거진~숲속 캠프는 테마의 프레임이다(themes2.js·themes3.js, 12-12 에 모두 새로 그림).
+export const FRAMES = { theme: '테마 기본', full: '꽉 채우기', mag: '매거진', gallery: '전시회 액자', pop: '스낵 팝', motion: '사진 카드', line: '한 줄 드로잉', casa: '따뜻한 오후', road: '로드 무비', night: '심야 상영', mono: '흑백 사진관', disc: '앨범 재킷', window: '바탕화면', field: '운동회', bubble: '비눗방울', grid: '모눈 노트', mint: '민트 아침', ink: '파란 잉크', star: '별자리', neon: '네온 라임', wine: '와인빛 저녁', forest: '숲속 캠프', custom: '내 PNG 프레임' };
 export const FXS = { auto: '계절 따라', petal: '벚꽃', snow: '눈', leaf: '낙엽', sparkle: '반짝이', confetti: '색종이', none: '없음' };
 export const LOOKS = { theme: '테마 기본', none: '원본', warm: '따뜻하게', film: '필름', mono: '흑백', bright: '선명하게' };
 export const SPEEDS = { fast: ['빠르게', 0.6], mid: ['보통', 0.9], slow: ['느리게', 1.3] };
 export const MONTH_SUB = ['', '새해', '마무리', '새 학기, 첫 만남', '봄이 왔어요', '푸른 오월', '초여름', '한여름', '여름 방학', '2학기 시작', '가을', '늦가을', '겨울'];
-export const DEF = { theme: 'polaroid', trans: [], speed: 'mid', frame: 'theme', fx: 'auto', look: 'theme', stamp: null, fit: true, beat: true, clipA: true, psec: 3, csec: 5, res: '1080', fps: '30', quality: 'high', shape: 'wide', title: '우리 반의 1년', sub: '2026학년도 · 우리 반', msg: '1년 동안 정말 고마웠어!', from: '담임 선생님이', splash: true }; // splash: 앱을 열 때 시작 소개(FC-5)
+export const DEF = { theme: 'mag', trans: [], speed: 'mid', frame: 'theme', fx: 'auto', look: 'theme', stamp: null, fit: true, beat: true, clipA: true, psec: 3, csec: 5, res: '1080', fps: '30', quality: 'high', shape: 'wide', title: '우리 반의 1년', sub: '2026학년도 · 우리 반', msg: '1년 동안 정말 고마웠어!', from: '담임 선생님이', splash: true }; // splash: 앱을 열 때 시작 소개(FC-5)
 export const S = { items: [], chapters: {}, music: null, overlay: null, names: '', opt: { ...DEF } };
 try { const o = JSON.parse(localStorage.getItem('class-year-video') || '{}'); for (const k of Object.keys(DEF)) if (k in o) S.opt[k] = o[k]; } catch (e) { /* 저장소 없음 */ }
-if (!THEMES[S.opt.theme]) S.opt.theme = 'polaroid';
+if (!THEMES[S.opt.theme]) S.opt.theme = DEF.theme; // 옛 테마 이름이 저장돼 있으면 기본 테마로
+if (!FRAMES[S.opt.frame]) S.opt.frame = 'theme';
 if (!Array.isArray(S.opt.trans)) S.opt.trans = [];
 export function saveOpt() { try { localStorage.setItem('class-year-video', JSON.stringify(S.opt)); } catch (e) { /* 저장소 없음 */ } }
-export const th = () => THEMES[S.opt.theme] || THEMES.polaroid;
+export const th = () => THEMES[S.opt.theme] || THEMES[DEF.theme];
 export const frameStyle = () => (S.opt.frame === 'theme' || (S.opt.frame === 'custom' && !S.overlay) ? th().frame : S.opt.frame);
 export const lookOf = () => (S.opt.look === 'theme' ? th().look : S.opt.look);
 export const stampOn = () => (S.opt.stamp == null ? th().stamp : S.opt.stamp);
