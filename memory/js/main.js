@@ -20,7 +20,7 @@ import { audioCodec } from './engine/export.js';
 import { buildPlan, parseNames } from './engine/plan.js';
 import { THEMES } from './engine/themes.js';
 import { GLT, GLD } from './engine/gl.js';
-import { detectBeat, musicSpan, musicGain, mixAudio } from './engine/audio.js';
+import { detectBeat, musicSpan, musicGain, mixAudio, duckWins, duckGain, clipGain } from './engine/audio.js';
 import { addFiles, filesFrom, importing } from './media/import.js';
 import { clipIsOpen } from './ui/clip.js';
 import { makeSamples } from './media/samples.js';
@@ -184,6 +184,7 @@ function renderStepOne() {
   const hint = $('#clipHint'), hasVid = S.items.some((i) => i.type === 'video' && !i.bad);
   hint.hidden = !hasVid;
   if (hasVid) hint.textContent = `영상은 두 번 누르면 쓸 부분(2~12초)을 고를 수 있어요. 고르지 않으면 처음 ${S.opt.csec}초를 써요.`;
+  soundHint();
   const np = real.filter((i) => i.type === 'photo').length, nv = real.length - np, mem = $('#memNotice');
   mem.hidden = !(np > 400 || nv > 30);
   if (!mem.hidden) mem.textContent = `사진 ${np}장, 영상 ${nv}개를 넣었어요. 사진 400장이나 영상 30개를 넘으면 브라우저 메모리가 모자라 느려질 수 있어요. 영상을 만들기 전에 다른 탭을 닫아 주세요.`;
@@ -285,6 +286,17 @@ function bindShutter() {
 }
 
 /* ---------- 키보드 (PRD 3장 5) ---------- */
+// 소리가 있는 영상을 넣으면 2단계에 알린다(PRD F4-5, 12-12 사용자 요청). 4단계에서 영상 소리를 끄면 글이 바뀐다.
+function soundHint() {
+  const el = $('#soundHint'), has = S.items.some((i) => i.type === 'video' && !i.bad && i.at);
+  el.hidden = !has;
+  if (!has) return;
+  const text = S.opt.clipA ? '영상이 나올 때는 배경음악이 저절로 작아지고 영상 소리가 나와요.' : '영상 소리를 꺼 두었어요. 4단계의 「영상 클립 소리 넣기」에서 켤 수 있어요.';
+  if (el.dataset.text === text) return;
+  el.dataset.text = text;
+  el.innerHTML = icon('sound', { size: 20 }) + '<span></span>';
+  el.lastElementChild.textContent = text;
+}
 const TYPING = 'input, textarea, select, [contenteditable="true"]';
 const ACTIVE = 'button, a[href], [role="button"], [role="menuitem"], [role="radio"], [role="checkbox"], [tabindex], summary';
 function bindKeys() {
@@ -346,6 +358,7 @@ function boot() {
   // 작업을 불러오면(ui/project.js) 패널들을 새 값에 맞춘다.
   on('project', () => { syncThemes(); syncDecor(); syncMusic(); renderTexts(); replan(); refresh(); });
   on('plan', refresh);
+  on('plan', soundHint); // 4단계에서 영상 소리를 켜고 끄면 2단계 안내 글도 바뀐다
   on('summary', refresh);
   on('layout', sizeScreen);
   bindFileDrop();
@@ -394,7 +407,7 @@ function boot() {
       music: { setMusic },
       project: { saveProject, loadProject },
       panels: { pickTheme, openSection, cleanNames, tilesBusy, previewState, stopPreview },
-      engine: { buildPlan, parseNames, detectBeat, GLT, GLD, THEMES, musicSpan, musicGain, mixAudio },
+      engine: { buildPlan, parseNames, detectBeat, GLT, GLD, THEMES, musicSpan, musicGain, mixAudio, duckWins, duckGain, clipGain },
       make: { state: makeState, blob: makeBlob, cancel: cancelMake, videoBps, estimate },
       audioCodec: async () => audioCodec(await mb()), mb,
     };

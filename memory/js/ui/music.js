@@ -186,7 +186,7 @@ function drawWave() {
 const SWITCHES = [
   ['fit', '음악 길이에 맞추기', '사진 한 장 시간을 음악 길이에 맞춰 자동으로 정해요(1.6~8초).'],
   ['beat', '박자에 맞춰 넘기기', '장면이 바뀌는 순간을 음악 박자에 맞춰요.'],
-  ['clipA', '영상 클립 소리 넣기', '클립이 나오는 동안 배경음악을 22%로 줄여요.'],
+  ['clipA', '영상 클립 소리 넣기', '영상이 나오는 동안 배경음악이 저절로 작아지고(22%) 영상 소리가 나와요.'],
 ];
 function switchRow([k, label, desc]) {
   const row = document.createElement('div'), sw = document.createElement('button'), t = document.createElement('div'), b = document.createElement('b'), d = document.createElement('span');

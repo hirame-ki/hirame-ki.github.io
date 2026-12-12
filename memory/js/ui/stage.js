@@ -17,7 +17,7 @@ import { cover, asSrc } from '../engine/draw.js';
 import { fontsReady } from '../engine/themes.js';
 import { Renderer } from '../engine/renderer.js';
 import { buildPlan } from '../engine/plan.js';
-import { musicSpan, musicGain } from '../engine/audio.js';
+import { musicSpan, musicGain, duckWins, duckGain, clipGain } from '../engine/audio.js';
 import { icon } from './icons.js';
 import { makeSamples } from '../media/samples.js';
 
@@ -72,7 +72,7 @@ export function markTimeline(key) {
 const vidSet = new Set();
 let plan = null, PV = null, playing = false, tCur = 2.4, tStart = 0, raf = 0, redrawQ = false, shown = false;
 export function videoEl(it) { if (!it.vel) { const v = document.createElement('video'); v.muted = true; v.playsInline = true; v.preload = 'auto'; v.src = URL.createObjectURL(it.file); v.addEventListener('seeked', requestRedraw); v.addEventListener('loadeddata', requestRedraw); $('#vids').append(v); it.vel = v; vidSet.add(v); } return it.vel; }
-export function syncVideo(v, want) { v._used = performance.now(); if (playing) { if (v.paused) v.play().catch(() => {}); if (Math.abs(v.currentTime - want) > 0.35) v.currentTime = want; } else { if (!v.paused) v.pause(); if (!v.seeking && Math.abs(v.currentTime - want) > 0.04) v.currentTime = want; } }
+export function syncVideo(v, want) { v._used = performance.now(); if (playing) { if (v.paused) v.play().catch((e) => soundRefused(v, e)); if (Math.abs(v.currentTime - want) > 0.35) v.currentTime = want; } else { if (!v.paused) v.pause(); if (!v.seeking && Math.abs(v.currentTime - want) > 0.04) v.currentTime = want; } }
 export function requestRedraw() { if (playing || redrawQ) return; redrawQ = true; requestAnimationFrame(() => { redrawQ = false; render(); }); }
 function sceneText(s) {
   if (!s) return ''; if (s.kind === 'intro') return '오프닝'; if (s.kind === 'ending') return '엔딩'; if (s.kind === 'chapter') return `${s.month}월 챕터 · ${chapSub(s.key)}`;
@@ -91,18 +91,37 @@ export function render() {
   for (let i = (r.a ? r.a.i : 0) + 1, n = 0; i < plan.segs.length && n < 3; i++) if (plan.segs[i].kind === 'photo') { PV.load(plan.segs[i].item); n++; }
   // 곧 나올 영상(두 장면 안)은 미리 열어 쓸 부분의 처음에 맞춰 둔다. 그러지 않으면 영상으로 넘어가는 전환이 멈춘 썸네일로 시작한다.
   for (let i = (r.b || r.a ? (r.b || r.a).i : 0) + 1, e = Math.min(plan.segs.length, i + 2); i < e; i++) { const s = plan.segs[i]; if (s.kind !== 'video') continue; const v = videoEl(s.item); if (v.paused && !v.seeking && Math.abs(v.currentTime - s.clipStart) > 0.04) v.currentTime = s.clipStart; }
+  clipSound(r);
   const now = performance.now(); for (const v of vidSet) if (!v.paused && now - (v._used || 0) > 300) v.pause();
 }
+// 영상 소리(PRD F4-5, 7.6. 12-12 사용자 요청 "미리보기에서도 똑같이 나오게"): 재생 중에 지금 나오는 영상에 소리가 있으면 소리를 켜고,
+// 만든 영상(audio.js mixAudio)과 같은 크기 변화(clipGain)로 들려준다. 그동안 배경음악은 musicVol 이 같은 구간·크기(duckWins·duckGain)로 줄인다.
+// 브라우저가 소리 재생을 막으면(화면을 한 번도 누르지 않았거나, 소리 있는 영상을 스크립트로 틀지 못하게 하는 휴대폰 브라우저)
+// 영상이 멈추므로, 그때는 소리 없이 틀고 음악도 줄이지 않는다(soundOff). 사용자가 재생을 누르면 다시 해 본다.
+let soundOff = false, duckKey = null, duckWin = [];
+const canSound = () => S.opt.clipA && !soundOff && (!navigator.userActivation || navigator.userActivation.hasBeenActive);
+function soundRefused(v, e) { if (e && e.name === 'NotAllowedError' && !v.muted) { soundOff = true; v.muted = true; } }
+function clipSound(r) {
+  const on = new Map();
+  if (playing && canSound()) for (const s of [r.a, r.b]) if (s && s.kind === 'video' && s.item.at && s.item.vel) on.set(s.item.vel, clamp(clipGain(tCur - s.start, s.dur), 0, 1));
+  for (const v of vidSet) { const g = on.get(v); if (g == null) { if (!v.muted) v.muted = true; } else { v.volume = g; if (v.muted) v.muted = false; } }
+}
+function ducks() {
+  if (!canSound()) return [];
+  if (duckKey !== plan) { duckKey = plan; duckWin = duckWins(plan.segs.filter((s) => s.kind === 'video' && s.item.at)); }
+  return duckWin;
+}
+const musicVol = (end) => musicGain(tCur, end) * duckGain(tCur, ducks());
 // 시안과 같다. 다만 첫 화면의 시각(now)은 재생을 누른 때보다 조금 앞설 수 있어, 0초부터 재생하면 시각이 0보다 작아지고
 // 필름·흑백 색감의 입자 그림(tiles[-1])이 없어 멈춘다. 그래서 0 아래로 내려가지 않게 한다.
 // 테마를 골라 계속 재생하는 중(keep)에는 끝에서 멈추지 않고 처음으로 돌아간다.
 function loop(now) { if (!playing) return; tCur = Math.max(0, (now - tStart) / 1000); if (tCur >= plan.total) { if (keep) seekTime(0); else { tCur = plan.total; render(); setPlaying(false); return; } } musicTick(); render(); raf = requestAnimationFrame(loop); }
-// 배경음악 반복과 크기는 만든 영상(audio.js mixAudio)과 같은 musicSpan·musicGain 을 쓴다.
+// 배경음악 반복과 크기는 만든 영상(audio.js mixAudio)과 같은 musicSpan·musicGain 을 쓴다. 영상 소리가 나오는 동안에는 줄인다(musicVol).
 // musicAt: 재생을 시작하거나 위치를 옮길 때 곡 위치를 맞춘다. 반복하지 않는 곡이 이미 끝난 시각이면 멈춰 두고 false.
 function musicAt(m) {
   const off = plan.musicOffset || 0, sp = musicSpan(plan.total, S.music.dur - off); // off: 음악 시작 위치(plan.js)
   m.loop = sp.loop;
-  m.volume = musicGain(tCur, sp.end);
+  m.volume = musicVol(sp.end);
   if (!sp.loop && tCur >= S.music.dur - off) { m.pause(); return false; }
   m.currentTime = sp.loop ? (off + tCur) % Math.max(1, S.music.dur) : off + tCur;
   return true;
@@ -112,14 +131,14 @@ function musicTick() {
   if (!m) return;
   const sp = musicSpan(plan.total, S.music.dur - (plan.musicOffset || 0));
   if (m.loop !== sp.loop) m.loop = sp.loop;
-  m.volume = musicGain(tCur, sp.end);
+  m.volume = musicVol(sp.end);
 }
 // auto: 옵션을 고를 때 잠깐 재생하는 것(playFor). 사용자가 직접 재생·멈춤을 누르면 자동 멈춤은 그만둔다.
 // keep: 테마를 골라 처음부터 계속 재생하는 중(12-12 사용자 요청). 끝나면 처음으로 돌아간다. 사용자가 재생·멈춤을 누르거나 다른 옵션을 고르면 끝난다.
 let autoT = 0, keep = false;
 export function setPlaying(on, auto = false) {
   if (on && (!plan || !shown)) return;
-  if (!auto) { clearTimeout(autoT); autoT = 0; keep = false; }
+  if (!auto) { clearTimeout(autoT); autoT = 0; keep = false; if (on) soundOff = false; }
   const was = playing;
   playing = on; const btn = $('#play'); btn.setAttribute('aria-label', on ? '일시정지' : '재생');
   btn.innerHTML = icon(on ? 'pause' : 'play', { size: 24 });
