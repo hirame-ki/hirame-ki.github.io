@@ -1,6 +1,7 @@
 // 6단계 만들기 (PRD 3장 6단계, 4.6 F6-1~F6-6, 6장 '완성 축하', 8.3)
 // - 설정: 해상도·fps·화질과 예상 크기(비트레이트 × 길이).
-// - 만드는 중: 무대에 만들어지는 화면, 진행 막대(%), 현재 위치/전체 길이, 남은 시간, [그만두기], '이 탭을 열어 두세요'.
+// - 만드는 중: 화면 전체를 덮는 진행 표시. 큰 숫자(0%~100%)에 물이 아래에서 찰랑이며 차오르고 100%에서 글자가 꼭 다 찬다
+//   (12-12 사용자 요청). 그 아래에 만들어지는 화면(작게), 현재 위치/전체 길이, 남은 시간, [그만두기], '이 탭을 열어 두세요'.
 //   엔진은 그리는 동안 지금 고른 옵션(S.opt)을 읽으므로, 만드는 동안에는 다른 단계로 옮기거나 파일을 넣지 않게 한다.
 // - 다 만듦: 무대에 영상(2.5초 지점을 표지로), 패널에 '다 만들었어요', 영상 정보, 소리가 없으면 그 까닭.
 //   아래 큰 단추는 [MP4 저장]이 된다. 단계를 옮겨도 만든 영상은 남고, 그 뒤에 고친 것이 있으면 알린다.
@@ -180,7 +181,6 @@ async function silentWhy(P) {
 /* ---------- 무대: 미리보기, 진행 화면, 결과 영상 ---------- */
 function stageView(v) {
   $('#pv').hidden = v !== 'preview';
-  $('#jobc').hidden = v !== 'progress';
   $('#outv').hidden = v !== 'result';
   $('#playbar').hidden = v !== 'preview';
   $('#jobbar').hidden = v !== 'progress';
@@ -207,6 +207,9 @@ function show() {
   setBox.inert = mode === 'making';
   setBox.classList.toggle('busy', mode === 'making');
   $('#app').classList.toggle('making', mode === 'making'); // 만드는 동안에는 떠 있는 그림을 멈춘다(app.css)
+  // 진행 표시가 화면 전체를 덮는 동안에는 그 밑의 화면을 누르거나 탭으로 갈 수 없다
+  for (const el of document.querySelectorAll('.topbar, .main')) el.inert = mode === 'making';
+  document.documentElement.classList.toggle('mk-open', mode === 'making');
   doneBox.hidden = mode !== 'done';
   if (mode === 'done') fillDone();
   else showEst();
@@ -222,15 +225,41 @@ export function makeShown(on) {
 }
 
 /* ---------- 진행 화면 (F6-3) ---------- */
+// 물 높이(0~1). 0 이면 물마루가 글자 아래 끝에, 1 이면 물골이 글자 위 끝에 온다(app.css .mk-level).
+const setLevel = (p) => $('#jobFill').style.setProperty('--p', String(Math.max(0, Math.min(1, p))));
+// 숫자 크기를 화면에 맞추고(가로로 긴 화면은 '100%' 한 줄, 세로로 긴 화면은 숫자와 % 두 줄), 글자의 위·아래 끝을 재서
+// 물이 차는 칸을 거기에 맞춘다. 그래야 0%에 비어 있고 100%에 꼭 다 찬다. 잰 글꼴을 돌려준다.
+let tankCx = null;
+function fitTank() {
+  const num = $('#jobProg');
+  if (!num || $('#jobbar').hidden) return '';
+  const cs = getComputedStyle(num), tall = matchMedia('(max-aspect-ratio: 4/5)').matches;
+  tankCx = tankCx || document.createElement('canvas').getContext('2d');
+  tankCx.font = `${cs.fontWeight} 100px ${cs.fontFamily}`;
+  const wide = tankCx.measureText(tall ? '100' : '100%').width / 100; // 글자 크기 1px 마다 차지하는 너비
+  const size = Math.max(48, Math.floor(Math.min((num.clientWidth * 0.94) / wide, innerHeight * (tall ? 0.3 : 0.58))));
+  num.style.setProperty('--mk-size', size + 'px');
+  const font = `${cs.fontWeight} ${size}px ${cs.fontFamily}`;
+  tankCx.font = font;
+  const m = tankCx.measureText('0123456789%'), box = num.getBoundingClientRect(), bases = num.querySelectorAll('.mk-base');
+  const first = bases[0].getBoundingClientRect().bottom - box.top, last = bases[bases.length - 1].getBoundingClientRect().bottom - box.top;
+  num.style.setProperty('--mk-top', Math.max(0, Math.floor(first - m.actualBoundingBoxAscent)) + 'px');
+  num.style.setProperty('--mk-bot', Math.max(0, Math.floor(box.height - last - m.actualBoundingBoxDescent)) + 'px');
+  return font;
+}
+addEventListener('resize', fitTank);
+const pause = (ms) => new Promise((r) => setTimeout(r, ms));
 function jobStart() {
-  const c = $('#jobc');
+  const c = $('#jobc'), [W, H] = sizeOf(S.opt);
+  c.width = W > H ? 480 : 270;
+  c.height = W > H ? 270 : 480;
   jc = c.getContext('2d');
   jc.fillStyle = '#1E1B17';
   jc.fillRect(0, 0, c.width, c.height);
   job = { f: 0, N: 0, pct: 0, t: 0, total: 0, eta: 0, stopping: false, note: '', q: 0 };
   $('#jobTitle').textContent = '준비 중…';
-  $('#jobPct').textContent = '0%';
-  $('#jobFill').style.width = '0%';
+  $('#jobNum').textContent = '0';
+  setLevel(0);
   $('#jobProg').setAttribute('aria-valuenow', '0');
   $('#jobMeta').textContent = '글꼴과 영상 도구를 불러오고 있어요.';
   $('#jobNote').hidden = true;
@@ -243,8 +272,8 @@ const ui = {
     const pct = Math.floor((f / N) * 100), el = (performance.now() - t0) / 1000, eta = (el / f) * (N - f);
     Object.assign(job, { f, N, pct, t, total, eta });
     if (!job.stopping) $('#jobTitle').textContent = '영상 만드는 중';
-    $('#jobPct').textContent = pct + '%';
-    $('#jobFill').style.width = pct + '%';
+    $('#jobNum').textContent = String(pct);
+    setLevel(f / N);
     $('#jobProg').setAttribute('aria-valuenow', String(pct));
     $('#jobMeta').textContent = `${timeText(t)} / ${timeText(total)} · 남은 시간 ${f < 30 && el < 3 ? '계산 중' : etaText(eta)}`;
     jc.drawImage(cv, 0, 0, jc.canvas.width, jc.canvas.height);
@@ -312,6 +341,10 @@ async function make() {
   resetCancel(); // [그만두기]를 누를 수 있게 되기 전에 지운다. 준비하는 동안 누른 것도 남아 있어야 한다.
   jobStart();
   show();
+  // 글꼴이 아직 오지 않았으면 온 뒤에 한 번 더 잰다
+  const numFont = fitTank();
+  if (numFont && document.fonts) document.fonts.load(numFont, '0123456789%').then(fitTank, () => {});
+  $('#jobbar').focus({ preventScroll: true });
   say('영상을 만들기 시작했어요.');
   addEventListener('beforeunload', guard);
   let r = null, err = null;
@@ -328,8 +361,17 @@ async function make() {
     show();
     if (err) failMsg(failText(err), failWhy(err)); // role="alert" 로 읽힌다
     else toast('만들기를 그만뒀어요');
+    if (here()) $('#next').focus({ preventScroll: true });
     return;
   }
+  // 100%: 글자가 다 찬 모습을 잠깐 보여 준 뒤에 결과로 넘어간다
+  $('#jobTitle').textContent = '다 만들었어요';
+  $('#jobNum').textContent = '100';
+  if (job.total) $('#jobMeta').textContent = `${timeText(job.total)} / ${timeText(job.total)}`;
+  $('#jobProg').setAttribute('aria-valuenow', '100');
+  $('#jobStop').disabled = true;
+  setLevel(1);
+  await pause(reducedMotion() ? 300 : 900);
   const notes = [];
   if (r.W !== want.W || r.fps !== want.fps) notes.push(lowered(want, r, true));
   if (!r.audio) notes.push(await silentWhy(P));

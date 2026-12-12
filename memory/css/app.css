@@ -717,16 +717,51 @@ button.th-vid:hover, .th-vid.cut { background: var(--gold); }
 
 /* 무대: 만드는 중과 결과 영상 */
 .screen > video { display: block; width: 100%; height: 100%; background: #1E1B17; }
-.jobbar { flex: none; width: 100%; display: flex; flex-direction: column; gap: 8px; padding-top: var(--s3); }
-.job-head { display: flex; align-items: baseline; justify-content: space-between; gap: var(--s3); }
-.job-title { font: var(--t-section); }
-.job-pct { font: var(--t-number); font-variant-numeric: tabular-nums; }
-.progress.big { height: 12px; border-radius: 6px; }
-.notice.job-note { margin-top: 0; }
-.job-foot { display: flex; flex-wrap: wrap; align-items: center; gap: 6px var(--s4); }
+/* 만드는 중 (F6-3): 화면 전체를 덮는다. 큰 숫자에 물이 아래에서 찰랑이며 차오르고, 100%에서 글자가 꼭 다 찬다.
+   숫자 층(.mk-cut)은 바탕색 판에 검은 글자를 얹고 '밝은 쪽 고르기(lighten)'로 섞어서, 글자 자리로만 그 밑의 물이 비쳐 보인다.
+   그래서 물과 빈 글자색은 바탕색보다 어두워야 한다. 물은 transform 만 움직여서 만드는 동안에도 끊기지 않는다. */
+.mk {
+  --mk-bg: var(--sky-pale); --mk-empty: #A0DBF5; --mk-water: #1568F2; --mk-foam: var(--sky); --mk-wave: clamp(10px, 2.4vw, 30px);
+  position: fixed; inset: 0; z-index: 50; overflow: hidden; outline: none;
+  display: grid; grid-template-rows: auto minmax(0, 1fr) auto auto; justify-items: center; align-items: center; gap: var(--s3);
+  padding: clamp(20px, 5vh, 56px) var(--s5) calc(clamp(16px, 4vh, 40px) + env(safe-area-inset-bottom));
+  background: var(--mk-bg); color: var(--ink);
+}
+html.mk-open, html.mk-open body { overflow: hidden; }
+.mk-title { font: 900 clamp(20px, 2.6vw, 30px)/1.2 var(--font-display); text-align: center; }
+.mk-num { position: relative; isolation: isolate; width: 100%; background: var(--mk-empty); font: 400 var(--mk-size, min(30vw, 56vh))/1 var(--font-poster); }
+/* 세로로 긴 화면(휴대폰): 숫자와 % 를 두 줄로 쌓아 화면 너비를 채운다 */
+@media (max-aspect-ratio: 4/5) {
+  .mk-num { line-height: 0.82; }
+  .mk-line { display: block; }
+}
+.mk-cut { position: relative; z-index: 1; background: var(--mk-bg); color: #000; text-align: center; white-space: nowrap; font-variant-numeric: tabular-nums; mix-blend-mode: lighten; }
+.mk-base { display: inline-block; width: 0; height: 0; vertical-align: baseline; }
+.mk-tank { position: absolute; left: 0; right: 0; top: var(--mk-top, 14%); bottom: var(--mk-bot, 14%); overflow: hidden; }
+.mk-level { position: absolute; left: 0; right: 0; top: 0; height: calc(100% + var(--mk-wave)); transform: translateY(calc((1 - var(--p, 0)) * 100% - var(--mk-wave))); transition: transform 260ms linear; will-change: transform; }
+.mk-body { position: absolute; left: 0; right: 0; top: calc(var(--mk-wave) - 1px); bottom: 0; background: var(--mk-water); }
+.mk-surf { position: absolute; left: 0; top: 0; width: 100%; height: var(--mk-wave); transform-origin: 50% 100%; animation: mk-bob 2.3s ease-in-out infinite alternate; }
+.mk-surf.back { animation-duration: 3.1s; animation-delay: -1.4s; }
+.mk-wave { position: absolute; left: 0; top: 0; width: 134%; height: 100%; fill: var(--mk-water); animation: mk-flow 2.4s linear infinite; }
+.mk-surf.back .mk-wave { width: 210%; fill: var(--mk-foam); animation-duration: 4.2s; animation-direction: reverse; }
+@keyframes mk-flow { to { transform: translateX(-25%); } }
+@keyframes mk-bob { from { transform: scaleY(0.5); } to { transform: scaleY(1); } }
+.mk .notice.job-note { margin-top: 0; max-width: 720px; }
+.mk-foot { display: flex; align-items: center; gap: var(--s4); width: min(100%, 720px); }
+.mk-foot > canvas { flex: none; display: block; width: auto; height: 72px; border-radius: 10px; background: #1E1B17; }
+.mk-info { display: flex; flex-direction: column; gap: 2px; min-width: 0; margin-right: auto; }
 .job-meta { font: var(--t-number); font-variant-numeric: tabular-nums; }
-.job-keep { display: inline-flex; align-items: center; gap: 6px; font: var(--t-caption); color: var(--ink-2); }
-.job-foot > .btn { margin-left: auto; }
+.job-keep { display: inline-flex; align-items: center; gap: 6px; font: var(--t-caption); color: var(--ink); }
+.mk-foot > .btn { flex: none; }
+@media (max-width: 599px) {
+  .mk-foot { flex-wrap: wrap; justify-content: center; }
+  .mk-info { flex: 1 1 0; }
+  .mk-foot > .btn { flex: 1 0 100%; justify-content: center; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .mk-level { transition: none; }
+  .mk-surf, .mk-wave { animation: none; }
+}
 .btn.small { min-height: 36px; padding: 0 14px; font-size: 14px; }
 .timeline.dim { opacity: 0.45; }
 
@@ -997,7 +1032,6 @@ button.th-vid:hover, .th-vid.cut { background: var(--gold); }
 .tcard[data-theme="forest"] .tcard-text b { font: 700 21px/24px var(--font-hand); }
 
 /* 만드는 중의 퍼센트: 큰 숫자 */
-.job-pct { font: 400 26px/26px var(--font-poster); font-variant-numeric: tabular-nums; }
 
 /* 다 만듦: 꽃다발과 동그란 MP4 스티커 */
 .done-art { position: relative; width: 140px; height: 112px; }

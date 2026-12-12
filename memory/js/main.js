@@ -110,7 +110,7 @@ export function goStep(n, { force = false } = {}) {
 
 /* ---------- 무대 크기 (PRD 2장: 높이 기준, 16:9, 무대 너비를 넘지 않음) ---------- */
 function sizeScreen() {
-  const viewer = $('#viewer'), wrap = $('#screenWrap'), scr = $('#screen'), bars = [$('#playbar'), $('#mtl'), $('#jobbar')].filter((b) => !b.hidden);
+  const viewer = $('#viewer'), wrap = $('#screenWrap'), scr = $('#screen'), bars = [$('#playbar'), $('#mtl')].filter((b) => !b.hidden);
   if (viewer.hidden) return;
   const stacked = matchMedia('(max-width: 899px)').matches;
   // 좁은 화면에서는 무대의 겉 상자가 풀려 있어(display: contents) 너비를 미리보기 감싸개에서 잰다
