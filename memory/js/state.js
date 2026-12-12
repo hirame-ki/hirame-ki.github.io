@@ -10,7 +10,7 @@ export const FXS = { auto: '계절 따라', petal: '벚꽃', snow: '눈', leaf: 
 export const LOOKS = { theme: '테마 기본', none: '원본', warm: '따뜻하게', film: '필름', mono: '흑백', bright: '선명하게' };
 export const SPEEDS = { fast: ['빠르게', 0.6], mid: ['보통', 0.9], slow: ['느리게', 1.3] };
 export const MONTH_SUB = ['', '새해', '마무리', '새 학기, 첫 만남', '봄이 왔어요', '푸른 오월', '초여름', '한여름', '여름 방학', '2학기 시작', '가을', '늦가을', '겨울'];
-export const DEF = { theme: 'mag', trans: [], speed: 'mid', frame: 'theme', fx: 'auto', look: 'theme', stamp: null, fit: true, beat: true, clipA: true, psec: 3, csec: 5, res: '1080', fps: '30', quality: 'high', shape: 'wide', title: '우리 반의 1년', sub: '2026학년도 · 우리 반', msg: '1년 동안 정말 고마웠어!', from: '담임 선생님이', splash: true }; // splash: 앱을 열 때 시작 소개(FC-5)
+export const DEF = { theme: 'pop', trans: [], speed: 'mid', frame: 'theme', fx: 'auto', look: 'theme', stamp: null, fit: true, beat: true, clipA: true, psec: 3, csec: 5, res: '1080', fps: '30', quality: 'high', shape: 'wide', title: '우리 반의 1년', sub: '2026학년도 · 우리 반', msg: '1년 동안 정말 고마웠어!', from: '담임 선생님이', splash: true }; // splash: 앱을 열 때 시작 소개(FC-5)
 export const S = { items: [], chapters: {}, music: null, overlay: null, names: '', opt: { ...DEF } };
 try { const o = JSON.parse(localStorage.getItem('class-year-video') || '{}'); for (const k of Object.keys(DEF)) if (k in o) S.opt[k] = o[k]; } catch (e) { /* 저장소 없음 */ }
 if (!THEMES[S.opt.theme]) S.opt.theme = DEF.theme; // 옛 테마 이름이 저장돼 있으면 기본 테마로
