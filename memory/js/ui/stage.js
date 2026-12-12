@@ -95,7 +95,8 @@ export function render() {
 }
 // 시안과 같다. 다만 첫 화면의 시각(now)은 재생을 누른 때보다 조금 앞설 수 있어, 0초부터 재생하면 시각이 0보다 작아지고
 // 필름·흑백 색감의 입자 그림(tiles[-1])이 없어 멈춘다. 그래서 0 아래로 내려가지 않게 한다.
-function loop(now) { if (!playing) return; tCur = Math.max(0, (now - tStart) / 1000); if (tCur >= plan.total) { tCur = plan.total; render(); setPlaying(false); return; } musicTick(); render(); raf = requestAnimationFrame(loop); }
+// 테마를 골라 계속 재생하는 중(keep)에는 끝에서 멈추지 않고 처음으로 돌아간다.
+function loop(now) { if (!playing) return; tCur = Math.max(0, (now - tStart) / 1000); if (tCur >= plan.total) { if (keep) seekTime(0); else { tCur = plan.total; render(); setPlaying(false); return; } } musicTick(); render(); raf = requestAnimationFrame(loop); }
 // 배경음악 반복과 크기는 만든 영상(audio.js mixAudio)과 같은 musicSpan·musicGain 을 쓴다.
 // musicAt: 재생을 시작하거나 위치를 옮길 때 곡 위치를 맞춘다. 반복하지 않는 곡이 이미 끝난 시각이면 멈춰 두고 false.
 function musicAt(m) {
@@ -114,10 +115,11 @@ function musicTick() {
   m.volume = musicGain(tCur, sp.end);
 }
 // auto: 옵션을 고를 때 잠깐 재생하는 것(playFor). 사용자가 직접 재생·멈춤을 누르면 자동 멈춤은 그만둔다.
-let autoT = 0;
+// keep: 테마를 골라 처음부터 계속 재생하는 중(12-12 사용자 요청). 끝나면 처음으로 돌아간다. 사용자가 재생·멈춤을 누르거나 다른 옵션을 고르면 끝난다.
+let autoT = 0, keep = false;
 export function setPlaying(on, auto = false) {
   if (on && (!plan || !shown)) return;
-  if (!auto) { clearTimeout(autoT); autoT = 0; }
+  if (!auto) { clearTimeout(autoT); autoT = 0; keep = false; }
   const was = playing;
   playing = on; const btn = $('#play'); btn.setAttribute('aria-label', on ? '일시정지' : '재생');
   btn.innerHTML = icon(on ? 'pause' : 'play', { size: 24 });
@@ -141,22 +143,24 @@ export function seekChapter(key) {
   seekTime(s.start + Math.min(plan.Tr + 0.15, s.dur / 2));
   return true;
 }
-// 정한 곳에서 sec 초 재생하고 멈춘다.
+// 정한 곳에서 sec 초 재생하고 멈춘다. sec 이 0 이면 멈추지 않고 계속 재생한다(끝나면 처음으로).
 export function playFor(t, sec) {
   if (!plan || !shown) return;
   seekTime(t);
   if (!playing) setPlaying(true, true);
   clearTimeout(autoT);
-  autoT = setTimeout(() => { autoT = 0; if (playing) setPlaying(false, true); }, sec * 1000);
+  autoT = 0;
+  keep = !sec;
+  if (sec) autoT = setTimeout(() => { autoT = 0; if (playing) setPlaying(false, true); }, sec * 1000);
 }
 // 옵션을 바꾼 뒤 그 효과가 잘 보이는 곳으로 가서 재생한다 (PRD F2-4, F3-10).
-// 'start' 처음부터 4초(테마), 'photo' 다음 사진(프레임, 색감, 날짜 도장), 'trans' 다음 전환 직전(name 이 있으면 그 전환), 'here' 지금 위치(특수효과).
+// 'start' 처음부터 계속(테마), 'photo' 다음 사진(프레임, 색감, 날짜 도장), 'trans' 다음 전환 직전(name 이 있으면 그 전환), 'here' 지금 위치(특수효과).
 export function showChange(where, name) {
   replan();
   if (!plan || !shown) return;
   const segs = plan.segs, Tr = plan.Tr, ahead = (s) => s.start > tCur + 0.05;
   let t = tCur, sec = 2;
-  if (where === 'start') { t = 0; sec = 4; }
+  if (where === 'start') { t = 0; sec = 0; }
   else if (where === 'photo') { const ok = (s) => s.kind === 'photo', s = segs.find((x) => ok(x) && ahead(x)) || segs.find(ok); if (s) t = s.start + Tr + 0.1; }
   else if (where === 'trans') { const ok = (s) => s.i > 0 && (!name || s.tr === name), s = segs.find((x) => ok(x) && ahead(x)) || segs.find(ok) || segs.find((x) => x.i > 0 && ahead(x)); if (s) t = Math.max(0, s.start - 0.5); }
   playFor(t, sec);
@@ -211,4 +215,4 @@ export function bindStage() {
 }
 
 // 시험용
-export const stageState = () => ({ plan, tCur, playing, shown, auto: !!autoT });
+export const stageState = () => ({ plan, tCur, playing, shown, auto: !!autoT || keep, keep });

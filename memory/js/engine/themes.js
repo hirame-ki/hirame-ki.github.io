@@ -7,12 +7,15 @@
 import { clamp, lerp, smooth, easeOut } from '../util.js';
 import { S, stampOn } from '../state.js';
 import { cover, fitBox, fitFont, stamp, tinyOf, kbAt } from './draw.js';
-import { THEME_DEFS, THEME_GROUPS as GROUPS2, FRAME2, INTRO2, CHAPTER2, END as END2, TEX as TEX2 } from './themes2.js';
-import { THEME_DEFS3, BRIGHT3, DEEP3, ALL3, END3, TEX3 } from './themes3.js';
+import { THEME_DEFS, FRAME2, INTRO2, CHAPTER2, END as END2, TEX as TEX2 } from './themes2.js';
+import { THEME_DEFS3, ALL3, END3, TEX3 } from './themes3.js';
 // themes2.js 와 themes3.js 는 이 파일을 거쳐서만 불러온다(state.js → themes.js → themes2.js → themes3.js 차례를 지켜야 고리에서 값이 비지 않는다).
 // 테마 20종: 밝은 테마 12종(themes2.js 5종 + themes3.js 7종), 깊은 테마 8종(4종 + 4종).
 export const THEMES = { ...THEME_DEFS, ...THEME_DEFS3 };
-export const THEME_GROUPS = [[GROUPS2[0][0], [...GROUPS2[0][1], ...BRIGHT3]], [GROUPS2[1][0], [...GROUPS2[1][1], ...DEEP3]]];
+// 1단계 테마 카드의 차례(12-12 사용자가 정해 준 순서. 밝은 테마와 깊은 테마를 섞어 놓았으므로 묶음 제목은 두지 않는다).
+// 여기에 없는 테마는 맨 뒤에 붙는다.
+const ORDER = ['pop', 'line', 'disc', 'star', 'road', 'night', 'wine', 'neon', 'mint', 'grid', 'bubble', 'field', 'ink', 'casa', 'forest', 'mono', 'window', 'motion', 'gallery', 'mag'];
+export const THEME_ORDER = [...ORDER.filter((id) => THEMES[id]), ...Object.keys(THEMES).filter((id) => !ORDER.includes(id))];
 export const TEX = { ...TEX2, ...TEX3 };
 const END = { ...END2, ...END3 };
 const pick3 = (k) => Object.fromEntries(Object.entries(ALL3).map(([id, v]) => [id, v[k]]));

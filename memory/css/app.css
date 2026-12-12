@@ -726,7 +726,8 @@ button.th-vid:hover, .th-vid.cut { background: var(--gold); }
 .mk {
   --mk-bg: var(--sky-pale); --mk-empty: #A0DBF5; --mk-water: #1568F2; --mk-foam: var(--sky); --mk-wave: clamp(10px, 2.4vw, 30px);
   position: fixed; inset: 0; z-index: 50; overflow: hidden; outline: none;
-  display: grid; grid-template-rows: auto minmax(0, 1fr) auto auto; justify-items: center; align-items: center; gap: var(--s3);
+  /* 칸 너비는 늘 화면 너비다(minmax(0, 1fr)). 그러지 않으면 화면이 좁아질 때 아직 큰 숫자가 칸을 넓혀 fitTank 가 넓어진 너비로 크기를 잰다 */
+  display: grid; grid-template-columns: minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr) auto auto; justify-items: center; align-items: center; gap: var(--s3);
   padding: clamp(20px, 5vh, 56px) var(--s5) calc(clamp(16px, 4vh, 40px) + env(safe-area-inset-bottom));
   background: var(--mk-bg); color: var(--ink);
 }
@@ -786,8 +787,6 @@ html.mk-open, html.mk-open body { overflow: hidden; }
 
 /* 2단계 테마 카드 */
 .themes { display: flex; flex-direction: column; gap: var(--s2); }
-.tgroup { margin: 6px 2px 0; font: var(--t-label); color: var(--ink-2); }
-.tgroup:first-child { margin-top: 0; }
 .tcard {
   display: grid; grid-template-columns: clamp(112px, 46%, 160px) minmax(0, 1fr); gap: var(--s3); align-items: center;
   width: 100%; padding: 10px; border: 1.5px solid var(--line); border-radius: var(--r); background: var(--surface); color: var(--ink); text-align: left;
@@ -804,14 +803,12 @@ html.mk-open, html.mk-open body { overflow: hidden; }
   /* 테마 카드 넘기기(12-12): 좁은 화면에서는 큰 카드를 옆으로 넘겨 본다. 썸네일이 카드 너비를 다 쓴다. */
   .themes { position: relative; flex-direction: row; gap: 12px; margin: 0 -20px; padding: 4px 20px 6px; overflow-x: auto; scroll-snap-type: x mandatory; scroll-padding: 0 20px; overscroll-behavior-x: contain; scrollbar-width: none; }
   .themes::-webkit-scrollbar { display: none; }
-  .tgroup { display: none; }
   .tcard { flex: 0 0 84%; grid-template-columns: minmax(0, 1fr); gap: 10px; align-items: start; padding: 10px 10px 14px; border-radius: 24px; scroll-snap-align: center; }
   .tcard-pic { border-radius: 16px; }
   .tcard-text { padding: 0 6px; gap: 2px; }
   .tcard-text b { font-size: 20px; line-height: 28px; }
   .tcard[aria-checked="true"] > .tcard-pic > .tile-check { width: 32px; height: 32px; }
   .tdots { display: flex; justify-content: center; gap: 6px; padding: 10px 0 6px; cursor: pointer; }
-  .tdots > i.gap { margin-left: 10px; }
   .tdots > i { width: 6px; height: 6px; border-radius: 50%; background: var(--line-strong); transition: transform var(--dur-fast, 0.15s) var(--ease-out), background-color 0.15s; }
   .tdots > i.on { background: var(--ink); transform: scale(1.5); }
 }

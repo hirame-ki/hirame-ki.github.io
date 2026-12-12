@@ -35,7 +35,6 @@ export const THEME_DEFS3 = {
   wine: { id: 'wine', quiet: ['sparkle'], name: '와인빛 저녁', desc: '아치 창 · 금빛 선', frame: 'wine', look: 'none', stamp: false, trans: ['Fade', 'Dreamy', 'PhotoDevelop', 'Directional'], tf: F.serif, tw: 700, cf: F.batang, cw: 700 },
   forest: { id: 'forest', name: '숲속 캠프', desc: '짙은 초록 · 분홍 손글씨', frame: 'forest', look: 'none', stamp: false, trans: ['Fade', 'Directional', 'PetalGust', 'CrossZoom'], tf: FH, tw: 700, cf: F.sans, cw: 600 },
 };
-export const BRIGHT3 = ['disc', 'window', 'field', 'bubble', 'grid', 'mint', 'ink'], DEEP3 = ['star', 'neon', 'wine', 'forest'];
 
 /* ---------- 공용 도구 ---------- */
 const chapNo = (R, s) => ((R.plan && R.plan.segs) || []).filter((x) => x.kind === 'chapter').findIndex((x) => x.key === s.key) + 1;

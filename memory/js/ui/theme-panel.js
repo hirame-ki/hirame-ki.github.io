@@ -1,14 +1,14 @@
-// 1단계 테마 (PRD 4.2): 테마 카드 20장을 '밝은 테마'(12장)와 '깊은 테마'(8장)로 묶어 보인다(12-12 에 테마를 모두 새로 그림).
+// 1단계 테마 (PRD 4.2): 테마 카드 20장을 사용자가 정해 준 차례(themes.js 의 THEME_ORDER)로 늘어놓는다(12-12 에 테마를 모두 새로 그림).
 // 좁은 화면에서는 큰 카드를 옆으로 넘겨 보고(app.css), 아래 점이 자리를 알려 준다.
 // 카드 = 정지 썸네일, 이름, 한 줄 설명, 기본 구성(프레임·전환·색감) 요약.
-// - 카드를 고르면 무대가 그 테마로 바뀌어 처음부터 4초 재생한다(F2-4).
+// - 카드를 고르면 무대가 그 테마로 바뀌어 처음부터 재생하고, 끝나면 처음으로 돌아가 계속 재생한다(F2-4).
 // - 3단계의 '테마 기본' 값은 새 테마를 따르고, 사용자가 직접 고른 값은 그대로 둔다(F2-4).
 //   시안은 테마를 바꾸면 날짜 도장을 테마 기본으로 되돌렸는데(S.opt.stamp = null), PRD대로 직접 켜고 끈 값은 둔다.
 // - 썸네일은 대표 사진 2장으로 만든 오프닝 정지 화면이다(F2-3, PRD 5장).
 // - 카드 테두리 40px 안으로 가까이 가면 3.2초 장면 묶음을 되풀이한다(F2-2, preview.js). 키보드 포커스·길게 누르기도 같다(F2-5).
 import { $ } from '../util.js';
 import { S, FRAMES, TR_NAMES, LOOKS, saveOpt, emit } from '../state.js';
-import { THEMES, THEME_GROUPS } from '../engine/themes.js';
+import { THEMES, THEME_ORDER } from '../engine/themes.js';
 import { watchTile, refreshTiles, BUNDLE, bundleAt } from './tiles.js';
 import { addPreview } from './preview.js';
 import { showChange } from './stage.js';
@@ -41,20 +41,14 @@ export function renderThemes() {
   host.textContent = '';
   host.setAttribute('role', 'radiogroup');
   host.setAttribute('aria-label', '테마');
-  for (const [label, ids] of THEME_GROUPS) {
-    const h = document.createElement('p');
-    h.className = 'tgroup';
-    h.textContent = label;
-    host.append(h);
-    for (const id of ids) host.append(themeCard(THEMES[id]));
-  }
+  cards.length = 0;
+  for (const id of THEME_ORDER) host.append(themeCard(THEMES[id]));
   rovingRadios(host);
   // 좁은 화면에서는 카드를 옆으로 넘겨 본다(app.css). 아래 점으로 지금 몇 번째 카드인지 보여 준다.
   const dots = $('#themeDots');
   dots.textContent = '';
-  // 묶음(밝은 테마, 깊은 테마)이 바뀌는 자리는 점 사이를 띄운다. 점 줄을 누르면 가장 가까운 점의 카드로 간다.
-  const firsts = new Set(THEME_GROUPS.slice(1).map(([, ids]) => ids[0]));
-  for (const c of cards) { const d = document.createElement('i'); if (firsts.has(c.dataset.theme)) d.className = 'gap'; dots.append(d); }
+  // 점 줄을 누르면 가장 가까운 점의 카드로 간다.
+  for (let i = 0; i < cards.length; i++) dots.append(document.createElement('i'));
   dots.onclick = (e) => {
     let best = 0, bd = Infinity;
     [...dots.children].forEach((d, i) => { const r = d.getBoundingClientRect(), dist = Math.abs(r.left + r.width / 2 - e.clientX); if (dist < bd) { bd = dist; best = i; } });

@@ -41,8 +41,6 @@ export const THEME_DEFS = {
   night: { id: 'night', name: '심야 상영', desc: '어두운 방 · 호박색 불빛', frame: 'night', look: 'none', stamp: false, trans: ['Dreamy', 'Fade', 'PhotoDevelop', 'CrossZoom'], tf: F.batang, tw: 400, cf: F.sans, cw: 400 },
   mono: { id: 'mono', quiet: ['sparkle'], flat: true, name: '흑백 사진관', desc: '흑백 사진 · 굵은 흰 글자', frame: 'mono', look: 'mono', stamp: false, trans: ['Snapshot', 'Fade', 'CrossZoom', 'SlideProjector'], tf: F.black, tw: 400, cf: F.sans, cw: 500 },
 };
-// 1단계 테마 카드 묶음(밝은 테마를 먼저 보인다)
-export const THEME_GROUPS = [['밝은 테마', ['mag', 'gallery', 'pop', 'motion', 'line']], ['깊은 테마', ['casa', 'road', 'night', 'mono']]];
 
 /* ---------- 공용 도구 ---------- */
 export const MON = ['', 'JANUARY', 'FEBRUARY', 'MARCH', 'APRIL', 'MAY', 'JUNE', 'JULY', 'AUGUST', 'SEPTEMBER', 'OCTOBER', 'NOVEMBER', 'DECEMBER'];
