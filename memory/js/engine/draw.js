@@ -26,17 +26,23 @@ export function chalkLine(R, ctx, x0, y0, x1, y1, k, seed, color = 'rgba(246,243
 export function chalkStar(R, ctx, x, y, size, k, color) { if (k <= 0) return; ctx.save(); ctx.globalAlpha *= clamp(k, 0, 1); ctx.strokeStyle = color; ctx.lineWidth = 4 * R.s; ctx.lineJoin = 'round'; ctx.beginPath(); for (let i = 0; i <= 5; i++) { const a = -Math.PI / 2 + (i * 4 * Math.PI) / 5, px = x + Math.cos(a) * size, py = y + Math.sin(a) * size; if (i) ctx.lineTo(px, py); else ctx.moveTo(px, py); } ctx.stroke(); ctx.restore(); }
 export function star4(ctx, r) { ctx.beginPath(); ctx.moveTo(0, -r); ctx.quadraticCurveTo(0, 0, r, 0); ctx.quadraticCurveTo(0, 0, 0, r); ctx.quadraticCurveTo(0, 0, -r, 0); ctx.quadraticCurveTo(0, 0, 0, -r); ctx.fill(); }
 // 사진별 한 줄 문구(12-11 사용자 요청, 시안에 없음): 장면이 시작하고 0.35초 뒤부터 0.5초 동안 화면 아래 가운데에 자막처럼 나타난다.
-// 문구가 있는 사진은 날짜 글(capText)을 그리지 않는다. 너비는 화면의 58%를 넘지 않게 글자 크기를 줄인다(날짜 도장과 겹치지 않는다).
+// 문구가 있는 사진은 날짜 글(capText)을 그리지 않는다. 너비는 화면의 58%를 넘지 않게 글자 크기를 줄인다.
+// capBox: 자막 상자가 다 나타났을 때의 자리와 크기. 날짜 도장(stamp)이 자막을 피할 때도 쓴다. ctx.font 를 자막 글꼴로 바꿔 둔다.
+function capBox(R, ctx, text, fam, wt) { const { W, H } = R, size = fitFont(ctx, text, fam, wt, H * 0.062, W * 0.58), tw = ctx.measureText(text).width; return { size, ph: size * 1.5, pw: tw + size * 1.3, x: W / 2, y: H * 0.905 }; }
 export function caption(R, ctx, text, lt, fam, wt = 400) {
   const k = easeOut((lt - 0.35) / 0.5); if (!text || k <= 0) return;
-  const { W, H } = R; ctx.save(); const size = fitFont(ctx, text, fam, wt, H * 0.062, W * 0.58), tw = ctx.measureText(text).width, ph = size * 1.5, pw = tw + size * 1.3, x = W / 2, y = H * 0.905 + (1 - k) * H * 0.012;
+  const { H } = R; ctx.save(); const { size, ph, pw, x, y: y0 } = capBox(R, ctx, text, fam, wt), y = y0 + (1 - k) * H * 0.012;
   ctx.globalAlpha = k; ctx.fillStyle = 'rgba(20,18,16,.62)'; rr(ctx, x - pw / 2, y - ph / 2, pw, ph, ph / 2); ctx.fill();
   ctx.fillStyle = '#fff'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(text, x, y + size * 0.04); ctx.restore();
 }
 export function capText(it, style) { if (!it || it.caption || !it.date || it.guessed) return ''; const d = it.date; return style === 'dot' ? `${d.getFullYear()}. ${d.getMonth() + 1}. ${d.getDate()}.` : `${d.getMonth() + 1}월 ${d.getDate()}일`; }
+// 날짜 도장. 시안과 같다. 다만 자막(문구)이 있는 사진에서 도장이 자막 상자에 걸치면 자막 위로 올린다(12-12 사용자 요청, 시안에 없음).
+// 자막 글꼴은 렌더러가 장면을 그리기 전에 R.cap 에 넣어 둔다. 옵션 타일(mini)에는 자막을 그리지 않으므로 올리지 않는다.
 export function stamp(R, ctx, it, x, y) {
-  if (!it || !it.date || it.guessed) return; const d = it.date, txt = `'${String(d.getFullYear()).slice(2)}  ${d.getMonth() + 1}  ${d.getDate()}`;
-  ctx.save(); ctx.font = `700 ${Math.round(R.H * 0.042)}px "Courier New", ui-monospace, monospace`; ctx.textAlign = 'right'; ctx.textBaseline = 'alphabetic';
+  if (!it || !it.date || it.guessed) return; const d = it.date, txt = `'${String(d.getFullYear()).slice(2)}  ${d.getMonth() + 1}  ${d.getDate()}`, fs = Math.round(R.H * 0.042);
+  let box = null; if (it.caption && R.cap && R.mode !== 'mini') { ctx.save(); box = capBox(R, ctx, it.caption, R.cap.fam, R.cap.wt); ctx.restore(); }
+  ctx.save(); ctx.font = `700 ${fs}px "Courier New", ui-monospace, monospace`; ctx.textAlign = 'right'; ctx.textBaseline = 'alphabetic';
+  if (box) { const g = R.H * 0.012, sw = ctx.measureText(txt).width, top = box.y - box.ph / 2; if (x > box.x - box.pw / 2 - g && x - sw < box.x + box.pw / 2 + g && y > top - g && y - fs * 0.8 < box.y + box.ph / 2 + g) y = top - g - fs * 0.15; }
   ctx.shadowColor = 'rgba(255,120,30,.9)'; ctx.shadowBlur = 10 * R.s; ctx.fillStyle = 'rgba(255,165,70,.94)'; ctx.fillText(txt, x, y); ctx.restore();
 }
 export function tinyOf(it) { if (it._tiny) return it._tiny; const src = asSrc(it.sample ? it.src : it.thumb); if (!src) return null; const c = mk(32, 18); cover(c.getContext('2d'), src, 0, 0, 32, 18); return (it._tiny = c); }

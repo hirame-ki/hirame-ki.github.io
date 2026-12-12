@@ -17,7 +17,7 @@
 import { clamp, lerp, smooth, easeOut, TAU, rng } from '../util.js';
 import { S, chapSub, stampOn } from '../state.js';
 import { rr, cover, fitFont, star4, stamp } from './draw.js';
-import { F, PAPER_FX, MON, WD, halves, srcOf, bigSrc, backOut, gtime, kOf, dOf, mdOf, pad2, pad3, firsts, fyOf, yearSpan, dims, px1, ordOf, font, boxOf, photo, pic, rise, spaced, sticker, plainWrite } from './themes2.js';
+import { F, PAPER_FX, MON, WD, halves, srcOf, bigSrc, backOut, gtime, kOf, dOf, mdOf, capOn, pad2, pad3, firsts, fyOf, yearSpan, dims, px1, ordOf, font, boxOf, photo, pic, rise, spaced, sticker, plainWrite } from './themes2.js';
 
 const FR = 'Jua, "Gowun Dodum", sans-serif'; // 둥근 글자
 const FH = 'Gaegu, "Gowun Dodum", sans-serif'; // 손글씨
@@ -340,8 +340,8 @@ const gridT = {
     ctx.fillStyle = GRID.ink; for (const [px, py] of [[x - e, y - e], [x + w + e, y - e], [x - e, y + h + e], [x + w + e, y + h + e]]) { ctx.fillRect(px - e * 0.6, py - lw / 2, e * 1.2, lw); ctx.fillRect(px - lw / 2, py - e * 0.6, lw, e * 1.2); }
     ctx.save(); ctx.globalAlpha = easeOut((lt - 0.3) / 0.6); ctx.textBaseline = 'middle'; const ty = y - c * 0.52, by = y + h + c * 0.62;
     ctx.fillStyle = GRID.gray; font(ctx, 500, c * 0.2, F.sans); ctx.textAlign = 'left'; spaced(ctx, 'NO. ' + pad3(n), x + e, ty, c * 0.04); spaced(ctx, MON[s.month] || '', x + w - e, ty, c * 0.04, 'right');
-    ctx.textAlign = 'right'; ctx.fillText(`${pad3(n)} / ${pad3(total)}`, x + w - e, by);
-    ctx.fillStyle = GRID.acc; ctx.fillRect(x + e, by - c * 0.11, c * 0.22, c * 0.22); ctx.fillStyle = GRID.ink; ctx.textAlign = 'left'; font(ctx, 700, c * 0.36, F.sans); ctx.fillText(d ? `${mdOf(d)} ${WD[d.getDay()]}` : `${s.month || ''}월`, x + e + c * 0.42, by); ctx.restore();
+    ctx.textAlign = 'right'; if (!capOn(R, s)) ctx.fillText(`${pad3(n)} / ${pad3(total)}`, x + w - e, by);
+    if (!capOn(R, s)) { ctx.fillStyle = GRID.acc; ctx.fillRect(x + e, by - c * 0.11, c * 0.22, c * 0.22); ctx.fillStyle = GRID.ink; ctx.textAlign = 'left'; font(ctx, 700, c * 0.36, F.sans); ctx.fillText(d ? `${mdOf(d)} ${WD[d.getDay()]}` : `${s.month || ''}월`, x + e + c * 0.42, by); } ctx.restore();
     if (stampOn()) stamp(R, ctx, it, x + w - m * 0.02, y + h - m * 0.025);
   },
 };
@@ -612,7 +612,7 @@ const forest = {
     ctx.restore();
     pop(ctx, cx - w / 2 - m * 0.005, cy - h / 2 + m * 0.005, backOut((lt - 0.3) / 0.5), () => { ctx.fillStyle = FOR.pink; dot(ctx, 0, 0, m * 0.068); ctx.fillStyle = FOR.dark; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; font(ctx, 700, m * 0.062, FH); ctx.fillText(`${s.month || ''}월`, 0, m * 0.002); }, -0.14);
     const txt = d ? `${mdOf(d)} ${WD[d.getDay()]}` : S.opt.sub;
-    ctx.save(); ctx.globalAlpha = easeOut((lt - 0.4) / 0.6); ctx.translate(cx + w / 2, cy + h / 2 + m * 0.085); ctx.rotate(-0.035); ctx.fillStyle = FOR.pink; ctx.textAlign = 'right'; ctx.textBaseline = 'middle'; fitFont(ctx, txt, FH, 700, m * 0.064, w); ctx.fillText(txt, 0, 0); ctx.restore();
+    if (!capOn(R, s)) { ctx.save(); ctx.globalAlpha = easeOut((lt - 0.4) / 0.6); ctx.translate(cx + w / 2, cy + h / 2 + m * 0.085); ctx.rotate(-0.035); ctx.fillStyle = FOR.pink; ctx.textAlign = 'right'; ctx.textBaseline = 'middle'; fitFont(ctx, txt, FH, 700, m * 0.064, w); ctx.fillText(txt, 0, 0); ctx.restore(); }
     if (stampOn()) stamp(R, ctx, it, cx + w / 2 - m * 0.02, cy + h / 2 - m * 0.03);
   },
 };

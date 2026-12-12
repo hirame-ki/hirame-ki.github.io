@@ -107,7 +107,7 @@ export class Renderer {
     }
   }
   seg(ctx, s, lt) {
-    const T = th(); ctx.save(); ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'source-over'; ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = 'high'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    const T = th(); this.cap = { fam: T.cf, wt: T.cw || 400 }; ctx.save(); ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'source-over'; ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = 'high'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
     try {
       if (s.kind === 'intro') INTRO[T.id](this, ctx, s, lt);
       else if (s.kind === 'chapter') CHAPTER[T.id](this, ctx, s, lt);

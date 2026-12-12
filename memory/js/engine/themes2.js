@@ -53,6 +53,8 @@ export const gtime = (s, lt) => (s.start || 0) + lt; // 영상 전체에서의 �
 export const kOf = (s, lt) => (s.kind === 'photo' ? kbAt(s, lt) : { z: 1, x: 0, y: 0, r: 0 });
 export const dOf = (it) => (it && it.date && !it.guessed ? it.date : null);
 export const mdOf = (d) => `${d.getMonth() + 1}월 ${d.getDate()}일`;
+// 자막(문구)이 있는 사진인가. 테마의 날짜 글이 자막 자리(화면 아래 가운데)와 겹치는 테마(로드 무비, 모눈 노트, 숲속 캠프)는 그 날짜 글을 그리지 않는다(F1-17, 12-12). 옵션 타일(mini)에는 자막이 없다.
+export const capOn = (R, s) => !!(s.item && s.item.caption) && R.mode !== 'mini';
 export const pad2 = (n) => String(n).padStart(2, '0'), pad3 = (n) => String(n).padStart(3, '0');
 export const firsts = (R, n) => ((R.plan && R.plan.segs) || []).filter((x) => x.item).slice(0, n).map((x) => x.item);
 // 학년도(3월이 든 해). 넣은 사진이 없어 예시 사진만 있을 때는 첫 사진의 날짜로 정한다.
@@ -499,7 +501,7 @@ const road = {
     const { W, H, m } = dims(R), it = s.item, [n] = ordOf(R, s), d = dOf(it), x0 = W * 0.055, by = H * 0.875;
     bleed(R, ctx, s, lt, src, 0, 0, W, H);
     const g = ctx.createLinearGradient(0, H * 0.58, 0, H); g.addColorStop(0, 'rgba(18,9,6,0)'); g.addColorStop(1, 'rgba(18,9,6,.72)'); ctx.fillStyle = g; ctx.fillRect(0, H * 0.58, W, H * 0.42);
-    ctx.fillStyle = ROAD.cream; ctx.textBaseline = 'middle'; ctx.textAlign = 'left'; font(ctx, 400, m * 0.085, F.black); rise(ctx, d ? mdOf(d) : `${s.month || ''}월`, x0, by, m * 0.085, easeOut((lt - 0.25) / 0.8));
+    ctx.fillStyle = ROAD.cream; ctx.textBaseline = 'middle'; ctx.textAlign = 'left'; font(ctx, 400, m * 0.085, F.black); if (!capOn(R, s)) rise(ctx, d ? mdOf(d) : `${s.month || ''}월`, x0, by, m * 0.085, easeOut((lt - 0.25) / 0.8));
     ctx.save(); ctx.globalAlpha = 0.88 * easeOut((lt - 0.55) / 0.6); font(ctx, 400, m * 0.024, F.cond); spaced(ctx, 'NO. ' + pad3(n), x0 + m * 0.004, by - m * 0.08, m * 0.008);
     if (d) { font(ctx, 400, m * 0.036, F.cond); ctx.textAlign = 'right'; const yt = String(d.getFullYear()), yw = ctx.measureText(yt).width; ctx.fillText(yt, W - x0, by + m * 0.008); ctx.fillRect(W - x0 - yw - m * 0.12, by + m * 0.006, m * 0.1, px1(R)); }
     ctx.restore();
