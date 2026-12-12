@@ -245,9 +245,36 @@ function fitTank() {
   const first = bases[0].getBoundingClientRect().bottom - box.top, last = bases[bases.length - 1].getBoundingClientRect().bottom - box.top;
   num.style.setProperty('--mk-top', Math.max(0, Math.floor(first - m.actualBoundingBoxAscent)) + 'px');
   num.style.setProperty('--mk-bot', Math.max(0, Math.floor(box.height - last - m.actualBoundingBoxDescent)) + 'px');
+  syncClip();
   return font;
 }
+// 물을 글자 모양으로 오려 낸다. 오려 낼 글자(.mk-clip 의 text)를 화면 글자(.mk-line)와 같은 자리에 같은 글꼴로 놓는다.
+// 색을 섞지 않으므로 브라우저가 색을 강제로 바꿔도(다크 모드) 글자 모양은 그대로다. 숫자가 바뀔 때마다 다시 맞춘다.
+function syncClip() {
+  const num = $('#jobProg');
+  if (!num || $('#jobbar').hidden) return;
+  const glyph = num.querySelector('.mk-glyph'), texts = num.querySelectorAll('.mk-clip text'), box = num.getBoundingClientRect();
+  num.querySelectorAll('.mk-line').forEach((ln, i) => {
+    const r = ln.getBoundingClientRect(), base = ln.querySelector('.mk-base').getBoundingClientRect().bottom;
+    texts[i].textContent = ln.textContent;
+    texts[i].setAttribute('x', ((r.left + r.right) / 2 - box.left).toFixed(2));
+    texts[i].setAttribute('y', (base - box.top).toFixed(2));
+  });
+  // url(#…)은 스타일시트에 쓰면 그 파일 주소를 기준으로 읽는 브라우저가 있어서 여기서 건다
+  if (!glyph.style.clipPath) {
+    glyph.style.setProperty('-webkit-clip-path', 'url(#mkClip)');
+    glyph.style.setProperty('clip-path', 'url(#mkClip)');
+  }
+  const cp = getComputedStyle(glyph);
+  num.classList.toggle('clipped', [cp.clipPath, cp.webkitClipPath].some((v) => v && v !== 'none'));
+}
 addEventListener('resize', fitTank);
+function setNum(n) {
+  const el = $('#jobNum'), s = String(n);
+  if (el.textContent === s) return;
+  el.textContent = s;
+  syncClip();
+}
 const pause = (ms) => new Promise((r) => setTimeout(r, ms));
 function jobStart() {
   const c = $('#jobc'), [W, H] = sizeOf(S.opt);
@@ -258,7 +285,7 @@ function jobStart() {
   jc.fillRect(0, 0, c.width, c.height);
   job = { f: 0, N: 0, pct: 0, t: 0, total: 0, eta: 0, stopping: false, note: '', q: 0 };
   $('#jobTitle').textContent = '준비 중…';
-  $('#jobNum').textContent = '0';
+  setNum(0);
   setLevel(0);
   $('#jobProg').setAttribute('aria-valuenow', '0');
   $('#jobMeta').textContent = '글꼴과 영상 도구를 불러오고 있어요.';
@@ -272,7 +299,7 @@ const ui = {
     const pct = Math.floor((f / N) * 100), el = (performance.now() - t0) / 1000, eta = (el / f) * (N - f);
     Object.assign(job, { f, N, pct, t, total, eta });
     if (!job.stopping) $('#jobTitle').textContent = '영상 만드는 중';
-    $('#jobNum').textContent = String(pct);
+    setNum(pct);
     setLevel(f / N);
     $('#jobProg').setAttribute('aria-valuenow', String(pct));
     $('#jobMeta').textContent = `${timeText(t)} / ${timeText(total)} · 남은 시간 ${f < 30 && el < 3 ? '계산 중' : etaText(eta)}`;
@@ -366,7 +393,7 @@ async function make() {
   }
   // 100%: 글자가 다 찬 모습을 잠깐 보여 준 뒤에 결과로 넘어간다
   $('#jobTitle').textContent = '다 만들었어요';
-  $('#jobNum').textContent = '100';
+  setNum(100);
   if (job.total) $('#jobMeta').textContent = `${timeText(job.total)} / ${timeText(job.total)}`;
   $('#jobProg').setAttribute('aria-valuenow', '100');
   $('#jobStop').disabled = true;
