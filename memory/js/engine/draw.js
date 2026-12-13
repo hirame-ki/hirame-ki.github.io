@@ -9,7 +9,7 @@ export function cover(ctx, src, x, y, w, h, z = 1, px = 0, py = 0) { const ar = 
   ctx.drawImage(src.img, mx + px * mx, my + py * my, sw, sh, x, y, w, h); }
 export function fitBox(src, bw, bh) { const k = Math.min(bw / src.w, bh / src.h); return [src.w * k, src.h * k]; }
 export const asSrc = (img) => (img ? { img, w: img.width, h: img.height } : null);
-export function fitFont(ctx, text, fam, wt, size, maxW) { ctx.font = `${wt} ${Math.round(size)}px ${fam}`; const w = ctx.measureText(text).width; if (w > maxW) { size *= maxW / w; ctx.font = `${wt} ${Math.round(size)}px ${fam}`; } return size; }
+export function fitFont(ctx, text, fam, wt, size, maxW) { if (fam.fam) { wt = fam.wt || wt; fam = fam.fam; } ctx.font = `${wt} ${Math.round(size)}px ${fam}`; const w = ctx.measureText(text).width; if (w > maxW) { size *= maxW / w; ctx.font = `${wt} ${Math.round(size)}px ${fam}`; } return size; }
 export function chalkText(R, ctx, text, x, y, color, seed, reveal = 1, alpha = 1) {
   if (!text || reveal <= 0 || alpha <= 0) return;
   const w = ctx.measureText(text).width; ctx.save();

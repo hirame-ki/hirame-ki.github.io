@@ -1038,11 +1038,25 @@ html.mk-open, html.mk-open body { overflow: hidden; }
 .demo-tag { display: none; position: absolute; left: 12px; top: 12px; z-index: 3; padding: 4px 12px 2px; border-radius: var(--r-pill); background: var(--lemon); color: var(--ink); font: 400 14px/20px var(--font-round); transform: rotate(-3deg); box-shadow: var(--shadow-tile); pointer-events: none; }
 .app.no-items[data-step="1"] .demo-tag { display: block; }
 
-/* 테마 이름: 그 테마의 영상에 쓰이는 글씨체로 */
-.tcard:is([data-theme="mag"], [data-theme="casa"], [data-theme="night"], [data-theme="mint"], [data-theme="ink"], [data-theme="star"], [data-theme="wine"]) .tcard-text b { font: 700 17px/24px var(--font-serif); }
-.tcard:is([data-theme="pop"], [data-theme="road"], [data-theme="mono"], [data-theme="field"], [data-theme="neon"]) .tcard-text b { font: 400 18px/24px var(--font-poster); }
-.tcard[data-theme="bubble"] .tcard-text b { font: 400 18px/24px var(--font-round); }
-.tcard[data-theme="forest"] .tcard-text b { font: 700 21px/24px var(--font-hand); }
+/* 테마 이름: 그 테마의 영상에 쓰이는 글씨체로(12-13: 테마마다 글씨체가 달라져 theme-panel.js 가 --tf·--tw·--ts 로 알려 준다) */
+.tcard-text b { font-family: var(--tf, var(--font)); font-weight: var(--tw, 700); }
+@media (min-width: 900px) { .tcard-text b { font-size: var(--ts, 17px); } }
+
+/* 글씨체 고르기(1단계, F2-6): 접어 둔 줄 하나. 펼치면 단추마다 그 글씨체로 이름을 보여 준다 */
+.fontpick { margin-bottom: var(--s3); }
+.fontpick .acc.open .acc-now { visibility: visible; }
+.fnow { font-family: var(--tf, var(--font)); font-weight: var(--tw, 600); font-size: 15px; line-height: 20px; color: var(--ink); }
+.fchips { display: flex; flex-wrap: wrap; gap: 8px; }
+.fchip {
+  min-height: 40px; padding: 0 14px; border: 1.5px solid var(--line); border-radius: var(--r-pill); background: var(--surface); color: var(--ink);
+  font-family: var(--tf, var(--font)); font-weight: var(--tw, 600); font-size: var(--ts, 15px); line-height: 20px; white-space: nowrap;
+  transition: border-color .15s, background-color .15s, color .15s;
+}
+.fchip:hover { border-color: var(--line-strong); }
+.fchip:active { transform: scale(0.96); }
+.fchip[aria-checked="true"] { border-color: var(--ink); background: var(--ink); color: #fff; }
+@media (min-width: 900px) { .step-body[data-step="1"] { display: flex; flex-direction: column; } .step-body[data-step="1"][hidden] { display: none; } .fontpick { order: -1; } }
+@media (max-width: 899px) { .fontpick { margin: var(--s2) 0 0; } .fchip { min-height: 44px; } }
 
 /* 만드는 중의 퍼센트: 큰 숫자 */
 

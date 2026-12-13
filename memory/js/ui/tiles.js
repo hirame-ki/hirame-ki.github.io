@@ -10,7 +10,7 @@ import { S, usable, byOrder, syOf, gkeyOf, lookOf, on, emit } from '../state.js'
 import { Renderer } from '../engine/renderer.js';
 import { buildPlan } from '../engine/plan.js';
 import { fx } from '../engine/particles.js';
-import { fontsReady } from '../engine/themes.js';
+import { fontsReady, loadFont, fontIdOf } from '../engine/themes.js';
 import { paintSample, asBitmap } from '../media/samples.js';
 
 export const MW = 320, MH = 180;
@@ -101,7 +101,7 @@ const io = new IntersectionObserver((es) => {
 });
 // spec = { id: '옵션 id', opt: {바꿀 옵션} 또는 () => {…}, draw(R, P), extra?: () => 키에 더할 값, crop?: [x, y, w, h](0~1, 두 배로 그린 장면에서 잘라 쓸 곳) }
 const optOf = (spec) => (typeof spec.opt === 'function' ? spec.opt() : spec.opt) || {};
-const keyOf = (spec) => `${spec.id}|${optOf(spec).theme || S.opt.theme}|${repKey()}${spec.extra ? '|' + spec.extra() : ''}`;
+const keyOf = (spec) => `${spec.id}|${optOf(spec).theme || S.opt.theme}|${optOf(spec).font || S.opt.font}|${repKey()}${spec.extra ? '|' + spec.extra() : ''}`;
 
 // 캔버스에 타일을 맡긴다. 화면에 보이면 그린다.
 export function watchTile(cv, spec) {
@@ -134,6 +134,8 @@ async function batch() {
     // 이번에 그릴 타일(4개까지)
     const todo = [], ok = (cv) => vis.has(cv) && cv._tile && cv.isConnected && cv._key !== keyOf(cv._tile);
     while (todo.length < 4 && queue.length) { const cv = queue.shift(); if (ok(cv)) todo.push(cv); }
+    // 타일이 쓸 큰 글씨체를 먼저 받는다(받기 전에 그리면 다른 글꼴로 그려진다)
+    await Promise.all(todo.map((cv) => { const o = optOf(cv._tile); return loadFont(fontIdOf(o.theme || S.opt.theme, o.font || S.opt.font), S.opt.title + S.opt.sub); }));
     // 대표 사진의 비트맵을 먼저 읽어 둔다. 읽는 동안 사진이 바뀌면 새 사진을 다시 읽는다.
     const rs = new Set(todo.map((cv) => rendererOf(cv._tile)));
     let k;
@@ -192,8 +194,12 @@ export function endLive(cv) {
 }
 // 보이는 타일을 지금 상태(테마, 사진, 옵션)에 맞게 다시 본다. 캐시에 있으면 바로, 없으면 줄에 넣는다.
 export function refreshTiles() { for (const cv of vis) want(cv); }
-// 그래픽이 돌아왔다(ui/recover.js): 타일 캔버스는 지워졌으므로 모두 안 그린 것으로 치고, 보이는 것부터 보관본으로 다시 그린다.
-on('gfx', () => { for (const cv of watched) { if (!cv.isConnected && !cv._tile) { watched.delete(cv); continue; } cv._key = ''; delete cv.dataset.drawn; } refreshTiles(); });
+// 타일을 모두 안 그린 것으로 치고, 보이는 것부터 다시 그린다.
+function stale() { for (const cv of watched) { if (!cv.isConnected && !cv._tile) { watched.delete(cv); continue; } cv._key = ''; delete cv.dataset.drawn; } refreshTiles(); }
+// 그래픽이 돌아왔다(ui/recover.js): 타일 캔버스는 지워졌지만 보관본(화소 데이터)은 남아 있다.
+on('gfx', stale);
+// 글꼴이 늦게 도착했다(main.js): 다른 글꼴로 그려 둔 보관본을 버리고 새로 그린다.
+export function redrawTiles() { cache.clear(); stale(); }
 export const tileCacheSize = () => cache.size;
 // 그리는 중이거나 기다리는 타일이 있는가(시험용)
 export const tilesBusy = () => busy || queue.length > 0;

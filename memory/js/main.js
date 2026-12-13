@@ -4,22 +4,22 @@ import { S, UI, th, frameStyle, FRAMES, TR_NAMES, on, emit, fixYear, usable, inY
 import { icon, hydrateIcons } from './ui/icons.js';
 import { STEPS, STEP, STEP_ART, STEP_DECO, renderStepper, bindTips } from './ui/stepper.js';
 import { rollHTML, reveal } from './ui/motion.js';
-import { renderTimeline, bindStage, stageShown, seekChapter, stageState, replan, render, changed, showChange } from './ui/stage.js';
+import { renderTimeline, bindStage, stageShown, seekChapter, stageState, replan, render, changed, showChange, requestRedraw } from './ui/stage.js';
 import { renderBoard, bindBoard, boardShown, goMonth, highlight, clearUndo, boardInfo, moveItems, removeItems, undoLast, needsCheck, tidyBoard } from './ui/board.js';
 import { bindProject, saveProject, loadProject } from './ui/project.js';
 import { similarGroups, overLimit } from './ui/tidy.js';
 import { bindMusic, setMusic, isAudio, musicShown, syncMusic } from './ui/music.js';
 import { bindMusicLine, musicLineShown } from './ui/musicline.js';
-import { renderThemes, pickTheme, syncThemes, showPicked } from './ui/theme-panel.js';
+import { renderThemes, pickTheme, syncThemes, showPicked, renderFonts, pickFont } from './ui/theme-panel.js';
 import { bindDecor, openSection, syncDecor } from './ui/decor.js';
 import { bindTexts, cleanNames, renderTexts } from './ui/texts.js';
 import { bindRecover, gfxRestores } from './ui/recover.js';
-import { tilesBusy, tileCacheSize, CACHE_MAX } from './ui/tiles.js';
+import { tilesBusy, tileCacheSize, CACHE_MAX, redrawTiles } from './ui/tiles.js';
 import { bindPreview, previewState, stop as stopPreview } from './ui/preview.js';
 import { bindMake, makeShown, makeView, makeState, makeBlob, cancelMake, videoBps, estimate } from './ui/make.js';
 import { audioCodec } from './engine/export.js';
 import { buildPlan, parseNames } from './engine/plan.js';
-import { THEMES } from './engine/themes.js';
+import { THEMES, FONTS, FONT_ORDER, THEME_FONT } from './engine/themes.js';
 import { GLT, GLD } from './engine/gl.js';
 import { detectBeat, musicSpan, musicGain, mixAudio, duckWins, duckGain, clipGain } from './engine/audio.js';
 import { addFiles, filesFrom, importing } from './media/import.js';
@@ -348,12 +348,22 @@ function boot() {
   bindBoard();
   bindStage();
   renderThemes();
+  renderFonts();
   bindDecor();
   bindPreview();
   bindMusic();
   bindMusicLine(sizeScreen);
   bindTexts();
   bindRecover();
+  // 영상 글꼴의 조각이 늦게 도착하면(처음 쓰는 글자, 처음 쓰는 글씨체) 다른 글꼴로 그려 둔 미리보기와 타일을 다시 그린다.
+  // 화면 글꼴(Pretendard, 페이퍼로지)만 온 때는 넘어간다.
+  if (document.fonts && document.fonts.addEventListener) {
+    let ft = 0;
+    document.fonts.addEventListener('loadingdone', (e) => {
+      if (!(e.fontfaces || []).some((f) => !/Pretendard|Paperlogy/i.test(f.family))) return;
+      clearTimeout(ft); ft = setTimeout(() => { redrawTiles(); requestRedraw(); }, 120);
+    });
+  }
   bindMake();
   bindProject();
   $('#tidyBtn').addEventListener('click', tidyBoard);
@@ -408,9 +418,9 @@ function boot() {
       stage: { state: stageState, replan, render, changed, seekChapter, showChange },
       music: { setMusic },
       project: { saveProject, loadProject },
-      panels: { pickTheme, openSection, cleanNames, tilesBusy, previewState, stopPreview, tileCacheSize, tileCacheMax: CACHE_MAX },
+      panels: { pickTheme, pickFont, openSection, cleanNames, tilesBusy, previewState, stopPreview, tileCacheSize, tileCacheMax: CACHE_MAX },
       gfx: { restores: gfxRestores },
-      engine: { buildPlan, parseNames, detectBeat, GLT, GLD, THEMES, musicSpan, musicGain, mixAudio, duckWins, duckGain, clipGain },
+      engine: { buildPlan, parseNames, detectBeat, GLT, GLD, THEMES, FONTS, FONT_ORDER, THEME_FONT, musicSpan, musicGain, mixAudio, duckWins, duckGain, clipGain },
       make: { state: makeState, blob: makeBlob, cancel: cancelMake, videoBps, estimate },
       audioCodec: async () => audioCodec(await mb()), mb,
     };

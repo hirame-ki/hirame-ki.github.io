@@ -7,11 +7,13 @@
 import { clamp, lerp, smooth, easeOut } from '../util.js';
 import { S, stampOn } from '../state.js';
 import { cover, fitBox, fitFont, stamp, tinyOf, kbAt } from './draw.js';
-import { THEME_DEFS, FRAME2, INTRO2, CHAPTER2, END as END2, TEX as TEX2 } from './themes2.js';
+import { THEME_DEFS, FRAME2, INTRO2, CHAPTER2, END as END2, TEX as TEX2, FONTS, FONT_ORDER, THEME_FONT, bigF, midF, font } from './themes2.js';
 import { THEME_DEFS3, ALL3, END3, TEX3 } from './themes3.js';
 // themes2.js 와 themes3.js 는 이 파일을 거쳐서만 불러온다(state.js → themes.js → themes2.js → themes3.js 차례를 지켜야 고리에서 값이 비지 않는다).
 // 테마 20종: 밝은 테마 12종(themes2.js 5종 + themes3.js 7종), 깊은 테마 8종(4종 + 4종).
 export const THEMES = { ...THEME_DEFS, ...THEME_DEFS3 };
+// 큰 글씨체(themes2.js). 테마마다 정해 둔 것(THEME_FONT)을 쓰고, 사용자가 1단계에서 고르면(S.opt.font) 그것을 쓴다.
+export { FONTS, FONT_ORDER, THEME_FONT, midF };
 // 1단계 테마 카드의 차례(12-12 사용자가 정해 준 순서. 밝은 테마와 깊은 테마를 섞어 놓았으므로 묶음 제목은 두지 않는다).
 // 여기에 없는 테마는 맨 뒤에 붙는다.
 const ORDER = ['pop', 'line', 'disc', 'star', 'road', 'night', 'wine', 'neon', 'mint', 'grid', 'bubble', 'field', 'ink', 'casa', 'forest', 'mono', 'window', 'motion', 'gallery', 'mag'];
@@ -21,7 +23,17 @@ const END = { ...END2, ...END3 };
 const pick3 = (k) => Object.fromEntries(Object.entries(ALL3).map(([id, v]) => [id, v[k]]));
 
 // 영상 글꼴 (PRD 7.2): 만들기 전에 모두 받는다(최대 6초 기다림).
-export const FONT_SPECS = ['900 40px "Noto Serif KR"', '700 40px "Noto Serif KR"', '700 40px "Gowun Batang"', '400 40px "Gowun Batang"', '40px "Black Han Sans"', '500 40px "Pretendard Variable"', '700 40px "Pretendard Variable"', '40px Anton', 'italic 400 40px "Instrument Serif"', '40px Jua', '700 40px Gaegu'];
+export const FONT_SPECS = ['900 40px "Noto Serif KR"', '700 40px "Noto Serif KR"', '700 40px "Gowun Batang"', '400 40px "Gowun Batang"', '40px "Black Han Sans"', '500 40px "Pretendard Variable"', '700 40px "Pretendard Variable"', '40px Anton', 'italic 400 40px "Instrument Serif"', '40px Jua', '700 40px Gaegu', '40px "Bagel Fat One"'];
+// 12-13 에 더한 글씨체 12종은 쓰는 때에 받는다(모두 미리 받으면 글꼴만 1MB 넘게 더 받는다). 처음 골라져 있는 스낵 팝의 베이글만 미리 받는다.
+// 테마 카드는 그리기 전에 loadFont 로 기다리고(ui/tiles.js), 그 밖에는 그리면서 받다가 도착하면 다시 그린다(main.js 의 loadingdone).
+export const fontIdOf = (theme = S.opt.theme, font = S.opt.font) => (FONTS[font] ? font : THEME_FONT[theme]);
+const fontP = new Map();
+export function loadFont(id, text = '') {
+  const f = FONTS[id]; if (!f || !document.fonts) return Promise.resolve();
+  const t = text + ' 가나다 0123456789월 일 MARCH', key = id + '|' + t;
+  if (!fontP.has(key)) { if (fontP.size > 200) fontP.clear(); fontP.set(key, Promise.race([document.fonts.load(f.spec, t).catch(() => null), new Promise((r) => setTimeout(r, 4000))])); }
+  return fontP.get(key);
+}
 export const fontsReady = Promise.race([Promise.all(FONT_SPECS.map((f) => document.fonts.load(f, '가나다 1월 MARCH').catch(() => null))), new Promise((r) => setTimeout(r, 6000))]);
 
 /* ---------- 사진 장면(프레임) ---------- */
@@ -60,13 +72,13 @@ export function ending(R, ctx, s, lt, T) {
     const a = (1 - smooth((lt - msgAt) / 0.7)) * easeOut(lt / 0.8);
     const cols = names.length > 24 ? 4 : names.length > 8 ? 3 : 2, rowH = m * 0.085, rows = Math.ceil(names.length / cols), headH = m * 0.17, cH = headH + rows * rowH;
     const y0 = cH <= H * 0.84 ? (H - cH) / 2 : lerp(H * 0.08, H * 0.92 - cH, clamp((lt - 0.8) / Math.max(1, msgAt - 1.6), 0, 1));
-    ctx.font = `${T.tw} ${Math.round(m * 0.075)}px ${T.tf}`; write('함께한 우리 반', W / 2, y0 + headH * 0.42, acc, 31, a);
-    ctx.font = `${T.cw ? T.cw + ' ' : ''}${Math.round(m * 0.058)}px ${T.cf}`; const colW = Math.min(W * 0.24, (W * 0.84) / cols);
+    font(ctx, T.tw, m * 0.075, bigF(T.id)); write('함께한 우리 반', W / 2, y0 + headH * 0.42, acc, 31, a);
+    font(ctx, T.cw || 400, m * 0.058, midF(T.cf)); const colW = Math.min(W * 0.24, (W * 0.84) / cols);
     names.forEach((n, i) => { const c = i % cols, r = Math.floor(i / cols), x = W / 2 + (c - (cols - 1) / 2) * colW, y = y0 + headH + r * rowH + rowH / 2; if (y > -rowH && y < H + rowH) write(n, x, y, ink, 40 + i, a); });
   }
   const mt = lt - msgAt;
   if (mt > 0) {
-    fitFont(ctx, S.opt.msg, T.tf, T.tw, m * 0.09, W * 0.84); write(S.opt.msg, W / 2, H / 2 - m * 0.05, ink, 91, easeOut(mt / 1.1));
-    ctx.font = `${T.cw ? T.cw + ' ' : ''}${Math.round(m * 0.058)}px ${T.cf}`; write(S.opt.from, W / 2, H / 2 + m * 0.1, acc, 92, easeOut((mt - 0.6) / 1));
+    fitFont(ctx, S.opt.msg, bigF(T.id), T.tw, m * 0.09, W * 0.84); write(S.opt.msg, W / 2, H / 2 - m * 0.05, ink, 91, easeOut(mt / 1.1));
+    font(ctx, T.cw || 400, m * 0.058, midF(T.cf)); write(S.opt.from, W / 2, H / 2 + m * 0.1, acc, 92, easeOut((mt - 0.6) / 1));
   }
 }

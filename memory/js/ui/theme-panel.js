@@ -8,10 +8,10 @@
 // - 카드 테두리 40px 안으로 가까이 가면 3.2초 장면 묶음을 되풀이한다(F2-2, preview.js). 키보드 포커스·길게 누르기도 같다(F2-5).
 import { $ } from '../util.js';
 import { S, FRAMES, TR_NAMES, LOOKS, saveOpt, emit } from '../state.js';
-import { THEMES, THEME_ORDER } from '../engine/themes.js';
-import { watchTile, refreshTiles, BUNDLE, bundleAt } from './tiles.js';
+import { THEMES, THEME_ORDER, FONTS, FONT_ORDER, THEME_FONT, loadFont } from '../engine/themes.js';
+import { watchTile, refreshTiles, redrawTiles, BUNDLE, bundleAt } from './tiles.js';
 import { addPreview } from './preview.js';
-import { showChange } from './stage.js';
+import { showChange, requestRedraw } from './stage.js';
 import { icon } from './icons.js';
 
 export const tilePx = () => (devicePixelRatio >= 1.5 ? 2 : 1);
@@ -86,6 +86,7 @@ function themeCard(T) {
   chk.innerHTML = icon('check', { size: 16 });
   txt.className = 'tcard-text';
   name.textContent = T.name;
+  nameFont(name, FONTS[THEME_FONT[T.id]]); // 테마 이름은 그 테마의 영상에 쓰이는 글씨체로
   desc.className = 'tcard-desc';
   desc.textContent = T.desc;
   sum.className = 'tcard-sum';
@@ -102,9 +103,81 @@ function themeCard(T) {
   return b;
 }
 
+// 화면의 짧은 글(카드 이름, 글씨체 단추)을 그 글씨체로 보여 준다. 손글씨는 작게 그려져서 조금 키운다(app.css 의 --ts).
+const HAND = ['gaegu', 'gamja', 'himelody'];
+function nameFont(el, f) {
+  const id = FONT_ORDER.find((k) => FONTS[k] === f);
+  el.style.setProperty('--tf', f.fam);
+  el.style.setProperty('--tw', String(f.wt || f.mw));
+  el.style.setProperty('--ts', HAND.includes(id) ? '21px' : id === 'sans' ? '17px' : '18px');
+}
+
+/* ---------- 글씨체 고르기 (F2-6, 12-13 사용자 요청) ---------- */
+// '테마 기본'이면 테마마다 정해 둔 글씨체(THEME_FONT)를 쓰고, 글씨체를 고르면 어느 테마에서나 제목·달·날짜·자막·이름을 그 글씨체로 그린다.
+// 접어 둔 줄 하나로 두고(3단계 옵션창과 같은 모양), 펼치면 단추마다 그 글씨체로 이름을 보여 준다.
+// 단추의 글씨체는 처음 펼칠 때 입힌다(펼치지 않은 사람이 글꼴 16종을 받지 않게).
+const fp = { sec: null, head: null, body: null, val: null, chips: null, dressed: false };
+const fontId = () => (FONTS[S.opt.font] ? S.opt.font : 'theme');
+export function renderFonts() {
+  const host = $('#fontPick'), mk = (t, c) => { const e = document.createElement(t); if (c) e.className = c; return e; };
+  const sec = mk('section', 'acc'), h = mk('h3', 'acc-h'), head = mk('button', 'acc-head'), t = mk('span', 'acc-title'), now = mk('span', 'acc-now'), val = mk('span', 'acc-val fnow'), chev = mk('span', 'acc-chev');
+  const body = mk('div', 'acc-body'), inner = mk('div', 'acc-inner'), chips = mk('div', 'fchips'), hint = mk('p', 'hint small');
+  host.textContent = '';
+  sec.dataset.key = 'font';
+  head.type = 'button'; head.id = 'fontHead'; head.setAttribute('aria-controls', 'fontBody'); head.setAttribute('aria-expanded', 'false');
+  t.textContent = '글씨체';
+  val.id = 'fontNow';
+  chev.innerHTML = icon('arrow-right', { size: 16 });
+  now.append(val); head.append(t, now, chev); h.append(head);
+  body.id = 'fontBody'; body.setAttribute('role', 'region'); body.setAttribute('aria-labelledby', 'fontHead'); body.inert = true;
+  chips.id = 'fontChips'; chips.setAttribute('role', 'radiogroup'); chips.setAttribute('aria-label', '글씨체');
+  for (const id of ['theme', ...FONT_ORDER]) {
+    const b = mk('button', 'fchip'), f = FONTS[id];
+    b.type = 'button'; b.dataset.font = id; b.setAttribute('role', 'radio');
+    b.textContent = f ? f.name : '테마 기본';
+    if (f) b.setAttribute('aria-label', `${f.name}, ${f.note}`);
+    b.addEventListener('click', () => pickFont(id));
+    chips.append(b);
+  }
+  hint.textContent = '제목과 달 이름, 사진 자막, 친구들 이름에 쓰여요. 「테마 기본」은 테마마다 어울리는 글씨체를 써요.';
+  inner.append(chips, hint); body.append(inner); sec.append(h, body); host.append(sec);
+  Object.assign(fp, { sec, head, body, val, chips, dressed: false });
+  head.addEventListener('click', () => openFonts(!sec.classList.contains('open')));
+  rovingRadios(chips);
+  syncFonts();
+}
+export function openFonts(open) {
+  if (open && !fp.dressed) { fp.dressed = true; for (const b of fp.chips.children) if (FONTS[b.dataset.font]) nameFont(b, FONTS[b.dataset.font]); }
+  fp.sec.classList.toggle('open', open);
+  fp.head.setAttribute('aria-expanded', String(open));
+  fp.body.inert = !open;
+}
+export function syncFonts() {
+  if (!fp.chips) return;
+  const id = fontId(), f = FONTS[id] || FONTS[THEME_FONT[S.opt.theme]];
+  for (const b of fp.chips.children) b.setAttribute('aria-checked', String(b.dataset.font === id));
+  syncRadios(fp.chips);
+  fp.val.textContent = id === 'theme' ? `테마 기본 · ${f.name}` : f.name;
+  nameFont(fp.val, f);
+}
+export function pickFont(id) {
+  if (id !== 'theme' && !FONTS[id]) id = 'theme';
+  if (fontId() !== id || S.opt.font !== id) {
+    S.opt.font = id;
+    saveOpt();
+    syncFonts();
+    emit('font', id);
+    refreshTiles();
+    // 고른 글씨체의 글꼴 조각이 아직 없으면 받은 뒤에 한 번 더 그린다(받기 전에는 다른 글꼴로 그려진다)
+    loadFont(id, [S.opt.title, S.opt.sub, S.opt.msg, S.opt.from].join(' ')).then(() => { redrawTiles(); requestRedraw(); });
+  }
+  showChange('start');
+}
+
 export function syncThemes() {
   for (const b of cards) b.setAttribute('aria-checked', String(b.dataset.theme === S.opt.theme));
   syncRadios($('#themes'));
+  syncFonts(); // '테마 기본'일 때 보여 주는 글씨체 이름이 테마를 따라 바뀐다
 }
 
 export function pickTheme(id) {

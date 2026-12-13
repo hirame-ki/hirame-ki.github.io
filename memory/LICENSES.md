@@ -28,10 +28,23 @@
 | Gaegu | Google Fonts 제공판 | SIL OFL 1.1 | https://fonts.googleapis.com/css2?family=Gaegu | https://fonts.google.com/specimen/Gaegu |
 | Black Han Sans | Google Fonts 제공판 | SIL OFL 1.1 | https://fonts.googleapis.com/css2?family=Black+Han+Sans | https://fonts.google.com/specimen/Black+Han+Sans |
 | Gowun Dodum | Google Fonts 제공판 | SIL OFL 1.1 | https://fonts.googleapis.com/css2?family=Gowun+Dodum | https://fonts.google.com/specimen/Gowun+Dodum |
+| Bagel Fat One | Google Fonts 제공판 | SIL OFL 1.1 | https://fonts.googleapis.com/css2?family=Bagel+Fat+One | https://fonts.google.com/specimen/Bagel+Fat+One |
+| Do Hyeon | Google Fonts 제공판 | SIL OFL 1.1 | https://fonts.googleapis.com/css2?family=Do+Hyeon | https://fonts.google.com/specimen/Do+Hyeon |
+| Gasoek One | Google Fonts 제공판 | SIL OFL 1.1 | https://fonts.googleapis.com/css2?family=Gasoek+One | https://fonts.google.com/specimen/Gasoek+One |
+| Hahmlet | Google Fonts 제공판 | SIL OFL 1.1 | https://fonts.googleapis.com/css2?family=Hahmlet | https://fonts.google.com/specimen/Hahmlet |
+| Song Myung | Google Fonts 제공판 | SIL OFL 1.1 | https://fonts.googleapis.com/css2?family=Song+Myung | https://fonts.google.com/specimen/Song+Myung |
+| Gugi | Google Fonts 제공판 | SIL OFL 1.1 | https://fonts.googleapis.com/css2?family=Gugi | https://fonts.google.com/specimen/Gugi |
+| Yeon Sung | Google Fonts 제공판 | SIL OFL 1.1 | https://fonts.googleapis.com/css2?family=Yeon+Sung | https://fonts.google.com/specimen/Yeon+Sung |
+| Gamja Flower | Google Fonts 제공판 | SIL OFL 1.1 | https://fonts.googleapis.com/css2?family=Gamja+Flower | https://fonts.google.com/specimen/Gamja+Flower |
+| Hi Melody | Google Fonts 제공판 | SIL OFL 1.1 | https://fonts.googleapis.com/css2?family=Hi+Melody | https://fonts.google.com/specimen/Hi+Melody |
+| Poor Story | Google Fonts 제공판 | SIL OFL 1.1 | https://fonts.googleapis.com/css2?family=Poor+Story | https://fonts.google.com/specimen/Poor+Story |
+| Diphylleia | Google Fonts 제공판 | SIL OFL 1.1 | https://fonts.googleapis.com/css2?family=Diphylleia | https://fonts.google.com/specimen/Diphylleia |
+| Orbit | Google Fonts 제공판 | SIL OFL 1.1 | https://fonts.googleapis.com/css2?family=Orbit | https://fonts.google.com/specimen/Orbit |
 | Paperlogy | 2024 배포판(ExtraBold, Black) | SIL OFL 1.1 | assets/fonts/Paperlogy-8ExtraBold.woff2, assets/fonts/Paperlogy-9Black.woff2 (이 사이트에 함께 둠) | https://www.sandollcloud.com/free-font/21071/Paperlogy |
 
 - Pretendard는 화면 글꼴이고, Paperlogy(페이퍼로지)는 화면의 큰 제목에만 씁니다. 나머지 여섯은 영상 안의 글꼴(테마 글꼴)입니다.
-- Gaegu(개구), Black Han Sans(검은고딕), Gowun Dodum(고운돋움)은 새 테마(스케치북, 수채화, 맑은 하늘, 코르크 게시판, 학급 신문, 팝 색종이, 별빛 밤하늘)에 씁니다.
+- Gaegu(개구), Black Han Sans(검은고딕), Gowun Dodum(고운돋움)은 영상 테마와 화면의 구역별 글씨체에 씁니다.
+- Bagel Fat One(베이글), Do Hyeon(도현), Gasoek One(가석), Hahmlet(함렛), Song Myung(송명), Gugi(구기), Yeon Sung(연성), Gamja Flower(감자꽃), Hi Melody(하이멜로디), Poor Story(푸어스토리), Diphylleia(디필레이아), Orbit(오르빗)은 2026-12-13 에 더한 영상 글씨체입니다. 테마마다 어울리는 것을 쓰고, 1단계의 「글씨체」에서 고를 수 있습니다.
 
 ## 기본 음악
 
