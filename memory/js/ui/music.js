@@ -519,6 +519,7 @@ export function bindMusic() {
   on('music', () => { stopPreview(); renderCard(); syncLib(); syncMusic(); });
   on('plan', (P) => { lastPlan = P; syncMusic(); tellLong(); });
   on('items', syncMusic);
+  on('gfx', drawWave); // 그래픽이 돌아왔다(ui/recover.js)
   on('playing', (playing) => { if (playing) { stopPreview(false); libStop(); } });
   addEventListener('resize', () => requestAnimationFrame(drawWave));
 }

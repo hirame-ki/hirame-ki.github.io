@@ -5,7 +5,7 @@
 // - 대표 사진: 영상에 들어가는 사진 중 가로 사진 2장, 모자라면 아무 사진, 그래도 모자라면 예시 사진. 사진이 바뀌면 캐시를 비운다.
 // - 타일 계획: 무대와 같은 buildPlan 에 대표 사진 2장만 넣어 만든다(PRD 5장 장면 묶음과 같은 방식).
 //   음악과 이름은 빼고, 타일이 보여 주는 옵션 말고는 아래 BASE 값으로 둔다. 그래야 캐시 키에 없는 값이 그림을 바꾸지 않는다.
-import { mk, clamp } from '../util.js';
+import { mk, clamp, SOFT } from '../util.js';
 import { S, usable, byOrder, syOf, gkeyOf, lookOf, on, emit } from '../state.js';
 import { Renderer } from '../engine/renderer.js';
 import { buildPlan } from '../engine/plan.js';
@@ -83,7 +83,15 @@ export const transAt = (name, at) => (R, P) => {
 };
 
 /* ---------- 캐시와 그리기 줄 ---------- */
-const cache = new Map(); // 캐시 키 → 320×180 캔버스(큰 타일은 640×360)
+// 보관본은 캔버스가 아니라 화소 데이터(ImageData)로 두고 CACHE_MAX 장까지만 둔다(12-13, PRD 8.5).
+// - 캔버스로 두면 그래픽 메모리를 쓰고, 테마를 바꿀 때마다 쌓였다(사용자 보고 "화면이 하얗게 변하고 다시 켜진다"의 원인 후보).
+// - 그래픽이 끊겼다 돌아오면 캔버스 보관본은 빈 그림이 된다. willReadFrequently 를 줘도, 렌더러 캔버스에서 옮겨 그린 것은 지워졌다(크롬에서 확인).
+const cache = new Map(); // 캐시 키 → 320×180 ImageData(큰 타일은 640×360). 넣은 차례가 곧 쓴 차례다(쓰면 맨 뒤로 옮긴다)
+const pads = {}; // 화소 데이터를 캔버스에 옮길 때 거치는 작은 캔버스(크기 배수마다 하나)
+const pad = (k) => pads[k] || (pads[k] = mk(MW * k, MH * k));
+export const CACHE_MAX = 160;
+function keep(key, img) { cache.delete(key); cache.set(key, img); while (cache.size > CACHE_MAX) cache.delete(cache.keys().next().value); }
+const watched = new Set(); // 맡은 타일 캔버스 모두(그래픽이 돌아오면 다시 그린다)
 const vis = new Set(); // 화면에 보이는 타일 캔버스
 const queue = [];
 let busy = false;
@@ -98,13 +106,15 @@ const keyOf = (spec) => `${spec.id}|${optOf(spec).theme || S.opt.theme}|${repKey
 // 캔버스에 타일을 맡긴다. 화면에 보이면 그린다.
 export function watchTile(cv, spec) {
   cv._tile = spec; cv._key = '';
+  watched.add(cv);
   io.observe(cv);
   if (vis.has(cv)) want(cv);
 }
-export function unwatchTile(cv) { io.unobserve(cv); vis.delete(cv); cv._tile = null; }
+export function unwatchTile(cv) { io.unobserve(cv); vis.delete(cv); watched.delete(cv); cv._tile = null; }
 function blit(cv, img, key) {
-  const x = cv.getContext('2d');
-  x.clearRect(0, 0, cv.width, cv.height); x.drawImage(img, 0, 0, cv.width, cv.height);
+  const x = cv.getContext('2d'), p = pad(img.width / MW);
+  p.getContext('2d', SOFT).putImageData(img, 0, 0);
+  x.clearRect(0, 0, cv.width, cv.height); x.drawImage(p, 0, 0, cv.width, cv.height);
   cv._key = key; cv.dataset.drawn = key;
 }
 function want(cv) {
@@ -113,7 +123,7 @@ function want(cv) {
   const key = keyOf(spec);
   if (cv._key === key) return;
   const hit = cache.get(key);
-  if (hit) { blit(cv, hit, key); return; }
+  if (hit) { keep(key, hit); blit(cv, hit, key); return; }
   if (!queue.includes(cv)) queue.push(cv);
   pump();
 }
@@ -136,8 +146,10 @@ async function batch() {
         const R = rendererOf(spec), [x, y, w, h] = spec.crop || [0, 0, 1, 1];
         try { withTilePlan(optOf(spec), spec.draw, R); } catch (e) { console.warn('미리보기 타일을 그리지 못했어요', spec.id, e); continue; }
         const k = spec.big ? 2 : 1;
-        img = mk(MW * k, MH * k); img.getContext('2d').drawImage(R.out, x * R.W, y * R.H, w * R.W, h * R.H, 0, 0, MW * k, MH * k);
-        cache.set(key, img);
+        const p = pad(k), px = p.getContext('2d', SOFT);
+        px.clearRect(0, 0, p.width, p.height); px.drawImage(R.out, x * R.W, y * R.H, w * R.W, h * R.H, 0, 0, MW * k, MH * k);
+        img = px.getImageData(0, 0, MW * k, MH * k);
+        keep(key, img);
       }
       blit(cv, img, key);
     }
@@ -180,6 +192,9 @@ export function endLive(cv) {
 }
 // 보이는 타일을 지금 상태(테마, 사진, 옵션)에 맞게 다시 본다. 캐시에 있으면 바로, 없으면 줄에 넣는다.
 export function refreshTiles() { for (const cv of vis) want(cv); }
+// 그래픽이 돌아왔다(ui/recover.js): 타일 캔버스는 지워졌으므로 모두 안 그린 것으로 치고, 보이는 것부터 보관본으로 다시 그린다.
+on('gfx', () => { for (const cv of watched) { if (!cv.isConnected && !cv._tile) { watched.delete(cv); continue; } cv._key = ''; delete cv.dataset.drawn; } refreshTiles(); });
+export const tileCacheSize = () => cache.size;
 // 그리는 중이거나 기다리는 타일이 있는가(시험용)
 export const tilesBusy = () => busy || queue.length > 0;
 

@@ -15,7 +15,7 @@ import { STEPS } from './stepper.js';
 import { rovingRadios, syncRadios } from './theme-panel.js';
 import { setPlaying, stageShown } from './stage.js';
 import { buildPlan } from '../engine/plan.js';
-import { exportVideo, audioCodec, fileName, saveBlob, saveWhere, requestCancel, resetCancel, shareBlob, canShareSave } from '../engine/export.js';
+import { exportVideo, GFX_MSG, audioCodec, fileName, saveBlob, saveWhere, requestCancel, resetCancel, shareBlob, canShareSave } from '../engine/export.js';
 
 const OPTS = [
   ['res', '해상도', [['1080', '1080p'], ['720', '720p']]],
@@ -331,7 +331,7 @@ const outName = (o) => `${Math.min(o.W, o.H)}p ${o.fps}fps`;
 const lowered = (want, got, done) => `이 PC에서는 ${outName(want)}로 만들 수 없어 ${outName(got)}로 만들${done ? '었어요' : '어요'}.`;
 function failText(e) {
   const m = String((e && e.message) || e || '');
-  if (/MP4\(H\.264\)/.test(m)) return m;
+  if (/MP4\(H\.264\)/.test(m) || m === GFX_MSG) return m;
   if (e instanceof TypeError && /import|module|fetch/i.test(m)) return '영상 도구를 불러오지 못했어요. 인터넷 연결을 확인하고 다시 눌러 주세요.';
   // 12-11 휴대폰 시험: 휴대폰에서는 할 수 있는 일이 다르므로 안내도 달리한다.
   if (!isPC()) return '영상을 만들다 멈췄어요. 다른 앱을 닫고 720p로 바꿔 다시 만들어 주세요. 그래도 안 되면 PC의 크롬이나 엣지에서 만들어 주세요.';
@@ -340,7 +340,7 @@ function failText(e) {
 // 왜 멈췄는지 브라우저가 알려 준 말(영어일 수 있다)을 작게 덧붙인다. 물어볼 때 이 줄을 알려 주면 까닭을 찾기 쉽다.
 function failWhy(e) {
   const m = String((e && e.message) || e || '').replace(/\s+/g, ' ').trim();
-  if (!m || /MP4\(H\.264\)/.test(m)) return '';
+  if (!m || /MP4\(H\.264\)/.test(m) || m === GFX_MSG) return '';
   const n = e && e.name && e.name !== 'Error' ? e.name + ': ' : '';
   return (n + m).slice(0, 160);
 }

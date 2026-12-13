@@ -4,7 +4,7 @@
 // - 칸에 포커스하면 무대가 멈추고 그 사진 장면(자막이 다 나온 때)으로 가서, 쓰는 대로 바로 보여 준다.
 // - Enter 는 다음 사진, 위·아래 화살표는 앞·뒤 사진으로 간다.
 // - 영상 클립에는 자막을 넣지 않는다(F1-17 과 같다). 파일은 바꾸지 않고, 작업 파일(project.js)에는 문구가 함께 담긴다.
-import { $ } from '../util.js';
+import { $, SOFT } from '../util.js';
 import { S, on, emit } from '../state.js';
 import { cover, asSrc } from '../engine/draw.js';
 import { CAP_MAX } from './photo.js';
@@ -46,7 +46,7 @@ function thumb(it) {
   c.className = 'cap-pic';
   c.width = 112; c.height = 84;
   c.setAttribute('aria-hidden', 'true');
-  if (src) { try { cover(c.getContext('2d'), src, 0, 0, 112, 84); } catch (e) { /* 썸네일이 닫힘 */ } }
+  if (src) { try { cover(c.getContext('2d', SOFT), src, 0, 0, 112, 84); } catch (e) { /* 썸네일이 닫힘 */ } }
   return c;
 }
 

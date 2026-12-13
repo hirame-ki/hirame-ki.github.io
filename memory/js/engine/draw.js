@@ -1,6 +1,6 @@
 // 그리기 도구 (시안 reference/prototype.html 의 '그리기 도구'를 그대로 옮김)
 // 장면(themes.js, renderer.js), 예시 사진(samples.js), 보드 썸네일이 함께 쓴다.
-import { clamp, lerp, smooth, easeOut, TAU, rng, mk } from '../util.js';
+import { clamp, lerp, smooth, easeOut, TAU, rng, mk, SOFT } from '../util.js';
 
 export function rr(ctx, x, y, w, h, r) { ctx.beginPath(); if (ctx.roundRect) ctx.roundRect(x, y, w, h, r); else ctx.rect(x, y, w, h); }
 export function cover(ctx, src, x, y, w, h, z = 1, px = 0, py = 0) { const ar = w / h; let sw, sh; if (src.w / src.h > ar) { sh = src.h; sw = sh * ar; } else { sw = src.w; sh = sw / ar; } sw /= z; sh /= z; const mx = (src.w - sw) / 2, my = (src.h - sh) / 2;
@@ -45,7 +45,7 @@ export function stamp(R, ctx, it, x, y) {
   if (box) { const g = R.H * 0.012, sw = ctx.measureText(txt).width, top = box.y - box.ph / 2; if (x > box.x - box.pw / 2 - g && x - sw < box.x + box.pw / 2 + g && y > top - g && y - fs * 0.8 < box.y + box.ph / 2 + g) y = top - g - fs * 0.15; }
   ctx.shadowColor = 'rgba(255,120,30,.9)'; ctx.shadowBlur = 10 * R.s; ctx.fillStyle = 'rgba(255,165,70,.94)'; ctx.fillText(txt, x, y); ctx.restore();
 }
-export function tinyOf(it) { if (it._tiny) return it._tiny; const src = asSrc(it.sample ? it.src : it.thumb); if (!src) return null; const c = mk(32, 18); cover(c.getContext('2d'), src, 0, 0, 32, 18); return (it._tiny = c); }
+export function tinyOf(it) { if (it._tiny) return it._tiny; const src = asSrc(it.sample ? it.src : it.thumb); if (!src) return null; const c = mk(32, 18); cover(c.getContext('2d', SOFT), src, 0, 0, 32, 18); return (it._tiny = c); }
 export function miniPolaroid(R, ctx, it, cx, cy, size, rotDeg, e) {
   const src = asSrc(it && (it.sample ? it.src : it.thumb)); if (!src || e <= 0) return;
   const m = size * 0.06, bot = size * 0.2, cw = size + 2 * m, chh = size + m + bot;

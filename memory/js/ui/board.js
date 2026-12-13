@@ -8,7 +8,7 @@
 // - 영상은 두 번 누르기, 왼쪽 위 영상 표시, Enter 메뉴로 '쓸 부분 고르기' 창을 연다(F1-15, clip.js). 고른 것도 Ctrl+Z로 되돌린다.
 // - 사진은 두 번 누르기나 Enter 메뉴로 '사진 다듬기' 창을 열어 한 줄 문구와 중심을 정한다(F1-17, photo.js). Ctrl+Z로 되돌린다.
 // - '사진 정리'(F1-18, tidy.js)는 비슷한 사진과 달마다 넘치는 사진을 한 번에 뺀다.
-import { $, toast, fmt, mk, clamp, reducedMotion } from '../util.js';
+import { $, toast, fmt, mk, clamp, reducedMotion, SOFT } from '../util.js';
 import { S, UI, chapSub, yearKeys, inYear, byOrder, emit, clipOf } from '../state.js';
 import { cover, asSrc } from '../engine/draw.js';
 import { icon } from './icons.js';
@@ -164,7 +164,7 @@ function thumbEl(it, big, first, out) {
   d.setAttribute('aria-selected', String(sel.has(it.id)));
   d.setAttribute('aria-label', describe(it));
   d.tabIndex = first ? 0 : -1;
-  if (src) cover(c.getContext('2d'), src, 0, 0, W, H);
+  if (src) cover(c.getContext('2d', SOFT), src, 0, 0, W, H);
   d.append(c);
   if (!src) { const ph = document.createElement('span'); ph.className = 'th-ph'; ph.innerHTML = icon(it.type === 'video' ? 'video' : 'photo', { size: 24 }); d.append(ph); }
   // 영상은 사진과 한눈에 갈리게 골드 테두리(app.css .th.vid)와 가운데 큰 카메라를 붙인다(12-11 사용자 요청). 꾸밈이라 누르거나 끌면
@@ -516,7 +516,7 @@ function startDrag() {
   try { d.th.setPointerCapture(d.pid); } catch (er) { /* 이미 끝남 */ }
   const g = document.createElement('div'), c = mk(120, 90), it = byId(d.id), src = it && asSrc(it.sample ? it.src : it.thumb);
   g.className = 'drag-ghost' + (d.ids.length > 1 ? ' stack' : '');
-  if (src) cover(c.getContext('2d'), src, 0, 0, 120, 90);
+  if (src) cover(c.getContext('2d', SOFT), src, 0, 0, 120, 90);
   g.append(c);
   if (d.ids.length > 1) { const n = document.createElement('span'); n.className = 'drag-count'; n.textContent = String(d.ids.length); g.append(n); }
   const line = document.createElement('div');

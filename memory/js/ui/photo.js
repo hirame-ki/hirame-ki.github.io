@@ -4,7 +4,7 @@
 // - 중심은 사진을 한 번 눌러 정한다. 사진이 프레임에 맞게 잘리거나 천천히 확대될 때 그곳이 가운데로 온다(engine/draw.js cover).
 //   브라우저에 얼굴 찾기(FaceDetector)가 있으면 불러올 때 자동으로 잡아 두고(media/import.js), 여기서 고칠 수 있다.
 // - 파일은 바꾸지 않고 it.caption(글), it.focus({ x, y }, 0~1)만 정한다. 저장하지 않는다.
-import { clamp } from '../util.js';
+import { clamp, SOFT } from '../util.js';
 import { icon } from './icons.js';
 
 export const CAP_MAX = 24;
@@ -49,7 +49,7 @@ export function openPhoto(it, { onApply = null, onClose = null } = {}) {
   // 처음에는 썸네일을 그리고, 큰 그림이 읽히면 바꿔 그린다.
   function show(img) {
     cv.width = img.width; cv.height = img.height;
-    cv.getContext('2d').drawImage(img, 0, 0);
+    cv.getContext('2d', SOFT).drawImage(img, 0, 0);
   }
   if (it.thumb) show(it.thumb);
   if (it.blob) createImageBitmap(it.blob, { resizeWidth: 960, resizeQuality: 'medium' }).then((b) => { if (closed) { b.close(); return; } big = b; show(b); }, () => {});

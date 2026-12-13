@@ -12,6 +12,10 @@ export function hash(str) { let h = 2166136261; str = String(str); for (let i = 
 export const yieldUI = () => new Promise((r) => { const ch = new MessageChannel(); ch.port1.onmessage = () => r(); ch.port2.postMessage(0); });
 export const fmt = (s) => { s = Math.max(0, Math.round(s || 0)); return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); };
 export function mk(w, h) { const c = document.createElement('canvas'); c.width = w; c.height = h; return c; }
+// 한 번 그려 두고 계속 보여 주는 작은 그림(썸네일, 타일 보관본)의 getContext 옵션. 그림을 그래픽 메모리가 아니라 일반 메모리에 둔다.
+// 그래픽 프로세스가 죽었다 살아나도(화면이 하얗게 번쩍임) 지워지지 않고, 사진이 많아도 그래픽 메모리를 쓰지 않는다(ui/recover.js, PRD 8.5).
+// 캔버스에서 getContext 를 처음 부를 때 넘겨야 듣는다.
+export const SOFT = { willReadFrequently: true };
 let toastT = 0;
 export function toast(msg, ms = 3500) { const t = $('#toast'); t.textContent = msg; t.classList.add('on'); clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove('on'), ms); }
 export const reducedMotion = () => matchMedia('(prefers-reduced-motion: reduce)').matches;

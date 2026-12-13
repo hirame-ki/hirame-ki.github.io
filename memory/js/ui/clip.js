@@ -4,7 +4,7 @@
 //   키보드: 화살표 0.1초, Shift+화살표 1초, PageUp·PageDown 10초, Home·End 끝까지.
 // - [미리 보기]는 고른 부분만 소리와 함께 틀고 끝에서 멈춘다. 끄는 동안에는 손잡이 자리 장면을 보여 준다.
 // - 파일은 바꾸지 않고 it.clip = { start, end }(초)만 정한다. 처음부터 '클립 최대 길이'와 같으면 null(기본값)로 둔다.
-import { mb, clamp } from '../util.js';
+import { mb, clamp, SOFT } from '../util.js';
 import { S, CLIP_MIN, CLIP_MAX } from '../state.js';
 import { icon } from './icons.js';
 
@@ -155,7 +155,7 @@ export function openClip(it, { onApply = null, onClose = null } = {}) {
     const dpr = Math.min(2, devicePixelRatio || 1), W = Math.max(1, Math.round(strip.clientWidth * dpr)), H = Math.max(1, Math.round(strip.clientHeight * dpr));
     strip.width = W;
     strip.height = H;
-    const g = strip.getContext('2d');
+    const g = strip.getContext('2d', SOFT);
     g.fillStyle = '#2B2F36';
     g.fillRect(0, 0, W, H);
     if (!it.vt) return;

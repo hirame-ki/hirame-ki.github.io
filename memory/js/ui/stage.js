@@ -11,7 +11,7 @@
 // - 전환 셰이더를 미리 컴파일하고(PV.warm), 곧 나올 영상을 미리 열어 둔다(render). 12-11 사용자 요청(전환 속도).
 // - 배경음악은 만든 영상과 같게 들려준다(musicAt, musicTick, 12-11 사용자 요청). 시안은 곡이 끝나면 늘 반복하고 크기를 바꾸지 않아,
 //   만든 영상에서는 조용한 끝부분이 미리보기에서는 들렸다.
-import { $, mk, clamp, fmt } from '../util.js';
+import { $, mk, clamp, fmt, SOFT } from '../util.js';
 import { S, SCHOOL_MONTHS, yearKeys, usable, byOrder, chapSub, lookOf, saveOpt, emit, on, syOf } from '../state.js';
 import { cover, asSrc } from '../engine/draw.js';
 import { fontsReady } from '../engine/themes.js';
@@ -46,7 +46,7 @@ export function renderTimeline(onPick) {
     lab.append(name, cnt);
     b.setAttribute('aria-label', `${m}월, ${list.length}장`);
     const first = list[0], src = first && asSrc(first.sample ? first.src : first.thumb);
-    if (src) { const c = mk(128, 96); cover(c.getContext('2d'), src, 0, 0, 128, 96); thumb.append(c); }
+    if (src) { const c = mk(128, 96); cover(c.getContext('2d', SOFT), src, 0, 0, 128, 96); thumb.append(c); }
     b.append(thumb, lab);
     b.addEventListener('click', () => onPick && onPick(key));
     li.append(b);
@@ -226,6 +226,7 @@ export function bindStage() {
   document.addEventListener('visibilitychange', () => { if (document.hidden && playing) setPlaying(false); });
   new IntersectionObserver((es) => { for (const e of es) if (!e.isIntersecting && playing) setPlaying(false); }).observe($('#screen'));
   on('items', replanSoon);
+  on('gfx', () => { if (PV && plan) { PV.hint = 0; render(); } }); // 그래픽이 돌아왔다(ui/recover.js): 미리보기를 다시 그린다
   on('chapters', replanSoon);
   // 보드에서 뺀 영상의 숨은 video 요소를 치운다(시안 removeItem). 되돌리면 다시 만든다.
   on('item-removed', (it) => { if (it.vel) { URL.revokeObjectURL(it.vel.src); it.vel.remove(); vidSet.delete(it.vel); it.vel = null; } });

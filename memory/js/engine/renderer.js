@@ -14,18 +14,28 @@ import { fx as drawFx } from './particles.js';
 import { look as drawLook, vig as vigOf, grain as grainOf } from './looks.js';
 import { videoEl, syncVideo, requestRedraw } from '../ui/stage.js';
 
+// 그래픽 프로세스가 죽었다 살아나면(화면이 하얗게 번쩍임) 캔버스와 WebGL 이 모두 지워진다. 렌더러가 보관해 둔 그림(테마 배경, 비네트, 필름 입자)과
+// WebGL 을 버려서 다음 장면에서 새로 만들게 한다(ui/recover.js 가 부른다, PRD 8.5). 시안에 없다.
+const LIVE = new Set();
+// 그래픽이 끊긴 횟수. 영상을 만드는 동안 이 값이 바뀌면 그 사이의 프레임이 빈 그림일 수 있으므로 만들기를 멈춘다(export.js).
+let LOST = 0;
+export const gfxLost = () => LOST;
+export function markGfxLost() { LOST++; }
+export function resetRenderers() { for (const R of LIVE) R.regfx(); }
 export class Renderer {
   constructor(W, H, mode, canvas) {
+    LIVE.add(this);
     Object.assign(this, { W, H, mode, s: W / 1920, hint: 0, tick: 0, plan: null, lk: 'none' });
     this.out = canvas || mk(W, H); this.out.width = W; this.out.height = H; this.ctx = this.out.getContext('2d');
     this.A = mk(W, H); this.B = mk(W, H); this.C = mk(W, H);
     this.cache = new Map(); this.pending = new Map(); this.maxCache = mode === 'export' ? 8 : 14; this.failed = new Set(); this.badClips = new Set(); this.bg = {}; this.glt = undefined; this.iters = new Set();
   }
-  gl() { if (this.glt === undefined) { try { this.glt = new GLT(this.W, this.H); } catch (e) { console.warn('WebGL을 쓸 수 없어 기본 전환으로 바꿔요', e); this.glt = null; } } return this.glt; }
+  regfx() { this.bg = {}; this._vig = null; this._gr = null; if (this.glt) clearTimeout(this.glt.warmT); this.glt = undefined; if (this.mode === 'preview' && this.plan) this.warm(this.plan); }
+  gl() { if (this.glt && this.glt.gl.isContextLost()) { clearTimeout(this.glt.warmT); this.glt = undefined; } if (this.glt === undefined) { try { this.glt = new GLT(this.W, this.H); } catch (e) { console.warn('WebGL을 쓸 수 없어 기본 전환으로 바꿔요', e); this.glt = null; } } return this.glt; }
   // 이 계획이 쓰는 전환 셰이더를 미리 컴파일해 둔다(gl.js warm). 미리보기가 계획을 새로 세울 때마다 부른다.
   warm(P) { const g = this.gl(); if (g) g.warm([...new Set(P.segs.map((s) => s.tr).filter((n) => n && n !== 'Fade'))]); }
   dispose() {
-    this.dead = true;
+    this.dead = true; LIVE.delete(this);
     for (const v of this.cache.values()) if (v.bmp.close) v.bmp.close(); this.cache.clear();
     for (const s of this.iters) if (s._iter && s._iter.return) s._iter.return(); this.iters.clear();
     if (this.glt) clearTimeout(this.glt.warmT);

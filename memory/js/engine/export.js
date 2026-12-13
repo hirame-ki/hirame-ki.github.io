@@ -10,7 +10,7 @@
 import { S, lookOf } from '../state.js';
 import { toast, mb, yieldUI, mk, isPC, isIOS } from '../util.js';
 import { buildPlan } from './plan.js';
-import { Renderer } from './renderer.js';
+import { Renderer, gfxLost } from './renderer.js';
 import { fontsReady } from './themes.js';
 import { mixAudio } from './audio.js';
 
@@ -61,6 +61,8 @@ function tallFrame(x, scene, small) {
   x.fillStyle = 'rgba(12,12,14,.42)'; x.fillRect(0, 0, OW, OH);
   x.drawImage(scene, 0, Math.round((OH - sh) / 2), OW, sh);
 }
+// 만드는 중에 그래픽이 끊겼을 때의 안내(ui/make.js 의 failText 가 그대로 보여 준다)
+export const GFX_MSG = '만드는 중에 그래픽이 잠깐 끊겨서 멈췄어요. [영상 만들기]를 다시 눌러 주세요.';
 export async function exportVideo(ui) {
   const MB = await mb(); await fontsReady;
   const P = buildPlan(); let W = S.opt.res === '720' ? 1280 : 1920, H = S.opt.res === '720' ? 720 : 1080, fps = +S.opt.fps || 30;
@@ -76,17 +78,34 @@ export async function exportVideo(ui) {
   output.addVideoTrack(vsrc, { frameRate: fps });
   let asrc = null; if (abuf && acodec) { asrc = new MB.AudioBufferSource({ codec: acodec, bitrate: MB.QUALITY_HIGH }); output.addAudioTrack(asrc); }
   await output.start();
+  const lost0 = gfxLost();
   const N = Math.max(1, Math.round(P.total * fps)), t0 = performance.now(), audioP = asrc ? asrc.add(abuf).then(() => asrc.close()) : null;
   let aerr = null; if (audioP) audioP.catch((e) => { aerr = e; });
-  try {
+  // 그래픽이 끊기면(PRD 8.5) 그 사이의 프레임이 빈 그림일 수 있고, 인코더가 죽어 vsrc.add 나 output.cancel 이 끝나지 않기도 한다
+  // (크롬에서 확인: 8%에서 멈춘 채로 있었다). 그래서 만드는 흐름과 따로 0.2초마다 지켜보다가 끊겼으면 바로 멈춘다.
+  let dead = false, watch = 0;
+  const lostP = new Promise((_, rej) => { watch = setInterval(() => { if (gfxLost() !== lost0) rej(new Error(GFX_MSG)); }, 200); });
+  lostP.catch(() => {});
+  const run = async () => {
     for (let f = 0; f < N; f++) {
-      if (cancelReq) { await output.cancel(); return null; }
+      if (dead) return false;
+      if (cancelReq) { await output.cancel(); return false; }
       if (aerr) throw aerr;
-      const t = f / fps; await RX.prepare(t, f, fps); RX.draw(t); if (tall) tallFrame(ox, RX.out, small); await vsrc.add(t, 1 / fps);
-      if (f % 6 === 0 || f === N - 1) { ui.progress(f + 1, N, t0, RX.out, t, P.total); await yieldUI(); }
+      const t = f / fps; await RX.prepare(t, f, fps); if (dead) return false; RX.draw(t); if (tall) tallFrame(ox, RX.out, small); await vsrc.add(t, 1 / fps);
+      if (f % 6 === 0 || f === N - 1) { if (dead) return false; ui.progress(f + 1, N, t0, RX.out, t, P.total); await yieldUI(); }
     }
     vsrc.close(); if (audioP) await audioP; ui.stage('마무리 중…'); await output.finalize();
-  } catch (e) { try { await output.cancel(); } catch (e2) { /* 이미 닫힘 */ } throw e; } finally { RX.dispose(); }
+    return true;
+  };
+  try {
+    const runP = run(); runP.catch(() => {}); // 끊겨서 먼저 멈춘 뒤에 늦게 나는 오류는 버린다
+    if (!(await Promise.race([runP, lostP]))) return null;
+    if (gfxLost() !== lost0) throw new Error(GFX_MSG);
+  } catch (e) {
+    dead = true;
+    try { await Promise.race([output.cancel(), new Promise((r) => setTimeout(r, 2000))]); } catch (e2) { /* 이미 닫힘 */ }
+    throw gfxLost() !== lost0 ? new Error(GFX_MSG) : e;
+  } finally { dead = true; clearInterval(watch); RX.dispose(); }
   return { blob: new Blob([output.target.buffer], { type: 'video/mp4' }), W: out.width, H: out.height, fps, total: P.total, audio: asrc ? acodec : '', failed: RX.failed.size, badClips: RX.badClips.size };
 }
 export const fileName = () => (S.opt.title || '우리 반 1년').replace(/[\\/:*?"<>|]+/g, ' ').trim().slice(0, 60) + '.mp4';

@@ -239,6 +239,7 @@ export function bindMusicLine(resized) {
   ln.addEventListener('keydown', keys);
   on('music', () => { prov = null; sync(); });
   on('plan', (P) => { plan = P; sync(); });
+  on('gfx', draw); // 그래픽이 돌아왔다(ui/recover.js)
   on('time', now);
   addEventListener('resize', () => requestAnimationFrame(sync));
   if (window.ResizeObserver) new ResizeObserver(() => { if (visible()) { measure(); draw(); } }).observe($('#playbar'));

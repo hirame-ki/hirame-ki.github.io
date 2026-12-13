@@ -4,7 +4,7 @@
 //   묶음에서는 가장 또렷한 사진(작은 그림의 가장자리 세기)을 남긴다.
 // - 달마다 사진 N장까지: 넘는 달은 찍은 순서에서 고르게 남긴다. 영상은 세지 않는다.
 // - 빼는 것은 보드의 빼기와 같다(removeItems). Ctrl+Z 한 번으로 모두 되돌린다. 파일은 건드리지 않는다.
-import { mk } from '../util.js';
+import { mk, SOFT } from '../util.js';
 import { S, byOrder, inYear } from '../state.js';
 import { cover, asSrc } from '../engine/draw.js';
 import { icon } from './icons.js';
@@ -85,7 +85,7 @@ export function openTidy({ onApply = null, onClose = null } = {}) {
     row.className = 'tidy-group';
     for (const it of [g.keep, ...g.drop].sort(byOrder).slice(0, 8)) {
       const c = mk(96, 72);
-      cover(c.getContext('2d'), asSrc(it.thumb), 0, 0, 96, 72);
+      cover(c.getContext('2d', SOFT), asSrc(it.thumb), 0, 0, 96, 72);
       if (it === g.keep) c.className = 'keep';
       row.append(c);
     }

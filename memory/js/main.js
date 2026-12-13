@@ -13,7 +13,8 @@ import { bindMusicLine, musicLineShown } from './ui/musicline.js';
 import { renderThemes, pickTheme, syncThemes, showPicked } from './ui/theme-panel.js';
 import { bindDecor, openSection, syncDecor } from './ui/decor.js';
 import { bindTexts, cleanNames, renderTexts } from './ui/texts.js';
-import { tilesBusy } from './ui/tiles.js';
+import { bindRecover, gfxRestores } from './ui/recover.js';
+import { tilesBusy, tileCacheSize, CACHE_MAX } from './ui/tiles.js';
 import { bindPreview, previewState, stop as stopPreview } from './ui/preview.js';
 import { bindMake, makeShown, makeView, makeState, makeBlob, cancelMake, videoBps, estimate } from './ui/make.js';
 import { audioCodec } from './engine/export.js';
@@ -352,6 +353,7 @@ function boot() {
   bindMusic();
   bindMusicLine(sizeScreen);
   bindTexts();
+  bindRecover();
   bindMake();
   bindProject();
   $('#tidyBtn').addEventListener('click', tidyBoard);
@@ -406,7 +408,8 @@ function boot() {
       stage: { state: stageState, replan, render, changed, seekChapter, showChange },
       music: { setMusic },
       project: { saveProject, loadProject },
-      panels: { pickTheme, openSection, cleanNames, tilesBusy, previewState, stopPreview },
+      panels: { pickTheme, openSection, cleanNames, tilesBusy, previewState, stopPreview, tileCacheSize, tileCacheMax: CACHE_MAX },
+      gfx: { restores: gfxRestores },
       engine: { buildPlan, parseNames, detectBeat, GLT, GLD, THEMES, musicSpan, musicGain, mixAudio, duckWins, duckGain, clipGain },
       make: { state: makeState, blob: makeBlob, cancel: cancelMake, videoBps, estimate },
       audioCodec: async () => audioCodec(await mb()), mb,
