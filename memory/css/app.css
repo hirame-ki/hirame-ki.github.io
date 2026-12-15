@@ -1130,3 +1130,16 @@ html.mk-open, html.mk-open body { overflow: hidden; }
   .who-foot .who-row:has(.who.open) .who:not(.open) { opacity: 0; pointer-events: none; margin-inline: calc((var(--who) + 10px) / -2); }
 }
 @media (prefers-reduced-motion: reduce) { .who, .who-in, .badge { transition: none; } }
+
+/* ---------- 휴대폰에서 글을 쓰는 동안 (PRD F5-7, js/ui/typing.js) ---------- */
+/* 키보드가 떠 있을 때만: 상단 바와 이전·다음 줄을 숨기고, 미리보기를 크게 맨 위에 붙인다. 뒤로 지나가는 패널은 장면색 띠로 가린다.
+   --vv-top, --kb: 화면 크기가 줄지 않는 브라우저(아이폰)에서 보이는 자리가 밀린 만큼과 키보드 높이 */
+@media (max-width: 899px) {
+  #textBox input[type="text"], #textBox textarea { font-size: 16px; } /* 16px 보다 작으면 아이폰이 칸을 누를 때 화면을 확대한다 */
+  .typing { scroll-padding-top: calc(var(--pv-h, 200px) + 24px); }
+  .typing .topbar, .typing .panel-foot > .row { visibility: hidden; }
+  .typing .toast { bottom: calc(12px + var(--kb, 0px)); } /* 미리보기를 가리지 않게 */
+  .typing .main { padding-bottom: calc(var(--dock) + 30px + var(--kb, 0px)); }
+  .typing .screen-wrap { top: calc(var(--vv-top, 0px) + 8px); pointer-events: auto; }
+  .typing .screen-wrap::before { content: ''; position: absolute; z-index: -1; left: calc(var(--gap) * -1); right: calc(var(--gap) * -1); top: -8px; bottom: -8px; background: var(--scene); }
+}

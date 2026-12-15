@@ -15,6 +15,7 @@ import { bindDecor, openSection, syncDecor } from './ui/decor.js';
 import { bindTexts, cleanNames, renderTexts } from './ui/texts.js';
 import { bindRecover, gfxRestores } from './ui/recover.js';
 import { renderWho } from './ui/who.js';
+import { bindTyping, typing } from './ui/typing.js';
 import { tilesBusy, tileCacheSize, CACHE_MAX, redrawTiles } from './ui/tiles.js';
 import { bindPreview, previewState, stop as stopPreview } from './ui/preview.js';
 import { bindMake, makeShown, makeView, makeState, makeBlob, cancelMake, videoBps, estimate } from './ui/make.js';
@@ -118,7 +119,7 @@ function sizeScreen() {
   if (viewer.hidden) return;
   const stacked = matchMedia('(max-width: 899px)').matches;
   // 좁은 화면에서는 무대의 겉 상자가 풀려 있어(display: contents) 너비를 미리보기 감싸개에서 잰다
-  const W = (stacked ? wrap : viewer).clientWidth, H = stacked ? Infinity : viewer.clientHeight - bars.reduce((a, b) => a + b.offsetHeight, 0);
+  const W = (stacked ? wrap : viewer).clientWidth, H = stacked ? typing.room : viewer.clientHeight - bars.reduce((a, b) => a + b.offsetHeight, 0);
   const h = Math.max(90, Math.floor(Math.min(H, (W * 9) / 16))), w = Math.floor((h * 16) / 9);
   scr.style.width = w + 'px';
   scr.style.height = h + 'px';
@@ -261,7 +262,7 @@ function bindMiniPreview() {
   const run = () => {
     raf = 0;
     document.documentElement.style.setProperty('--tb-h', bar.offsetHeight + 'px');
-    wrap.classList.toggle('mini', mq.matches && !$('#viewer').hidden && scrollY > 36);
+    wrap.classList.toggle('mini', mq.matches && !$('#viewer').hidden && scrollY > 36 && !typing.on);
   };
   const ask = () => { if (!raf) raf = requestAnimationFrame(run); };
   addEventListener('scroll', ask, { passive: true });
@@ -273,6 +274,7 @@ function bindMiniPreview() {
     e.stopPropagation();
     scrollTo({ top: 0, behavior: reducedMotion() ? 'auto' : 'smooth' });
   }, true);
+  bindTyping(() => { run(); sizeScreen(); }); // 휴대폰에서 글을 쓰는 동안에는 크게 두고, 쓰는 칸을 바로 아래에 보인다
   run();
 }
 
