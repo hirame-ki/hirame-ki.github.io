@@ -78,6 +78,18 @@ export function icon(name, { size = 24, fill = false, cls = '' } = {}) {
   return `<svg class="ico${cls ? ' ' + cls : ''}" width="${s}" height="${s}" viewBox="0 0 24 24" ${f} stroke="currentColor" stroke-width="${sw}" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">${body}</svg>`;
 }
 
+// 서비스 로고 (제작자·오픈톡방 칩, ui/who.js). 라인 아이콘이 아니라 그 서비스의 표시라서 따로 둔다. 색은 css 의 .who-logo 가 정한다.
+const LOGOS = {
+  // 인스타그램: 둥근 네모, 렌즈, 점
+  insta: '<rect x="4" y="4" width="16" height="16" rx="4.6" fill="none" stroke="currentColor" stroke-width="1.9"/><circle cx="12" cy="12" r="3.7" fill="none" stroke="currentColor" stroke-width="1.9"/><circle cx="16.7" cy="7.3" r="1.15" fill="currentColor"/>',
+  // 카카오톡: 꼬리 달린 말풍선
+  kakao: '<path fill="currentColor" d="M12 4.6c-4.6 0-8.3 2.9-8.3 6.5 0 2.3 1.5 4.3 3.8 5.5l-.8 2.9c-.1.4.3.6.6.4l3.4-2.3c.4.1.9.1 1.3.1 4.6 0 8.3-2.9 8.3-6.6S16.6 4.6 12 4.6z"/>',
+};
+export function logo(name, size = 18) {
+  if (!LOGOS[name]) throw new Error('없는 로고: ' + name);
+  return `<svg class="ico" width="${size}" height="${size}" viewBox="0 0 24 24" aria-hidden="true" focusable="false">${LOGOS[name]}</svg>`;
+}
+
 // <span data-icon="camera" data-size="20" data-fill></span> 자리에 아이콘을 넣는다.
 export function hydrateIcons(root = document) {
   for (const el of root.querySelectorAll('[data-icon]')) {

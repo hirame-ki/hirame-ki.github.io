@@ -14,6 +14,7 @@ import { renderThemes, pickTheme, syncThemes, showPicked, renderFonts, pickFont 
 import { bindDecor, openSection, syncDecor } from './ui/decor.js';
 import { bindTexts, cleanNames, renderTexts } from './ui/texts.js';
 import { bindRecover, gfxRestores } from './ui/recover.js';
+import { renderWho } from './ui/who.js';
 import { tilesBusy, tileCacheSize, CACHE_MAX, redrawTiles } from './ui/tiles.js';
 import { bindPreview, previewState, stop as stopPreview } from './ui/preview.js';
 import { bindMake, makeShown, makeView, makeState, makeBlob, cancelMake, videoBps, estimate } from './ui/make.js';
@@ -105,6 +106,8 @@ export function goStep(n, { force = false } = {}) {
   next.dataset.role = n === STEPS.length ? 'make' : 'next';
   makeShown(n === STEPS.length);
   if (changed) $('#panelBody').scrollTop = 0;
+  // 좁은 화면(휴대폰)은 화면 전체를 내려 보므로, 단계가 바뀌면 맨 위부터 보이게 한다(12-15 사용자 보고: 다음을 누르면 새 단계의 맨 아래가 보였다)
+  if (changed) scrollTo({ top: 0, left: 0, behavior: 'instant' });
   refresh();
   sizeScreen();
 }
@@ -341,6 +344,7 @@ function phoneWords() {
 
 function boot() {
   hydrateIcons();
+  renderWho();
   phoneWords();
   on('items', itemsChanged);
   on('samples-cleared', clearUndo);

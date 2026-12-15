@@ -1086,3 +1086,47 @@ html.mk-open, html.mk-open body { overflow: hidden; }
   .panel-obj, .panel-obj.pop, .panel-deco img, .dz-art img, .done-art img, .done-badge { animation: none !important; }
   .dz-art img { transition: none; }
 }
+
+/* ---------- 제작자·오픈톡방 칩 (12-15 사용자 요청, PRD FC-7) ---------- */
+/* 평소에는 로고만 보이고, 마우스가 가까이 오면 천천히 옆으로 펼쳐진다. 너비는 글 칸을 0fr → 1fr 로 바꿔 글 길이만큼만 자란다. */
+.who-set { --who: 28px; flex: none; }
+.who-row { display: flex; gap: 6px; width: max-content; }
+.who-row > .who { flex: none; }
+.who {
+  position: relative; display: inline-grid; grid-template-columns: var(--who) 0fr; align-items: center; height: var(--who);
+  border-radius: var(--r-pill); background: var(--surface); color: var(--ink); text-decoration: none; white-space: nowrap;
+  transition: grid-template-columns 720ms cubic-bezier(0.22, 0.8, 0.24, 1), box-shadow 400ms var(--ease-out), opacity 300ms var(--ease-out), margin 720ms cubic-bezier(0.22, 0.8, 0.24, 1);
+}
+.who::before { content: ''; position: absolute; inset: -12px -7px; } /* 가까이 오기만 해도 펼쳐지게 둘레를 넓힌다 */
+.who-logo { display: grid; place-items: center; width: var(--who); height: var(--who); border-radius: 50%; }
+.who-logo .ico { width: 64%; height: 64%; }
+.who[data-who="insta"] .who-logo { color: #fff; background: radial-gradient(circle at 30% 107%, #FDF497 0%, #FDF497 5%, #FD5949 45%, #D6249F 60%, #285AEB 92%); }
+.who[data-who="kakao"] .who-logo { color: #191600; background: #FEE500; }
+.who-text { min-width: 0; overflow: hidden; }
+.who-in { display: inline-flex; align-items: baseline; gap: 5px; padding: 0 12px 0 7px; font: var(--t-label); opacity: 0; transition: opacity 360ms var(--ease-out); }
+.who-in i { font-style: normal; color: var(--ink-2); }
+.who-in b { font-weight: 700; }
+.who:focus-visible, .who.open { grid-template-columns: var(--who) 1fr; box-shadow: 0 0 0 1px var(--line), var(--shadow-tile); }
+.who:focus-visible .who-in, .who.open .who-in { opacity: 1; transition-delay: 160ms; }
+/* 마우스가 있는 기기에서만 가까이 오면 펼친다(손가락으로 누른 뒤 남는 hover 로 펼쳐진 채 있지 않게) */
+@media (hover: hover) {
+  .who:hover { grid-template-columns: var(--who) 1fr; box-shadow: 0 0 0 1px var(--line), var(--shadow-tile); }
+  .who:hover .who-in { opacity: 1; transition-delay: 160ms; }
+}
+/* PC: 상단 바 오른쪽 끝. 자리는 로고 두 개만큼만 잡고, 펼쳐지는 칩은 왼쪽으로 자라며 「내 PC에서만 처리」 위를 덮는다(그동안 그 글은 숨긴다) */
+.who-top { position: relative; z-index: 2; width: calc(var(--who) * 2 + 6px); height: var(--who); margin-right: 2px; }
+.who-top .who-row { position: absolute; right: 0; top: 0; }
+.badge { transition: opacity 300ms var(--ease-out); }
+.topbar:has(.who:hover) .badge, .topbar:has(.who:focus-visible) .badge, .topbar:has(.who.open) .badge { opacity: 0; }
+.who-foot { display: none; }
+@media (max-width: 899px) {
+  /* 휴대폰: 상단 바에는 두지 않고 화면 맨 아래에 로고 둘만 둔다. 누르면 펼쳐지고, 그동안 다른 칩은 숨어 자리를 내준다 */
+  .who-top { display: none; }
+  .who-foot { display: flex; justify-content: center; padding: 16px 0 0; }
+  .who-foot .who-row { gap: 10px; }
+  .who-foot .who { box-shadow: 0 0 0 2px var(--surface); } /* 장면색 위에서 로고가 묻히지 않게 흰 테 */
+  .who-foot .who.open, .who-foot .who:focus-visible { box-shadow: 0 0 0 2px var(--surface), var(--shadow-tile); }
+  .who-foot .who::before { inset: -8px -5px; }
+  .who-foot .who-row:has(.who.open) .who:not(.open) { opacity: 0; pointer-events: none; margin-inline: calc((var(--who) + 10px) / -2); }
+}
+@media (prefers-reduced-motion: reduce) { .who, .who-in, .badge { transition: none; } }
