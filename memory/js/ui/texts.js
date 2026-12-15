@@ -6,7 +6,7 @@
 import { $, toast } from '../util.js';
 import { S, on } from '../state.js';
 import { parseNames } from '../engine/plan.js';
-import { changed, replanSoon, seekScene, stageState } from './stage.js';
+import { changed, replanSoon, seekScene, showGuests, stageState } from './stage.js';
 import { icon } from './icons.js';
 import { captionBox, bindCaptions } from './captions.js';
 
@@ -28,6 +28,13 @@ const FIELDS = [
   ['cast', '이름 위 제목', 30, 'names', '예: 함께한 선생님들', '이름을 넣으면 그 위에 나와요. 비우면 이름만 나와요.'],
 ];
 let focusScene = null; // 지금 포커스한 입력칸이 보여 주는 장면
+// 칸에 들어가거나(이미 들어가 있어도) 다시 누르면 그 글이 나오는 장면으로 간다. 이름이 아직 없으면 예시 이름으로 이름 화면을 보여 준다.
+function follow(el, scene) {
+  const go = () => { focusScene = scene; showGuests(scene === 'names'); seekScene(scene); };
+  el.addEventListener('focusin', go);
+  el.addEventListener('click', go);
+  el.addEventListener('focusout', () => { focusScene = null; showGuests(false); });
+}
 
 function field([k, label, max, scene, sample, hint]) {
   const f = document.createElement('div'), l = document.createElement('label'), inp = document.createElement('input');
@@ -42,8 +49,7 @@ function field([k, label, max, scene, sample, hint]) {
   inp.value = S.opt[k];
   if (sample) inp.placeholder = sample;
   inp.addEventListener('input', () => { S.opt[k] = inp.value; changed(); });
-  inp.addEventListener('focus', () => { focusScene = scene; seekScene(scene); });
-  inp.addEventListener('blur', () => { focusScene = null; });
+  follow(inp, scene);
   f.append(l, inp);
   if (hint) {
     const p = document.createElement('p');
@@ -80,8 +86,8 @@ export function renderTexts() {
   });
   ta.addEventListener('input', () => setNames(namesOf(ta.value), false));
   ta.addEventListener('change', () => setNames(namesOf(ta.value), true));
-  ta.addEventListener('focus', () => { focusScene = 'names'; seekScene('names'); });
-  ta.addEventListener('blur', () => { focusScene = null; });
+  follow(ta, 'names');
+  follow($('#nChips'), 'names');
   renderChips();
 }
 
@@ -153,5 +159,5 @@ export function bindTexts() {
   renderTexts();
   bindCaptions();
   // 글을 바꾸면 계획이 다시 만들어진다. 엔딩 길이가 바뀌므로 포커스한 칸의 장면으로 다시 맞춘다.
-  on('plan', () => { if (focusScene && !stageState().playing) seekScene(focusScene); });
+  on('plan', () => { if (focusScene && !stageState().playing && $('#textBox').contains(document.activeElement)) seekScene(focusScene); });
 }

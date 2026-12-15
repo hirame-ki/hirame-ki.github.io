@@ -203,10 +203,25 @@ function planNow() {
   S.items = demo; S.year = syOf(demo[0].gkey);
   try { return buildPlan(); } finally { Object.assign(S, keep); }
 }
+// 이름을 아직 넣지 않았으면 영상에 이름 화면이 없다. 그래서 이름 칸(이름 위 제목, 함께한 사람들 이름)에 있는 동안에만
+// 예시 이름을 넣은 이름 화면을 미리보기에 보여 준다(F5-4, 12-15 사용자 보고). 미리보기의 계획만 바꾸고, 만드는 영상(buildPlan)에는 들어가지 않는다.
+const GUESTS = ['김하늘', '이도윤', '박서준', '최지우', '정민서', '강하린'];
+let guests = false;
+function withGuests(P) {
+  const segs = [...P.segs], end = { ...segs.pop(), dur: 10.6 };
+  return { ...P, segs: [...segs, end], total: end.start + end.dur, names: GUESTS, guests: true };
+}
+export function showGuests(on) {
+  if (guests === on) return;
+  guests = on;
+  if (plan && (on ? !plan.names.length : plan.guests)) replan();
+}
 export function replan() {
   clearTimeout(planT);
-  plan = planNow(); if (PV) { PV.hint = 0; PV.warm(plan); } tCur = clamp(tCur, 0, plan.total);
-  emit('plan', plan);
+  const real = planNow();
+  plan = guests && !real.names.length ? withGuests(real) : real;
+  $('#guestTag').hidden = !plan.guests; if (PV) { PV.hint = 0; PV.warm(plan); } tCur = clamp(tCur, 0, plan.total);
+  emit('plan', real);
   render();
 }
 export function changed() { saveOpt(); replanSoon(); }
