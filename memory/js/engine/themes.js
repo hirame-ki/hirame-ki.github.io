@@ -59,7 +59,7 @@ export const FRAME = {
 /* ---------- 오프닝 · 챕터 · 엔딩 ---------- */
 export const INTRO = { ...INTRO2, ...pick3('intro') };
 export const CHAPTER = { ...CHAPTER2, ...pick3('chapter') };
-// 엔딩: 이름이 있으면 '함께한 우리 반'과 이름을 먼저 보이고(많으면 위로 흐른다), 마지막 3.6초에 인사와 보내는 사람을 보인다.
+// 엔딩: 이름이 있으면 이름 위 제목(S.opt.cast, 기본 '함께한 우리 반'. 비우면 제목 없이 이름만)과 이름을 먼저 보이고(많으면 위로 흐른다), 마지막 3.6초에 인사와 보내는 사람을 보인다.
 // 배경·색·글씨 쓰는 법은 테마마다 다르다(themes2.js END).
 export function ending(R, ctx, s, lt, T) {
   // m: 화면의 짧은 변. 가로 영상에서는 높이와 같아 시안과 같은 크기이고, 세로 영상에서는 이름이 서로 겹치지 않는다.
@@ -70,9 +70,9 @@ export function ending(R, ctx, s, lt, T) {
   const msgAt = names.length ? s.dur - 3.6 : 0;
   if (names.length && lt < msgAt + 0.7) {
     const a = (1 - smooth((lt - msgAt) / 0.7)) * easeOut(lt / 0.8);
-    const cols = names.length > 24 ? 4 : names.length > 8 ? 3 : 2, rowH = m * 0.085, rows = Math.ceil(names.length / cols), headH = m * 0.17, cH = headH + rows * rowH;
+    const cols = names.length > 24 ? 4 : names.length > 8 ? 3 : 2, rowH = m * 0.085, rows = Math.ceil(names.length / cols), headH = S.opt.cast.trim() ? m * 0.17 : 0, cH = headH + rows * rowH;
     const y0 = cH <= H * 0.84 ? (H - cH) / 2 : lerp(H * 0.08, H * 0.92 - cH, clamp((lt - 0.8) / Math.max(1, msgAt - 1.6), 0, 1));
-    font(ctx, T.tw, m * 0.075, bigF(T.id)); write('함께한 우리 반', W / 2, y0 + headH * 0.42, acc, 31, a);
+    if (headH) { fitFont(ctx, S.opt.cast, bigF(T.id), T.tw, m * 0.075, W * 0.84); write(S.opt.cast, W / 2, y0 + headH * 0.42, acc, 31, a); }
     font(ctx, T.cw || 400, m * 0.058, midF(T.cf)); const colW = Math.min(W * 0.24, (W * 0.84) / cols);
     names.forEach((n, i) => { const c = i % cols, r = Math.floor(i / cols), x = W / 2 + (c - (cols - 1) / 2) * colW, y = y0 + headH + r * rowH + rowH / 2; if (y > -rowH && y < H + rowH) write(n, x, y, ink, 40 + i, a); });
   }

@@ -44,6 +44,15 @@ const COPY = [
   { say: ['음악에 맞춘', '엔딩 크레딧', '한 편이 돼요'], go: true },
 ];
 
+// 오프닝에 나오는 글씨체와 글자(css/opening.css)
+const FONTS = [
+  ['900 60px Paperlogy', COPY.flatMap((c) => c.big || c.say).join('')],
+  ['400 30px Jua', COPY[0].sub + POLS.map((p) => p[0]).join('')],
+  ['700 20px Gaegu', POLS.map((p) => p[1]).join('')],
+  ['400 22px "Black Han Sans"', '0123456789'],
+  ['700 16px "Pretendard Variable"', '아래로 내려 보세요 다음부터 안 보기 건너뛰기 테마 고르러 가기 사진은 이 기기 밖으로 나가지 않아요. 사진을 꺼내는 중 %'],
+];
+
 const el = (tag, cls, html) => { const e = document.createElement(tag); if (cls) e.className = cls; if (html != null) e.innerHTML = html; return e; };
 const clamp01 = (v) => Math.min(1, Math.max(0, v));
 const ramp = (p, a, b) => clamp01((p - a) / (b - a));
@@ -232,7 +241,8 @@ function finish() {
 async function ready(me, imgs, num) {
   let n = 0;
   const all = imgs.map((i) => i.decode().catch(() => {}).then(() => { if (cur === me) num.set((++n / imgs.length) * 100); }));
-  if (document.fonts) all.push(document.fonts.load('900 60px Paperlogy', '엔딩크레딧').catch(() => {}));
+  // 글씨체도 다 받은 뒤에 시작한다(다른 글씨체로 나왔다가 바뀌지 않게, 12-15). 글꼴 파일은 앱 안에 있다(css/fonts.css)
+  if (document.fonts) for (const [font, text] of FONTS) all.push(document.fonts.load(font, text).catch(() => {}));
   await Promise.race([Promise.all(all), new Promise((ok) => setTimeout(ok, WAIT))]);
   return imgs.every((i) => i.complete && i.naturalWidth > 0);
 }

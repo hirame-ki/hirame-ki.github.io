@@ -139,7 +139,7 @@ export function renderFonts() {
     b.addEventListener('click', () => pickFont(id));
     chips.append(b);
   }
-  hint.textContent = '제목과 달 이름, 사진 자막, 친구들 이름에 쓰여요. 「테마 기본」은 테마마다 어울리는 글씨체를 써요.';
+  hint.textContent = '제목과 달 이름, 사진 자막, 사람들 이름에 쓰여요. 「테마 기본」은 테마마다 어울리는 글씨체를 써요.';
   inner.append(chips, hint); body.append(inner); sec.append(h, body); host.append(sec);
   Object.assign(fp, { sec, head, body, val, chips, dressed: false });
   head.addEventListener('click', () => openFonts(!sec.classList.contains('open')));
@@ -169,7 +169,7 @@ export function pickFont(id) {
     emit('font', id);
     refreshTiles();
     // 고른 글씨체의 글꼴 조각이 아직 없으면 받은 뒤에 한 번 더 그린다(받기 전에는 다른 글꼴로 그려진다)
-    loadFont(id, [S.opt.title, S.opt.sub, S.opt.msg, S.opt.from].join(' ')).then(() => { redrawTiles(); requestRedraw(); });
+    loadFont(id, [S.opt.title, S.opt.sub, S.opt.msg, S.opt.from, S.opt.cast].join(' ')).then(() => { redrawTiles(); requestRedraw(); });
   }
   showChange('start');
 }

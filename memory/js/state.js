@@ -1,6 +1,6 @@
 // 상태(S), 기본값(DEF), localStorage 저장·복원 (PRD 8.6)
 // 시안 reference/prototype.html 의 '테마와 선택지'를 그대로 옮겼다.
-// 사진, 영상, 음악 파일, 명렬표 이름, 챕터 제목은 저장하지 않는다. 저장하는 것은 S.opt(선택값과 문구 4개)뿐이다.
+// 사진, 영상, 음악 파일, 명렬표 이름, 챕터 제목은 저장하지 않는다. 저장하는 것은 S.opt(선택값과 문구 5개)뿐이다.
 import { THEMES } from './engine/themes.js';
 
 export const TR_NAMES = { Fade: '부드럽게', Dreamy: '꿈결', CrossZoom: '줌 블러', Directional: '밀어내기', Cube: '큐브', WaterDrop: '물방울', Swirl: '소용돌이', HeartWipe: '하트', PolkaDotsCurtain: '땡땡이', BookFlip: '책장 넘기기', Snapshot: '찰칵', PhotoDevelop: '사진 인화', FilmBurn: '필름 번', SlideProjector: '영사기', Clothesline: '빨랫줄', SketchDissolve: '연필 스케치', Highlighter: '형광펜', PaperFold: '종이 접기', CardDeal: '카드 펼치기', PetalGust: '벚꽃 바람', Snowflake: '눈송이' };
@@ -10,7 +10,7 @@ export const FXS = { auto: '계절 따라', petal: '벚꽃', snow: '눈', leaf: 
 export const LOOKS = { theme: '테마 기본', none: '원본', warm: '따뜻하게', film: '필름', mono: '흑백', bright: '선명하게' };
 export const SPEEDS = { fast: ['빠르게', 0.6], mid: ['보통', 0.9], slow: ['느리게', 1.3] };
 export const MONTH_SUB = ['', '새해', '마무리', '새 학기, 첫 만남', '봄이 왔어요', '푸른 오월', '초여름', '한여름', '여름 방학', '2학기 시작', '가을', '늦가을', '겨울'];
-export const DEF = { theme: 'pop', font: 'theme', trans: [], speed: 'mid', frame: 'theme', fx: 'auto', look: 'theme', stamp: null, fit: true, beat: true, clipA: true, psec: 3, csec: 5, res: '1080', fps: '30', quality: 'high', shape: 'wide', title: '우리 반의 1년', sub: '2026학년도 · 우리 반', msg: '1년 동안 정말 고마웠어!', from: '담임 선생님이', splash: true }; // splash: 앱을 열 때 시작 소개(FC-5)
+export const DEF = { theme: 'pop', font: 'theme', trans: [], speed: 'mid', frame: 'theme', fx: 'auto', look: 'theme', stamp: null, fit: true, beat: true, clipA: true, psec: 3, csec: 5, res: '1080', fps: '30', quality: 'high', shape: 'wide', title: '우리 반의 1년', sub: '2026학년도 · 우리 반', msg: '1년 동안 정말 고마웠어!', from: '담임 선생님이', cast: '함께한 우리 반', splash: true }; // splash: 앱을 열 때 시작 소개(FC-5)
 export const S = { items: [], chapters: {}, music: null, overlay: null, names: '', opt: { ...DEF } };
 try { const o = JSON.parse(localStorage.getItem('class-year-video') || '{}'); for (const k of Object.keys(DEF)) if (k in o) S.opt[k] = o[k]; } catch (e) { /* 저장소 없음 */ }
 if (!THEMES[S.opt.theme]) S.opt.theme = DEF.theme; // 옛 테마 이름이 저장돼 있으면 기본 테마로

@@ -19,27 +19,27 @@
 
 | 이름 | 버전 | 라이선스 | 불러오는 주소 | 원본 |
 | --- | --- | --- | --- | --- |
-| Pretendard | 1.3.9 | SIL OFL 1.1 | https://cdn.jsdelivr.net/npm/pretendard@1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.css | https://github.com/orioncactus/pretendard |
-| Gowun Batang | Google Fonts 제공판 | SIL OFL 1.1 | https://fonts.googleapis.com/css2?family=Gowun+Batang | https://fonts.google.com/specimen/Gowun+Batang |
-| Jua | Google Fonts 제공판 | SIL OFL 1.1 | https://fonts.googleapis.com/css2?family=Jua | https://fonts.google.com/specimen/Jua |
-| Noto Serif KR | Google Fonts 제공판 | SIL OFL 1.1 | https://fonts.googleapis.com/css2?family=Noto+Serif+KR | https://fonts.google.com/noto/specimen/Noto+Serif+KR |
-| Anton | Google Fonts 제공판 | SIL OFL 1.1 | https://fonts.googleapis.com/css2?family=Anton | https://fonts.google.com/specimen/Anton |
-| Instrument Serif | Google Fonts 제공판 | SIL OFL 1.1 | https://fonts.googleapis.com/css2?family=Instrument+Serif | https://fonts.google.com/specimen/Instrument+Serif |
-| Gaegu | Google Fonts 제공판 | SIL OFL 1.1 | https://fonts.googleapis.com/css2?family=Gaegu | https://fonts.google.com/specimen/Gaegu |
-| Black Han Sans | Google Fonts 제공판 | SIL OFL 1.1 | https://fonts.googleapis.com/css2?family=Black+Han+Sans | https://fonts.google.com/specimen/Black+Han+Sans |
-| Gowun Dodum | Google Fonts 제공판 | SIL OFL 1.1 | https://fonts.googleapis.com/css2?family=Gowun+Dodum | https://fonts.google.com/specimen/Gowun+Dodum |
-| Bagel Fat One | Google Fonts 제공판 | SIL OFL 1.1 | https://fonts.googleapis.com/css2?family=Bagel+Fat+One | https://fonts.google.com/specimen/Bagel+Fat+One |
-| Do Hyeon | Google Fonts 제공판 | SIL OFL 1.1 | https://fonts.googleapis.com/css2?family=Do+Hyeon | https://fonts.google.com/specimen/Do+Hyeon |
-| Gasoek One | Google Fonts 제공판 | SIL OFL 1.1 | https://fonts.googleapis.com/css2?family=Gasoek+One | https://fonts.google.com/specimen/Gasoek+One |
-| Hahmlet | Google Fonts 제공판 | SIL OFL 1.1 | https://fonts.googleapis.com/css2?family=Hahmlet | https://fonts.google.com/specimen/Hahmlet |
-| Song Myung | Google Fonts 제공판 | SIL OFL 1.1 | https://fonts.googleapis.com/css2?family=Song+Myung | https://fonts.google.com/specimen/Song+Myung |
-| Gugi | Google Fonts 제공판 | SIL OFL 1.1 | https://fonts.googleapis.com/css2?family=Gugi | https://fonts.google.com/specimen/Gugi |
-| Yeon Sung | Google Fonts 제공판 | SIL OFL 1.1 | https://fonts.googleapis.com/css2?family=Yeon+Sung | https://fonts.google.com/specimen/Yeon+Sung |
-| Gamja Flower | Google Fonts 제공판 | SIL OFL 1.1 | https://fonts.googleapis.com/css2?family=Gamja+Flower | https://fonts.google.com/specimen/Gamja+Flower |
-| Hi Melody | Google Fonts 제공판 | SIL OFL 1.1 | https://fonts.googleapis.com/css2?family=Hi+Melody | https://fonts.google.com/specimen/Hi+Melody |
-| Poor Story | Google Fonts 제공판 | SIL OFL 1.1 | https://fonts.googleapis.com/css2?family=Poor+Story | https://fonts.google.com/specimen/Poor+Story |
-| Diphylleia | Google Fonts 제공판 | SIL OFL 1.1 | https://fonts.googleapis.com/css2?family=Diphylleia | https://fonts.google.com/specimen/Diphylleia |
-| Orbit | Google Fonts 제공판 | SIL OFL 1.1 | https://fonts.googleapis.com/css2?family=Orbit | https://fonts.google.com/specimen/Orbit |
+| Pretendard | 1.3.9 | SIL OFL 1.1 | assets/fonts/pretendard/ (앱에 포함) | https://github.com/orioncactus/pretendard |
+| Gowun Batang | @fontsource 5.3 (Google Fonts 제공판) | SIL OFL 1.1 | assets/fonts/gowun-batang/ (앱에 포함) | https://fonts.google.com/specimen/Gowun+Batang |
+| Jua | @fontsource 5.3 (Google Fonts 제공판) | SIL OFL 1.1 | assets/fonts/jua/ (앱에 포함) | https://fonts.google.com/specimen/Jua |
+| Noto Serif KR | @fontsource 5.3 (Google Fonts 제공판) | SIL OFL 1.1 | assets/fonts/noto-serif-kr/ (앱에 포함) | https://fonts.google.com/noto/specimen/Noto+Serif+KR |
+| Anton | @fontsource 5.3 (Google Fonts 제공판) | SIL OFL 1.1 | assets/fonts/anton/ (앱에 포함) | https://fonts.google.com/specimen/Anton |
+| Instrument Serif | @fontsource 5.3 (Google Fonts 제공판) | SIL OFL 1.1 | assets/fonts/instrument-serif/ (앱에 포함) | https://fonts.google.com/specimen/Instrument+Serif |
+| Gaegu | @fontsource 5.3 (Google Fonts 제공판) | SIL OFL 1.1 | assets/fonts/gaegu/ (앱에 포함) | https://fonts.google.com/specimen/Gaegu |
+| Black Han Sans | @fontsource 5.3 (Google Fonts 제공판) | SIL OFL 1.1 | assets/fonts/black-han-sans/ (앱에 포함) | https://fonts.google.com/specimen/Black+Han+Sans |
+| Gowun Dodum | @fontsource 5.3 (Google Fonts 제공판) | SIL OFL 1.1 | assets/fonts/gowun-dodum/ (앱에 포함) | https://fonts.google.com/specimen/Gowun+Dodum |
+| Bagel Fat One | @fontsource 5.3 (Google Fonts 제공판) | SIL OFL 1.1 | assets/fonts/bagel-fat-one/ (앱에 포함) | https://fonts.google.com/specimen/Bagel+Fat+One |
+| Do Hyeon | @fontsource 5.3 (Google Fonts 제공판) | SIL OFL 1.1 | assets/fonts/do-hyeon/ (앱에 포함) | https://fonts.google.com/specimen/Do+Hyeon |
+| Gasoek One | @fontsource 5.3 (Google Fonts 제공판) | SIL OFL 1.1 | assets/fonts/gasoek-one/ (앱에 포함) | https://fonts.google.com/specimen/Gasoek+One |
+| Hahmlet | @fontsource 5.3 (Google Fonts 제공판) | SIL OFL 1.1 | assets/fonts/hahmlet/ (앱에 포함) | https://fonts.google.com/specimen/Hahmlet |
+| Song Myung | @fontsource 5.3 (Google Fonts 제공판) | SIL OFL 1.1 | assets/fonts/song-myung/ (앱에 포함) | https://fonts.google.com/specimen/Song+Myung |
+| Gugi | @fontsource 5.3 (Google Fonts 제공판) | SIL OFL 1.1 | assets/fonts/gugi/ (앱에 포함) | https://fonts.google.com/specimen/Gugi |
+| Yeon Sung | @fontsource 5.3 (Google Fonts 제공판) | SIL OFL 1.1 | assets/fonts/yeon-sung/ (앱에 포함) | https://fonts.google.com/specimen/Yeon+Sung |
+| Gamja Flower | @fontsource 5.3 (Google Fonts 제공판) | SIL OFL 1.1 | assets/fonts/gamja-flower/ (앱에 포함) | https://fonts.google.com/specimen/Gamja+Flower |
+| Hi Melody | @fontsource 5.3 (Google Fonts 제공판) | SIL OFL 1.1 | assets/fonts/hi-melody/ (앱에 포함) | https://fonts.google.com/specimen/Hi+Melody |
+| Poor Story | @fontsource 5.3 (Google Fonts 제공판) | SIL OFL 1.1 | assets/fonts/poor-story/ (앱에 포함) | https://fonts.google.com/specimen/Poor+Story |
+| Diphylleia | @fontsource 5.3 (Google Fonts 제공판) | SIL OFL 1.1 | assets/fonts/diphylleia/ (앱에 포함) | https://fonts.google.com/specimen/Diphylleia |
+| Orbit | @fontsource 5.3 (Google Fonts 제공판) | SIL OFL 1.1 | assets/fonts/orbit/ (앱에 포함) | https://fonts.google.com/specimen/Orbit |
 | Paperlogy | 2024 배포판(ExtraBold, Black) | SIL OFL 1.1 | assets/fonts/Paperlogy-8ExtraBold.woff2, assets/fonts/Paperlogy-9Black.woff2 (이 사이트에 함께 둠) | https://www.sandollcloud.com/free-font/21071/Paperlogy |
 
 - Pretendard는 화면 글꼴이고, Paperlogy(페이퍼로지)는 화면의 큰 제목에만 씁니다. 나머지 여섯은 영상 안의 글꼴(테마 글꼴)입니다.

@@ -1,4 +1,4 @@
-// 5단계 오프닝·엔딩 (PRD 4.5): 영상 제목, 부제, 마무리 인사, 보내는 사람, 명렬표 붙여넣기와 이름 칩. 그 아래에 사진 자막 목록(captions.js, F5-6).
+// 5단계 오프닝·엔딩 (PRD 4.5): 영상 제목, 부제, 마무리 인사, 보내는 사람, 이름 위 제목, 명렬표 붙여넣기와 이름 칩. 그 아래에 사진 자막 목록(captions.js, F5-6).
 // - 입력칸에 포커스하면 무대가 그 장면(오프닝 또는 엔딩)으로 가서 입력을 바로 보여 준다(F5-4).
 // - 이름은 저장하지 않는다(F5-5). S.names 는 화면에만 있고 localStorage 에는 S.opt 만 저장된다.
 // - 이름 뽑기는 엔진의 parseNames(시안 그대로)를 쓴다. 다만 명렬표 머리글 가운데 시안이 거르지 않는
@@ -24,10 +24,12 @@ const FIELDS = [
   ['sub', '부제', 40, 'intro'],
   ['msg', '마무리 인사', 40, 'msg'],
   ['from', '보내는 사람', 30, 'msg'],
+  // 12-15 사용자 요청: '함께한 우리 반'이 박혀 있어 학급용으로밖에 쓸 수 없었다
+  ['cast', '이름 위 제목', 30, 'names', '예: 함께한 선생님들', '이름을 넣으면 그 위에 나와요. 비우면 이름만 나와요.'],
 ];
 let focusScene = null; // 지금 포커스한 입력칸이 보여 주는 장면
 
-function field([k, label, max, scene]) {
+function field([k, label, max, scene, sample, hint]) {
   const f = document.createElement('div'), l = document.createElement('label'), inp = document.createElement('input');
   f.className = 'field';
   l.className = 'field-label';
@@ -38,10 +40,19 @@ function field([k, label, max, scene]) {
   inp.maxLength = max;
   inp.autocomplete = 'off';
   inp.value = S.opt[k];
+  if (sample) inp.placeholder = sample;
   inp.addEventListener('input', () => { S.opt[k] = inp.value; changed(); });
   inp.addEventListener('focus', () => { focusScene = scene; seekScene(scene); });
   inp.addEventListener('blur', () => { focusScene = null; });
   f.append(l, inp);
+  if (hint) {
+    const p = document.createElement('p');
+    p.className = 'hint small';
+    p.id = 'h-' + k;
+    p.textContent = hint;
+    inp.setAttribute('aria-describedby', p.id);
+    f.append(p);
+  }
   return f;
 }
 
@@ -50,7 +61,7 @@ export function renderTexts() {
   host.innerHTML = `
     <div class="text-fields" id="tFields"></div>
     <div class="field names">
-      <div class="names-top"><label class="field-label" for="o-names">함께한 친구들 이름</label><span class="names-count" id="nCount" aria-live="polite">0명</span></div>
+      <div class="names-top"><label class="field-label" for="o-names">함께한 사람들 이름</label><span class="names-count" id="nCount" aria-live="polite">0명</span></div>
       <textarea id="o-names" rows="3" autocomplete="off" spellcheck="false" placeholder="명렬표를 그대로 붙여 넣어도 돼요. 번호와 성별은 빼고 이름만 남겨요."></textarea>
       <div class="chips" id="nChips" role="list" aria-label="엔딩 크레딧 이름"></div>
       <p class="hint small with-ico">${icon('lock', { size: 16 })}<span>이름은 저장하지 않고 이 화면에서만 써요</span></p>

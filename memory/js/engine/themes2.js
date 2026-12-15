@@ -20,38 +20,38 @@ import { rr, cover, fitBox, asSrc, fitFont, star4, stamp, tinyOf, kbAt } from '.
 
 // 영상 글꼴. 받지 못하면 뒤에 적은 글꼴로 그린다.
 export const F = {
-  serif: '"Noto Serif KR", "Gowun Batang", serif',
-  batang: '"Gowun Batang", serif',
-  black: '"Black Han Sans", sans-serif',
+  serif: '"Noto Serif KR", "Gowun Batang", "Pretendard Variable", serif',
+  batang: '"Gowun Batang", "Pretendard Variable", serif',
+  black: '"Black Han Sans", "Pretendard Variable", sans-serif',
   sans: '"Pretendard Variable", Pretendard, "Gowun Dodum", sans-serif',
-  it: '"Instrument Serif", "Gowun Batang", serif', // 로마자·숫자 기울임
-  cond: 'Anton, "Black Han Sans", sans-serif', // 로마자·숫자 좁은 굵은 글자
-  round: 'Jua, "Gowun Dodum", sans-serif', // 둥근 글자
-  hand: 'Gaegu, "Gowun Dodum", sans-serif', // 손글씨
+  it: '"Instrument Serif", "Gowun Batang", "Pretendard Variable", serif', // 로마자·숫자 기울임
+  cond: 'Anton, "Black Han Sans", "Pretendard Variable", sans-serif', // 로마자·숫자 좁은 굵은 글자
+  round: 'Jua, "Gowun Dodum", "Pretendard Variable", sans-serif', // 둥근 글자
+  hand: 'Gaegu, "Gowun Dodum", "Pretendard Variable", sans-serif', // 손글씨
 };
 // 큰 글씨체 19종 (PRD 7.2·F2-6, 12-13 사용자 요청: 테마마다 어울리는 글씨체를 쓰고, 1단계에서 글씨체를 고를 수 있다).
 // wt: 굵기가 하나뿐인 글꼴의 굵기. 다른 굵기를 달라고 해도 이 굵기로 그린다(브라우저가 억지로 굵게 만든 글자가 되지 않게).
 // dw·mw: 굵기가 여럿인 글꼴을 사용자가 골랐을 때의 큰 글씨·부제 굵기. spec: 글꼴을 미리 받을 때 쓰는 값(document.fonts.load).
 export const FONTS = {
   sans: { name: '프리텐다드', note: '또렷한 고딕', fam: F.sans, dw: 800, mw: 600, spec: '700 40px "Pretendard Variable"' },
-  dodum: { name: '고운돋움', note: '부드러운 고딕', fam: '"Gowun Dodum", sans-serif', wt: 400, spec: '40px "Gowun Dodum"' },
-  orbit: { name: '오르빗', note: '가늘고 넓은 고딕', fam: 'Orbit, "Gowun Dodum", sans-serif', wt: 400, spec: '40px Orbit' },
+  dodum: { name: '고운돋움', note: '부드러운 고딕', fam: '"Gowun Dodum", "Pretendard Variable", sans-serif', wt: 400, spec: '40px "Gowun Dodum"' },
+  orbit: { name: '오르빗', note: '가늘고 넓은 고딕', fam: 'Orbit, "Gowun Dodum", "Pretendard Variable", sans-serif', wt: 400, spec: '40px Orbit' },
   serif: { name: '본명조', note: '단정한 명조', fam: F.serif, dw: 900, mw: 700, spec: '700 40px "Noto Serif KR"' },
   batang: { name: '고운바탕', note: '부드러운 바탕', fam: F.batang, dw: 700, mw: 700, spec: '700 40px "Gowun Batang"' },
-  hahmlet: { name: '함렛', note: '또렷한 명조', fam: 'Hahmlet, "Gowun Batang", serif', dw: 700, mw: 700, spec: '700 40px Hahmlet' },
-  songmyung: { name: '송명', note: '옛 책 명조', fam: '"Song Myung", "Gowun Batang", serif', wt: 400, spec: '40px "Song Myung"' },
-  diphylleia: { name: '디필레이아', note: '가는 명조', fam: 'Diphylleia, "Gowun Batang", serif', wt: 400, spec: '40px Diphylleia' },
+  hahmlet: { name: '함렛', note: '또렷한 명조', fam: 'Hahmlet, "Gowun Batang", "Pretendard Variable", serif', dw: 700, mw: 700, spec: '700 40px Hahmlet' },
+  songmyung: { name: '송명', note: '옛 책 명조', fam: '"Song Myung", "Gowun Batang", "Pretendard Variable", serif', wt: 400, spec: '40px "Song Myung"' },
+  diphylleia: { name: '디필레이아', note: '가는 명조', fam: 'Diphylleia, "Gowun Batang", "Pretendard Variable", serif', wt: 400, spec: '40px Diphylleia' },
   black: { name: '검은고딕', note: '포스터 글자', fam: F.black, wt: 400, spec: '40px "Black Han Sans"' },
-  dohyeon: { name: '도현', note: '간판 글자', fam: '"Do Hyeon", "Black Han Sans", sans-serif', wt: 400, spec: '40px "Do Hyeon"' },
-  gasoek: { name: '가석', note: '묵직한 글자', fam: '"Gasoek One", "Black Han Sans", sans-serif', wt: 400, spec: '40px "Gasoek One"' },
-  bagel: { name: '베이글', note: '통통한 글자', fam: '"Bagel Fat One", "Black Han Sans", sans-serif', wt: 400, spec: '40px "Bagel Fat One"' },
+  dohyeon: { name: '도현', note: '간판 글자', fam: '"Do Hyeon", "Black Han Sans", "Pretendard Variable", sans-serif', wt: 400, spec: '40px "Do Hyeon"' },
+  gasoek: { name: '가석', note: '묵직한 글자', fam: '"Gasoek One", "Black Han Sans", "Pretendard Variable", sans-serif', wt: 400, spec: '40px "Gasoek One"' },
+  bagel: { name: '베이글', note: '통통한 글자', fam: '"Bagel Fat One", "Black Han Sans", "Pretendard Variable", sans-serif', wt: 400, spec: '40px "Bagel Fat One"' },
   jua: { name: '주아', note: '둥근 글자', fam: F.round, wt: 400, spec: '40px Jua' },
-  gugi: { name: '구기', note: '각진 글자', fam: 'Gugi, "Black Han Sans", sans-serif', wt: 400, spec: '40px Gugi' },
-  yeonsung: { name: '연성', note: '붓으로 쓴 듯', fam: '"Yeon Sung", "Gowun Batang", serif', wt: 400, spec: '40px "Yeon Sung"' },
+  gugi: { name: '구기', note: '각진 글자', fam: 'Gugi, "Black Han Sans", "Pretendard Variable", sans-serif', wt: 400, spec: '40px Gugi' },
+  yeonsung: { name: '연성', note: '붓으로 쓴 듯', fam: '"Yeon Sung", "Gowun Batang", "Pretendard Variable", serif', wt: 400, spec: '40px "Yeon Sung"' },
   gaegu: { name: '개구', note: '또박또박 손글씨', fam: F.hand, dw: 700, mw: 700, spec: '700 40px Gaegu' },
-  gamja: { name: '감자꽃', note: '동글동글 손글씨', fam: '"Gamja Flower", Gaegu, sans-serif', wt: 400, spec: '40px "Gamja Flower"' },
-  poorstory: { name: '푸어스토리', note: '반듯한 손글씨', fam: '"Poor Story", Gaegu, sans-serif', wt: 400, spec: '40px "Poor Story"' },
-  himelody: { name: '하이멜로디', note: '가는 손글씨', fam: '"Hi Melody", Gaegu, sans-serif', wt: 400, spec: '40px "Hi Melody"' },
+  gamja: { name: '감자꽃', note: '동글동글 손글씨', fam: '"Gamja Flower", Gaegu, "Pretendard Variable", sans-serif', wt: 400, spec: '40px "Gamja Flower"' },
+  poorstory: { name: '푸어스토리', note: '반듯한 손글씨', fam: '"Poor Story", Gaegu, "Pretendard Variable", sans-serif', wt: 400, spec: '40px "Poor Story"' },
+  himelody: { name: '하이멜로디', note: '가는 손글씨', fam: '"Hi Melody", Gaegu, "Pretendard Variable", sans-serif', wt: 400, spec: '40px "Hi Melody"' },
 };
 export const FONT_ORDER = Object.keys(FONTS);
 // 테마마다 쓰는 큰 글씨체
@@ -654,7 +654,7 @@ export const TEX = {
 };
 
 /* ---------- 엔딩(배경, 글씨 색, 글씨 쓰는 법) ---------- */
-// write(R, ctx, 글, x, y, 색, 씨앗, 보이는 정도). 씨앗 31은 '함께한 우리 반', 40~는 이름, 91은 인사, 92는 보내는 사람이다(themes.js ending).
+// write(R, ctx, 글, x, y, 색, 씨앗, 보이는 정도). 씨앗 31은 이름 위 제목(S.opt.cast), 40~는 이름, 91은 인사, 92는 보내는 사람이다(themes.js ending).
 export const END = {
   mag: { bg: (R, ctx) => { ctx.fillStyle = MAG.paper; ctx.fillRect(0, 0, R.W, R.H); const mx = R.W * 0.045; ctx.fillStyle = MAG.ink; ctx.fillRect(mx, R.H * 0.06, R.W - 2 * mx, px1(R)); ctx.fillRect(mx, R.H * 0.94, R.W - 2 * mx, px1(R)); }, ink: MAG.ink, acc: MAG.red, write: plainWrite },
   gallery: { bg: (R, ctx) => { galWall(R, ctx); galLight(R, ctx, R.W / 2, R.H * 0.47, R.W * 0.46, R.H * 0.4); }, ink: GAL.ink, acc: GAL.red, write: plainWrite },

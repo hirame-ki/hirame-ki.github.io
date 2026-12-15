@@ -155,7 +155,7 @@ const windowT = {
       // 불러오는 막대
       const bw = pw * 0.56, bh = m * 0.03, bx = x + (pw - bw) / 2, by = ty + m * 0.03, p = clamp((lt - 1) / Math.max(0.5, s.dur - 2.2), 0, 1);
       ctx.fillStyle = WIN.bars[2]; ctx.fillRect(bx, by, bw * p, bh); ctx.strokeStyle = WIN.ink; ctx.lineWidth = Math.max(1.5, m * 0.004); ctx.strokeRect(bx, by, bw, bh);
-      ctx.fillStyle = WIN.ink; font(ctx, 600, m * 0.022, F.sans); ctx.fillText(p < 1 ? '우리 반의 한 해를 불러오는 중' : '준비 끝', x + pw / 2, by + bh + m * 0.035);
+      ctx.fillStyle = WIN.ink; font(ctx, 600, m * 0.022, F.sans); ctx.fillText(p < 1 ? '한 해를 불러오는 중' : '준비 끝', x + pw / 2, by + bh + m * 0.035);
     }));
     const ck = easeOut((lt - 0.5) / 0.9); cursor(ctx, lerp(W * 0.95, cx + w * 0.3, ck), lerp(H * 1.02, cy + h * 0.36, ck), m * 0.05);
   },
@@ -630,7 +630,7 @@ export const TEX3 = {
 
 export const END3 = {
   disc: { bg: (R, ctx) => { ctx.fillStyle = DISC.bg; ctx.fillRect(0, 0, R.W, R.H); const mx = R.W * 0.06; ctx.fillStyle = DISC.labels[0]; ctx.fillRect(mx, R.H * 0.07, Math.min(R.W, R.H) * 0.06, px1(R, 3)); }, ink: DISC.ink, acc: DISC.labels[0], write: plainWrite },
-  window: { bg: (R, ctx) => { const { W, H, m } = dims(R), x = W * 0.07, y = m * 0.1; winDesk(R, ctx, S.opt.sub, ''); win(R, ctx, x, y, W - 2 * x, H - y - m * 0.045, WIN.bars[0], '함께한 우리 반'); }, ink: WIN.ink, acc: '#3654D6', write: plainWrite },
+  window: { bg: (R, ctx) => { const { W, H, m } = dims(R), x = W * 0.07, y = m * 0.1; winDesk(R, ctx, S.opt.sub, ''); win(R, ctx, x, y, W - 2 * x, H - y - m * 0.045, WIN.bars[0], S.opt.cast); }, ink: WIN.ink, acc: '#3654D6', write: plainWrite },
   field: { bg: (R, ctx) => { const { W, H, m } = dims(R), x = W * 0.06, y = H * 0.07, o = m * 0.016; fieldBg(R, ctx); ctx.fillStyle = FIELD.dark; ctx.fillRect(x + o, y + o, W - 2 * x, H - 2 * y); ctx.fillStyle = FIELD.white; ctx.fillRect(x, y, W - 2 * x, H - 2 * y); }, ink: FIELD.dark, acc: '#0E8A3E', write: plainWrite },
   bubble: { bg: (R, ctx, s, lt) => { ctx.fillStyle = BUB.bg; ctx.fillRect(0, 0, R.W, R.H); bubbles(R, ctx, gtime(s, lt), 6, 9, 0.7); }, ink: BUB.ink, acc: '#5A3DC8', write: plainWrite },
   grid: { bg: (R, ctx) => { const c = gridBg(R, ctx); ctx.fillStyle = GRID.acc; ctx.fillRect(c, c, c * 0.5, c * 0.5); }, ink: GRID.ink, acc: GRID.acc, write: plainWrite },
