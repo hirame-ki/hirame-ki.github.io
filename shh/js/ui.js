@@ -123,6 +123,28 @@
     if (btn) btn.blur();
   });
 
+  /* 제작자 칩 (12-15 사용자 요청, 설정 서랍 「설정」 옆): 마우스는 가까이 오면 이미 펼쳐져 있으니 누르면 바로 새 창으로 연다.
+     손가락(전자칠판·태블릿·휴대폰)은 한 번 누르면 펼쳐지고, 펼쳐진 칩을 다시 누르면 연다. 다른 곳을 누르거나 6초가 지나면 접힌다.
+     누르기 전에는 그 사이트에 아무것도 보내지 않는다 */
+  const whoChips = $$('.who');
+  let whoTimer = 0;
+  const closeWho = () => { clearTimeout(whoTimer); whoChips.forEach((a) => a.classList.remove('open')); };
+  whoChips.forEach((a) => {
+    a.addEventListener('pointerdown', (e) => { a._touch = e.pointerType !== 'mouse'; });
+    a.addEventListener('click', (e) => {
+      const touch = a._touch && e.detail !== 0;   // 키보드 Enter 는 바로 연다
+      a._touch = false;
+      if (e.detail !== 0) setTimeout(() => a.blur(), 0);   // 돌아왔을 때 초점이 남아 Space 단축키를 가로채지 않게
+      if (!touch) return;
+      if (a.classList.contains('open')) { closeWho(); return; }   // 펼쳐진 칩을 누르면 그대로 열린다
+      e.preventDefault();
+      closeWho();
+      a.classList.add('open');
+      whoTimer = setTimeout(closeWho, 6000);
+    });
+  });
+  document.addEventListener('pointerdown', (e) => { if (!(e.target.closest && e.target.closest('.who'))) closeWho(); }, true);
+
   /* ───────── 설정 ↔ 화면 묶기 ───────── */
   function parseRaw(raw) {
     if (raw === 'true') return true;

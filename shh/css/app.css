@@ -606,11 +606,41 @@ body.chrome-hidden .timer-card.is-compact .panel-head .icon-btn, body.chrome-hid
 .group h3 { font-size: 1.05rem; font-weight: 750; margin-bottom: .7rem; display: flex; align-items: center; gap: .5rem; }
 .group .hint { margin: .3rem 0 .7rem; }
 .group .seg.wide { margin-top: .5rem; }
-.status-chip { padding: .25rem .8rem; border-radius: 999px; background: var(--accent-wash); font-size: .85rem; font-weight: 650; white-space: nowrap; transition: background-color .3s ease; }
+.status-chip { padding: .25rem .8rem; border-radius: 999px; background: var(--accent-wash); font-size: .85rem; font-weight: 650; white-space: nowrap; transition: background-color .3s ease, opacity .3s ease; }
 .status-chip[data-state="quiet"], .status-chip[data-state="recover"] { background: var(--ok-wash); }
 .status-chip[data-state="tense"] { background: var(--warn-wash); }
 .status-chip[data-state="loud"] { background: var(--loud-wash); }
 .status-chip[data-state="paused"] { background: var(--wash); }
+
+/* 제작자 칩 (12-15 사용자 요청): 「설정」 바로 옆에 인스타·카카오톡 로고만 두고, 마우스가 가까이 오면(칩 둘레 .75rem) 천천히 옆으로 펼쳐져 글이 나온다.
+   자리는 로고 두 개만큼만 잡고, 펼쳐진 칩은 상태 칩 위를 덮는다(그동안 상태 칩은 숨긴다). 너비는 글 칸을 0fr → 1fr 로 바꿔 글 길이만큼만 자란다.
+   손가락으로 누르면 먼저 펼쳐지고, 펼쳐진 칩을 다시 누르면 연다(ui.js). 움직임 줄이기가 켜져 있으면 body.reduced 규칙대로 바로 펼쳐진다 */
+.drawer .panel-head h2 { margin-right: 0; }
+.who-set { --who: 1.75rem; position: relative; z-index: 2; flex: none; width: calc(var(--who) * 2 + .375rem); height: var(--who); margin: 0 auto 0 -.25rem; }
+.who-row { position: absolute; left: 0; top: 0; display: flex; gap: .375rem; width: max-content; }
+.who {
+  position: relative; flex: none; display: inline-grid; grid-template-columns: var(--who) 0fr; align-items: center; height: var(--who);
+  border-radius: 999px; background: var(--paper); color: var(--ink); text-decoration: none; white-space: nowrap;
+  transition: grid-template-columns .72s cubic-bezier(.22, .8, .24, 1), box-shadow .4s ease;
+}
+.who::before { content: ''; position: absolute; inset: -.75rem -.4375rem; } /* 가까이 오기만 해도 펼쳐지게 둘레를 넓힌다 */
+.who-logo { display: grid; place-items: center; width: var(--who); height: var(--who); border-radius: 50%; }
+.who-logo .ico { width: 64%; height: 64%; }
+.who[data-who="insta"] .who-logo { color: #fff; background: radial-gradient(circle at 30% 107%, #FDF497 0%, #FDF497 5%, #FD5949 45%, #D6249F 60%, #285AEB 92%); }
+.who[data-who="kakao"] .who-logo { color: #191600; background: #FEE500; }
+.who-text { min-width: 0; overflow: hidden; }
+.who-in { display: inline-flex; align-items: baseline; gap: .3rem; padding: 0 .8rem 0 .45rem; font-size: .85rem; line-height: 1; opacity: 0; transition: opacity .36s ease; }
+.who-in i { font-style: normal; font-weight: 600; color: var(--ink-soft); }
+.who-in b { font-weight: 750; }
+.who:focus-visible, .who.open { grid-template-columns: var(--who) 1fr; box-shadow: 0 0 0 .0625rem var(--line), var(--shadow); }
+.who:focus-visible .who-in, .who.open .who-in { opacity: 1; transition-delay: .16s; }
+.drawer .panel-head:has(.who:focus-visible) .status-chip, .drawer .panel-head:has(.who.open) .status-chip { opacity: 0; }
+/* 마우스가 있는 기기에서만 가까이 오면 펼친다(손가락으로 누른 뒤 남는 hover 로 펼쳐진 채 있지 않게) */
+@media (hover: hover) {
+  .who:hover { grid-template-columns: var(--who) 1fr; box-shadow: 0 0 0 .0625rem var(--line), var(--shadow); }
+  .who:hover .who-in { opacity: 1; transition-delay: .16s; }
+  .drawer .panel-head:has(.who:hover) .status-chip { opacity: 0; }
+}
 
 /* 교사용 소음 막대 (4-2 N9): 12-08부터 화면 소리 막대와 같은 색 구간(초록·주황·빨강, 사용자 요청).
    상태 칩 색(--ok-wash …)은 판정 상태를 그대로 따른다 */
