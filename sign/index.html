@@ -4916,7 +4916,9 @@ function showAlreadySigned(idx) {
 }
 function resignSelected() {
   document.getElementById('modalAlreadySigned').classList.remove('show');
-  if (alreadySignedIdx >= 0 && trainings[alreadySignedIdx]) selectTraining(alreadySignedIdx, true);
+  if (alreadySignedIdx < 0 || !trainings[alreadySignedIdx]) return;
+  selectTraining(alreadySignedIdx, true);
+  if (selectedTraining === trainings[alreadySignedIdx]) goToStep2();
 }
 
 function selectTraining(idx, resign) {
@@ -5016,6 +5018,34 @@ function goToStep3() {
     document.getElementById('modalDuplicate').classList.add('show');
     return;
   }
+  // 같은 이름으로 다시 서명: 서명을 그리기 전에 서버에 기록이 남아 있는지 먼저 확인
+  // (함수가 아직 없거나 연결이 안 되면 그냥 진행 — 제출 때 서버 중복 검사가 막는다)
+  if (memo && API_URL && ORG_KEY) {
+    var btn2 = document.getElementById('btn2');
+    var btn2Html = btn2.innerHTML;
+    var uname = document.getElementById('uname').value.trim();
+    btn2.disabled = true; btn2.textContent = '확인 중...';
+    rpc('signature_exists', {
+      p_org_key: ORG_KEY, p_sign_date: todayStr(),
+      p_training_title: selectedTraining.title, p_name: uname
+    })
+      .then(function(res) { return !!(res && res.exists); }, function() { return false; })
+      .then(function(exists) {
+        btn2.innerHTML = btn2Html; validateStep2();
+        if (exists) {
+          document.getElementById('modalDuplicateMsg').textContent =
+            '오늘 이 연수에 ' + uname + '님의 서명 기록이 아직 있어요.\n다시 서명하려면 관리자에게 기존 기록 삭제를 부탁해 주세요.';
+          document.getElementById('modalDuplicate').classList.add('show');
+        } else {
+          openStep3();
+        }
+      });
+    return;
+  }
+  openStep3();
+}
+
+function openStep3() {
   document.getElementById('signMeta').textContent =
     document.getElementById('dept').value + ' · ' + document.getElementById('uname').value;
   showStep(3);

@@ -243,6 +243,26 @@ exception
 end;
 $$;
 
+-- 같은 휴대폰에서 [다시 서명하기]를 누른 사람의 기록이 오늘 아직 남아 있는지만 true/false로
+-- (2026-12-18 추가 — 서명 그림·시각·부서는 돌려주지 않음. sql/2026-12-18_signature_exists.sql)
+create or replace function signature_exists(
+  p_org_key text, p_sign_date date, p_training_title text, p_name text
+)
+returns jsonb
+language sql
+stable
+security definer
+set search_path = public
+as $$
+  select jsonb_build_object('exists', exists(
+    select 1 from signatures
+    where org_key = p_org_key
+      and sign_date = p_sign_date
+      and training_title = p_training_title
+      and name = p_name
+  ));
+$$;
+
 -- 서명등록부 출력용 기록 조회 (출력 비밀번호가 설정된 경우 PIN 검증)
 create or replace function get_signature_records(p_org_key text, p_title text, p_date date, p_pin text default '')
 returns jsonb
@@ -827,6 +847,7 @@ revoke execute on function
   register_institution(text, text),
   get_page_data(text, text, text),
   submit_signature(text, date, time, text, text, text, text, text, text),
+  signature_exists(text, date, text, text),
   get_signature_records(text, text, date, text),
   get_signature_dates(text, text, date, date, text),
   set_admin_pin(text, text),
@@ -853,6 +874,7 @@ grant execute on function
   register_institution(text, text),
   get_page_data(text, text, text),
   submit_signature(text, date, time, text, text, text, text, text, text),
+  signature_exists(text, date, text, text),
   get_signature_records(text, text, date, text),
   get_signature_dates(text, text, date, date, text),
   set_admin_pin(text, text),
