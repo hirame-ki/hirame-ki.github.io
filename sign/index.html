@@ -2484,8 +2484,9 @@
   <div class="modal-card" onclick="event.stopPropagation()">
     <div class="modal-icon-wrap"><svg width="26" height="26"><use href="#i-check"/></svg></div>
     <div class="modal-title">이미 서명을 완료하셨어요</div>
-    <div class="modal-msg">이 기기에서 이미<br><b id="modalSignedTitle">—</b><br>서명을 완료하셨습니다.<br><br>다른 연수는 선택해서 서명하실 수 있어요.</div>
+    <div class="modal-msg">이 기기에서 오늘 이미<br><b id="modalSignedTitle">—</b><br>서명을 완료하셨습니다.<br><br>관리자가 서명을 지웠다면 본인만 다시 서명할 수 있어요.</div>
     <button class="modal-btn" onclick="document.getElementById('modalAlreadySigned').classList.remove('show')">확인</button>
+    <button class="modal-btn ghost" onclick="resignSelected()">다시 서명하기</button>
   </div>
 </div>
 
@@ -4881,11 +4882,47 @@ function renderTrainings(list) {
   updateTrainingListUI();
 }
 
-function selectTraining(idx) {
+/* ── 이 기기의 서명 기억 (대리 서명 방지) ──────────────
+   연수마다 { d: 날짜, n: [서명한 이름…] } 을 적어 두고 오늘 것만 쓴다.
+   같은 날 다른 이름은 막고, 같은 이름은 서버에 넘긴다 — 서버의 중복 검사가
+   기록이 남아 있으면 막고, 관리자가 지웠으면 다시 받아 준다.
+   예전 형식('signed_'+제목 = '1')은 누구 이름인지 모르므로 처음 본 날 하루 동안
+   어떤 이름이든 막는다. */
+function signMemoKey(title) { return 'signed2_' + title; }
+function getSignMemo(title) {
+  var today = todayStr();
+  if (localStorage.getItem('signed_' + title)) {
+    localStorage.removeItem('signed_' + title);
+    localStorage.setItem(signMemoKey(title), JSON.stringify({ d: today, n: [] }));
+  }
+  var m = null;
+  try { m = JSON.parse(localStorage.getItem(signMemoKey(title)) || 'null'); } catch (e) {}
+  if (!m || m.d !== today || !m.n) {
+    if (m) localStorage.removeItem(signMemoKey(title));
+    return null;
+  }
+  return m;
+}
+function addSignMemo(title, name) {
+  var m = getSignMemo(title) || { d: todayStr(), n: [] };
+  if (m.n.indexOf(name) < 0) m.n.push(name);
+  localStorage.setItem(signMemoKey(title), JSON.stringify(m));
+}
+var alreadySignedIdx = -1;
+function showAlreadySigned(idx) {
+  alreadySignedIdx = idx;
+  document.getElementById('modalSignedTitle').textContent = trainings[idx].title;
+  document.getElementById('modalAlreadySigned').classList.add('show');
+}
+function resignSelected() {
+  document.getElementById('modalAlreadySigned').classList.remove('show');
+  if (alreadySignedIdx >= 0 && trainings[alreadySignedIdx]) selectTraining(alreadySignedIdx, true);
+}
+
+function selectTraining(idx, resign) {
   var training = trainings[idx];
-  if (localStorage.getItem('signed_' + training.title)) {
-    document.getElementById('modalSignedTitle').textContent = training.title;
-    document.getElementById('modalAlreadySigned').classList.add('show');
+  if (!resign && getSignMemo(training.title)) {
+    showAlreadySigned(idx);
     return;
   }
   var blockedMsg = trainingTimeGateMsg(training);
@@ -4914,7 +4951,7 @@ function updateTrainingListUI() {
   trainings.forEach(function(t, i) {
     var el = document.getElementById('ti' + i);
     if (!el) return;
-    if (localStorage.getItem('signed_' + t.title)) {
+    if (getSignMemo(t.title)) {
       el.classList.add('signed-done');
       el.classList.remove('selected');
       var iconUse = el.querySelector('.training-icon svg use');
@@ -4923,10 +4960,7 @@ function updateTrainingListUI() {
       if (meta) meta.textContent = '서명 완료';
       var chev = el.querySelector('.training-chev');
       if (chev) chev.style.display = 'none';
-      el.onclick = function() {
-        document.getElementById('modalSignedTitle').textContent = t.title;
-        document.getElementById('modalAlreadySigned').classList.add('show');
-      };
+      el.onclick = function() { showAlreadySigned(i); };
     }
   });
 }
@@ -4975,6 +5009,13 @@ function goToStep2FromStep3() {
 }
 
 function goToStep3() {
+  var memo = selectedTraining ? getSignMemo(selectedTraining.title) : null;
+  if (memo && memo.n.indexOf(document.getElementById('uname').value.trim()) < 0) {
+    document.getElementById('modalDuplicateMsg').textContent =
+      '이 기기에서는 오늘 이미 다른 분이 이 연수에 서명했어요.\n본인 휴대폰으로 서명해 주세요.';
+    document.getElementById('modalDuplicate').classList.add('show');
+    return;
+  }
   document.getElementById('signMeta').textContent =
     document.getElementById('dept').value + ' · ' + document.getElementById('uname').value;
   showStep(3);
@@ -5191,7 +5232,7 @@ function doSubmit() {
 }
 
 function showSuccess(p) {
-  localStorage.setItem('signed_' + p.trainingTitle, '1');
+  addSignMemo(p.trainingTitle, p.name);
   updateTrainingListUI();
   var btn3 = document.getElementById('btn3');
   btn3.textContent = '서명 제출하기';
