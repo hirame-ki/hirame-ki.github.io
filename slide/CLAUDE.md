@@ -74,6 +74,8 @@ Claude·ChatGPT·Gemini에서 전문 디자이너 수준의 HTML 수업 슬라�
 - 테마: 참조가 없으면 테마 팩(G5 기본 '주제에 맞게 자동'), 참조가 있으면 가까운 테마 팩 + 템플릿 색. 기본형 5종(화이트 등)은 그대로 남아 있다. 테마 팩의 설명 문구 원본은 index.html의 `PACKS`.
 - 캔바 이미지 생성은 되지만 그림을 HTML에 자동으로 넣을 수는 없다(주소가 200px·4시간 만료). 그래서 '캔바에서 복사 → 사진 칸에 붙여넣기' 방식(D7)으로 넣었다. 근거는 TEST_LOG.
 - 2026-11-20 저녁: ③ 받기를 번호 1~4 순서로 다시 짬(프롬프트 방식은 '이번 수업 정하기'가 먼저), ? 칩(`helpChip`)으로 AI별 커넥터 연결·스킬 설치 안내 창(`openHelp`), 「꼭 알아 두세요」(`mustKnow`), 템플릿 주소 칸, 파비콘·메타태그·`og.png`, 첫 방문 오프닝(`playIntro`, 약 8.6초, localStorage `ssm:intro`). 메타태그의 주소는 `https://hirame-ki.github.io/slide/`로 적어 두었다(게시 주소가 다르면 고친다).
+- 2026-11-21 11:04 **3색 디자인·권장 모델·AI별 안내·Claude 새 메뉴 이름·내레이션 2줄을 사이트에 올렸다**(사이트 커밋 2696d30, 실제 주소 파일이 이 PC와 같음 확인). 엔진은 v1.2.0 그대로.
+- 2026-12-18 ChatGPT 스킬 안내에 「추가 → 플러그인 압축 파일 업로드에는 올리지 마세요」 한 줄(다른 선생님이 그 창에 올려 `Plugin archive must contain…` 오류)을 넣어 사이트에 올렸다. 근거는 TEST_LOG.
 - 2026-11-21 02시 **엔진 v1.2.0 공개**(hirame-ki/slide-engine 커밋 cdbe3b9, 릴리스 v1.2.0)하고 `ENGINE_TAG`를 v1.2.0으로 바꿨다. 같은 때 **웹앱을 사이트(hirame-ki.github.io/slide/)에 처음 올렸다**(index.html·og.png·icon-180.png·engine/·samples/·guide/·docs/·CLAUDE.md. `_test/`·`.claude/`·`guide/voice-cache/`는 올리지 않음). 아래는 그 전의 기록이다.
 - 2026-11-20 밤 엔진 v1.2.0을 이 PC에서 만듦: 사진 칸의 [사진 찾기](위키미디어 공용 → 파일 안에 담기, `data-credit` 출처). `ENGINE_TAG`는 v1.1.0 그대로이고, 올린 뒤 v1.2.0으로 바꾼다. 웹앱 안내 문구는 이미 [사진 찾기] 기준이다. ChatGPT 무료 계정에서 그림 1장을 만들어 HTML에 넣는 것을 확인했고, Gemini(교육용 계정)는 4 Hydrogen·3.1 Pro 두 모델로 네 번 시도해 모두 넣지 못했다. 그래서 그림 넣기 명령은 **확인된 AI(`AI.<이름>.img`, 지금은 ChatGPT)의 스킬·프롬프트에만** 들어간다(`imgAi(ai)`, D7 기본값 「AI가 그려 넣기」). 다른 AI가 되는 것을 확인하면 `img: true`만 붙이면 된다.
 - 사용법 영상 내레이션은 2026-11-20 22:15에 24줄을 다 만들었다(`guide/narration.m4a` 110.9초, `UV_VO`). 대본을 고치면 `guide`에서 `node make-voice.mjs`를 다시 돌린다(바뀐 줄만 새로 읽힘, 한 줄에 3~6분). 소리와 화면이 맞는지는 귀로 확인하지 못했다.

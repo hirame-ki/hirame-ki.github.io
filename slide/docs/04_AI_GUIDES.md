@@ -73,6 +73,7 @@
 2. **Create(만들기)** → **Upload from your computer(컴퓨터에서 업로드)**를 누릅니다.
 3. 받은 `lesson-slides.zip`을 고릅니다.
 - 계정 종류에 따라 스킬 메뉴가 없을 수 있어요. 그럴 땐 프롬프트 방식을 쓰세요.
+- 「추가 → 플러그인 압축 파일 업로드」에는 올리지 마세요. 스킬 ZIP(`lesson-slides/SKILL.md`)을 받지 못해 「Plugin archive must contain `.codex-plugin/plugin.json` … or `skills/*/SKILL.md` …」 오류가 납니다 (2026-12-18 사용자 제보 화면).
 - **확인 필요**: Skills 페이지로 가는 메뉴 위치, 한국어 표기, ZIP 구조(폴더 한 겹) 인식 여부.
 
 ### 3-2. 프롬프트 쓰기와 저장

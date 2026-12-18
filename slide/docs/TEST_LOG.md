@@ -420,3 +420,17 @@ ChatGPT와 같은 요청을 보냈다.
 - 확인: 스크립트 문법 검사 통과, 영상 5장을 두 시각에서 봄(추가 메뉴가 열린 장면, 목록에 Lesson slides가 뜬 장면), 콘솔 오류 없음.
 - 못 본 것: 새 화면에 실제로 ZIP 올리기(사용자의 Lesson slides 스킬이 바뀌므로 안 함), 무료·Pro 계정의 화면, 소리(귀로 듣기). 아직 사이트에 올리지 않음.
 - 내레이션 다시 읽힘(09:20): c5a 3.19초 · c5b 4.43초, 전체 28줄 · 131.0초, 영상 약 2분 33초. 두 줄의 소리 크기를 0.02초 단위로 보니 0.04~0.08초의 짧은 쉼만 있다. 브라우저에서 소리 파일 길이 131.1초 · 끝까지 옮겨 갈 수 있음 · 콘솔 오류 없음. 귀로 듣는 확인은 사용자 몫.
+
+## 2026-11-21 11:04 — 사이트에 올림 (사용자: "올리기")
+
+- 사이트 저장소 커밋 2696d30 (88ccad5 다음). 바뀐 파일 10개: index.html · og.png · icon-180.png · guide/narration.m4a · guide/README.md · docs 4개(04·05·06·TEST_LOG) · CLAUDE.md. 엔진·테마·예시 덱은 그대로라 새 태그 없음(v1.2.0).
+- 담긴 것: 크림·남색·코랄 3색 디자인, 권장 모델, ChatGPT·Gemini·Claude 안내 고침, Claude 새 메뉴 이름(플러그인 → 추가 → 플러그인 업로드), 사용법 영상 5장 장면과 내레이션 c5a·c5b, 그 전에 대기 중이던 영상 PDF 파일 이름·c10a.
+- 확인: Pages 배포 성공, 실제 주소(https://hirame-ki.github.io/slide/)의 index.html·og.png·icon-180.png·narration.m4a가 이 PC 파일과 해시가 같음, 소리 파일 구간 요청 206, 메타태그 `og.png?v=20261121`.
+- 올리기 전 점검: 캔바·미리캔버스 디자인 주소, 메일 주소, PC 경로 0곳. `_test/`·`.claude/`·`guide/voice-cache/`는 올리지 않음.
+- 못 본 것: 실제 주소를 휴대폰·사파리에서 열어 보기, 카카오톡 등에서 새 공유 그림이 뜨는지(예전 그림이 남아 있을 수 있음), 소리 귀로 듣기.
+
+## 2026-12-18 — ChatGPT 「플러그인 압축 파일 업로드」 오류 안내 (사용자 제보 화면)
+
+- 다른 선생님이 ChatGPT 「새 플러그인」 창(「추가 → 플러그인 압축 파일 업로드」)에 lesson-slides.zip을 올려 「Plugin archive must contain `.codex-plugin/plugin.json` … or plugin content such as `skills/*/SKILL.md`, `.mcp.json`, or `.app.json`」 오류. 그 창은 플러그인 묶음만 받고, 우리 ZIP은 스킬용(`lesson-slides/SKILL.md`)이라 맞지 않는다.
+- 고친 것: ChatGPT 스킬 설치 안내(index.html `chatgpt.skill.n`)와 04 §3-1에 「추가 → 플러그인 압축 파일 업로드에는 올리지 마세요」 한 줄. 로컬 화면에서 확인 후 사이트에 올림.
+- 확인 못 한 것: 플러그인 구조(`skills/lesson-slides/SKILL.md`)로 ZIP을 만들면 무료 계정에서도 쓸 수 있는지, 유료 계정 「스킬」 탭이 지금 ZIP을 받는지.
