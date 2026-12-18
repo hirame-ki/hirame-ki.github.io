@@ -9,7 +9,7 @@ import { logo } from './icons.js';
 
 export const WHO = [
   { id: 'insta', label: '제작', name: '@hirame.ki', href: 'https://www.instagram.com/hirame.ki/', say: '제작 @hirame.ki, 인스타그램 프로필 열기(새 창)' },
-  { id: 'kakao', label: '톡방 운영자', name: '@hirame.ki', href: 'https://open.kakao.com/o/pfvtbDKi', say: '톡방 운영자 @hirame.ki, 카카오톡 오픈톡방 열기(새 창)' },
+  { id: 'kakao', label: '문의', name: '@hirame.ki', href: 'https://open.kakao.com/o/pfvtbDKi', say: '문의 @hirame.ki, 카카오톡 오픈톡방 열기(새 창)' },
 ];
 const STAY = 6000; // 손가락으로 펼친 칩이 저절로 접힐 때까지(ms)
 
