@@ -16,6 +16,7 @@ import { bindTexts, cleanNames, renderTexts } from './ui/texts.js';
 import { bindRecover, gfxRestores } from './ui/recover.js';
 import { renderWho } from './ui/who.js';
 import { bindTyping, typing } from './ui/typing.js';
+import { bindIosPick } from './ui/ios-pick.js';
 import { tilesBusy, tileCacheSize, CACHE_MAX, redrawTiles } from './ui/tiles.js';
 import { bindPreview, previewState, stop as stopPreview } from './ui/preview.js';
 import { bindMake, makeShown, makeView, makeState, makeBlob, cancelMake, videoBps, estimate } from './ui/make.js';
@@ -348,6 +349,7 @@ function boot() {
   hydrateIcons();
   renderWho();
   phoneWords();
+  bindIosPick();
   on('items', itemsChanged);
   on('samples-cleared', clearUndo);
   on('import', importUI);
@@ -380,7 +382,7 @@ function boot() {
   on('summary', refresh);
   on('layout', sizeScreen);
   bindFileDrop();
-  for (const id of ['#fileInput', '#folderInput']) $(id).addEventListener('change', (e) => { const l = [...e.target.files]; e.target.value = ''; addFiles(l); });
+  for (const id of ['#fileInput', '#videoInput', '#folderInput']) $(id).addEventListener('change', (e) => { const l = [...e.target.files]; e.target.value = ''; addFiles(l); });
   $('#trySamples').addEventListener('click', () => { if (importing) { toast('불러오는 중이에요. 다 불러온 뒤에 눌러 주세요.'); return; } S.items = makeSamples(); S.yearPinned = false; clearUndo(); emit('items'); toast('예시 사진 9장을 넣었어요. 내 사진을 넣으면 예시는 빠져요.'); });
   $('#schoolYear').addEventListener('change', (e) => { S.year = +e.target.value; S.yearPinned = true; emit('items'); });
   itemsChanged();
@@ -393,6 +395,7 @@ function boot() {
   $('#prev').addEventListener('click', () => goStep(UI.step - 1));
   $('#quick').addEventListener('click', () => { goStep(STEPS.length, { force: true }); document.dispatchEvent(new CustomEvent('makeVideo', { detail: { fresh: true } })); });
   for (const id of ['#pickFiles', '#addFiles']) $(id).addEventListener('click', () => $('#fileInput').click());
+  for (const id of ['#pickVideos', '#addVideos']) $(id).addEventListener('click', () => $('#videoInput').click()); // 아이폰에서만 보인다(ios-pick.js)
   for (const id of ['#pickFolder', '#addFolder']) $(id).addEventListener('click', () => $('#folderInput').click());
   new ResizeObserver(sizeScreen).observe($('#stage'));
   bindMiniPreview();
