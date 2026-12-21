@@ -11,6 +11,7 @@ import { S, UI, saveOpt, emit, on, chapSub } from '../state.js';
 import { importing } from '../media/import.js';
 import { icon } from './icons.js';
 import { rollHTML } from './motion.js';
+import { keepAwake } from './awake.js';
 import { STEPS } from './stepper.js';
 import { rovingRadios, syncRadios } from './theme-panel.js';
 import { setPlaying, stageShown } from './stage.js';
@@ -363,6 +364,7 @@ async function make() {
   const [W, H] = sizeOf(S.opt), want = { W, H, fps: +S.opt.fps || 30 }, sig = sigOf(P), name = fileName();
   mode = 'making';
   UI.making = true;
+  if (!isPC()) keepAwake('make', true); // F6-8: 휴대폰은 화면이 꺼지면 만들기가 멈춘다. 누른 바로 그때 켜야 한다(첫 await 앞)
   failMsg('');
   stageShown(false);
   resetCancel(); // [그만두기]를 누를 수 있게 되기 전에 지운다. 준비하는 동안 누른 것도 남아 있어야 한다.
@@ -381,6 +383,7 @@ async function make() {
     r = job.stopping ? null : await exportVideo(ui);
   } catch (e) { err = e; console.error(e); }
   UI.making = false;
+  keepAwake('make', false); // 다 만들었거나, 그만뒀거나, 멈췄다
   if (err || !r) {
     mode = 'set';
     removeEventListener('beforeunload', guard);

@@ -12,6 +12,7 @@ import { $, isIOS, reducedMotion } from '../util.js';
 import { on } from '../state.js';
 import { importing } from '../media/import.js';
 import { icon } from './icons.js';
+import { keepAwake } from './awake.js';
 
 // 창이 이 시간(ms)보다 오래 열려 있다가 파일 없이 닫히면 알린다. 잘못 열었다가 바로 닫은 것은 알리지 않는다.
 const WAITED = 5000;
@@ -45,20 +46,7 @@ function showTip(kind) {
   }
 }
 
-// 화면 켜 두기. 못 쓰는 브라우저(iOS 16.4 전)나 거절되는 때(저전력 모드)에는 그냥 넘어간다. 페이지가 가려지면 브라우저가 알아서 푼다.
-let awake = false, asking = false, lock = null;
-async function keepAwake(yes) {
-  awake = yes;
-  if (!yes) { if (lock) lock.release().catch(() => {}); lock = null; return; }
-  if (!navigator.wakeLock || asking || (lock && !lock.released)) return;
-  asking = true;
-  try {
-    const l = await navigator.wakeLock.request('screen');
-    if (awake) lock = l; else l.release().catch(() => {}); // 받는 사이에 창이 닫혔으면 바로 놓는다
-  } catch (e) { /* 켜 두지 못해도 고르기는 그대로 된다 */ }
-  asking = false;
-}
-const rest = () => { if (!importing) keepAwake(false); }; // 불러오는 중에 창을 또 열었다 닫아도, 다 불러올 때까지는 켜 둔다
+const rest = () => { if (!importing) keepAwake('pick', false); }; // 불러오는 중에 창을 또 열었다 닫아도, 다 불러올 때까지는 화면을 켜 둔다
 
 export function bindIosPick() {
   if (!isIOS()) return;
@@ -73,8 +61,8 @@ export function bindIosPick() {
   for (const [id, kind] of [['#fileInput', 'photo'], ['#videoInput', 'video']]) {
     const inp = $(id);
     let opened = 0;
-    inp.addEventListener('click', () => { opened = performance.now(); keepAwake(true); });
-    inp.addEventListener('change', () => { showTip(''); keepAwake(true); }); // 창이 떠 있는 동안 풀렸을 수 있어, 불러오는 동안 다시 켠다
+    inp.addEventListener('click', () => { opened = performance.now(); keepAwake('pick', true); });
+    inp.addEventListener('change', () => { showTip(''); keepAwake('pick', true); }); // 창이 떠 있는 동안 풀렸을 수 있어, 불러오는 동안 다시 켠다
     inp.addEventListener('cancel', () => {
       rest();
       if (performance.now() - opened < WAITED) return;
