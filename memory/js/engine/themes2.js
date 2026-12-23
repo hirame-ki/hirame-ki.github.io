@@ -16,7 +16,7 @@
 // state.js 와 themes.js 가 서로 불러오는 고리 안에서 먼저 읽히므로, 맨 위 코드에서는 state.js 의 값을 쓰지 않는다(함수 안에서만 쓴다).
 import { clamp, lerp, smooth, easeOut, TAU, rng } from '../util.js';
 import { S, chapSub, stampOn, seasonOf, syOf } from '../state.js';
-import { rr, cover, fitBox, asSrc, fitFont, star4, stamp, tinyOf, kbAt } from './draw.js';
+import { rr, cover, fitBox, asSrc, fitFont, star4, stamp, tinyOf, kbAt, shotOf } from './draw.js';
 
 // 영상 글꼴. 받지 못하면 뒤에 적은 글꼴로 그린다.
 export const F = {
@@ -91,7 +91,13 @@ export const bigSrc = (R, it) => (it && (it.sample || it.type === 'photo') ? asS
 export const backOut = (x) => { x = clamp(x, 0, 1); const c = 1.70158; return 1 + (c + 1) * (x - 1) ** 3 + c * (x - 1) ** 2; };
 export const gtime = (s, lt) => (s.start || 0) + lt; // 영상 전체에서의 시각(떠다니는 것이 장면을 넘어 이어지게)
 export const kOf = (s, lt) => (s.kind === 'photo' ? kbAt(s, lt) : { z: 1, x: 0, y: 0, r: 0 });
-export const dOf = (it) => (it && it.date && !it.guessed ? it.date : null);
+// 테마가 사진 곁에 쓰는 날짜 글(12-23 사용자 요청, PRD F3-11).
+// - dOf: 그 사진에 써도 되는 찍은 날짜. 날짜를 읽지 못했거나 다른 달로 옮긴 사진은 null(draw.js 의 shotOf)이고, 「날짜 글」을 끄면(S.opt.dates) 모든 사진이 null 이다.
+//   null 이면 날짜에서 나온 글(월·일, 요일, 연도, 시각)을 그리지 않고 테마마다 정해 둔 다른 글(달 이름, 사진 번호)을 쓴다.
+// - mLab: 날짜 대신 쓰는 달 이름(「3월」). 「날짜 글」을 끄면 빈 글이라 그 자리에 아무것도 그리지 않는다.
+export const datesOn = () => S.opt.dates !== false;
+export const dOf = (it) => (datesOn() ? shotOf(it) : null);
+export const mLab = (s) => (datesOn() ? `${s.month || ''}월` : '');
 export const mdOf = (d) => `${d.getMonth() + 1}월 ${d.getDate()}일`;
 // 자막(문구)이 있는 사진인가. 테마의 날짜 글이 자막 자리(화면 아래 가운데)와 겹치는 테마(로드 무비, 모눈 노트, 숲속 캠프)는 그 날짜 글을 그리지 않는다(F1-17, 12-12). 옵션 타일(mini)에는 자막이 없다.
 export const capOn = (R, s) => !!(s.item && s.item.caption) && R.mode !== 'mini';
@@ -271,8 +277,8 @@ const gallery = {
     // 작품 설명 카드
     const cw = m * 0.21, ch = m * 0.082, px = T ? cx - cw / 2 : cx + w / 2 + m * 0.085, py = T ? cy + h / 2 + m * 0.085 : cy + h / 2 - ch + m * 0.027;
     ctx.save(); ctx.globalAlpha = easeOut((lt - 0.4) / 0.6); ctx.translate(0, (1 - e) * m * 0.01); ctx.shadowColor = 'rgba(20,22,30,.16)'; ctx.shadowBlur = m * 0.012; ctx.shadowOffsetY = m * 0.004; ctx.fillStyle = '#FFFFFF'; ctx.fillRect(px, py, cw, ch); ctx.shadowColor = 'transparent';
-    ctx.textAlign = 'left'; ctx.textBaseline = 'middle'; ctx.fillStyle = GAL.ink; font(ctx, 700, m * 0.026, F.sans); ctx.fillText(d ? mdOf(d) : `${s.month || ''}월`, px + m * 0.018, py + ch * 0.36);
-    ctx.fillStyle = GAL.gray; font(ctx, 500, m * 0.018, F.sans); ctx.fillText('No. ' + pad3(n), px + m * 0.018, py + ch * 0.72); ctx.restore();
+    ctx.textAlign = 'left'; ctx.textBaseline = 'middle'; const lab = d ? mdOf(d) : mLab(s); ctx.fillStyle = GAL.ink; font(ctx, 700, m * 0.026, F.sans); ctx.fillText(lab, px + m * 0.018, py + ch * 0.36);
+    ctx.fillStyle = GAL.gray; font(ctx, 500, m * 0.018, F.sans); ctx.fillText('No. ' + pad3(n), px + m * 0.018, py + ch * (lab ? 0.72 : 0.52)); ctx.restore();
     if (stampOn()) stamp(R, ctx, it, cx + w / 2 - m * 0.015, cy + h / 2 - m * 0.02);
   },
 };
@@ -385,7 +391,7 @@ const motion = {
     const q = at(k); ctx.save(); ctx.globalAlpha = clamp(lt / 0.2, 0, 1); ctx.translate(q[0], q[1]); ctx.rotate(q[2]); ctx.scale(q[3], q[3]);
     ctx.save(); ctx.shadowColor = 'rgba(17,17,19,.2)'; ctx.shadowBlur = m * 0.05; ctx.shadowOffsetY = m * 0.022; ctx.fillStyle = '#fff'; rr(ctx, -w / 2, -h / 2, w, h, rad); ctx.fill(); ctx.restore();
     rr(ctx, -w / 2, -h / 2, w, h, rad); ctx.clip(); photo(ctx, s, lt, src, -w / 2, -h / 2, w, h); ctx.restore();
-    ctx.textBaseline = 'middle'; ctx.textAlign = 'left'; ctx.fillStyle = MO.ink; font(ctx, 700, m * 0.05 * own(1.2), bigF('motion')); rise(ctx, d ? mdOf(d) : `${s.month || ''}월`, x0, y0, m * 0.05 * own(1.2), easeOut((lt - 0.25) / 0.7));
+    ctx.textBaseline = 'middle'; ctx.textAlign = 'left'; ctx.fillStyle = MO.ink; font(ctx, 700, m * 0.05 * own(1.2), bigF('motion')); rise(ctx, d ? mdOf(d) : mLab(s), x0, y0, m * 0.05 * own(1.2), easeOut((lt - 0.25) / 0.7));
     ctx.textAlign = 'right'; ctx.fillStyle = MO.gray; font(ctx, 500, m * 0.034, F.sans); rise(ctx, `(${pad3(n)})`, W - x0, y0, m * 0.034, easeOut((lt - 0.4) / 0.7));
     if (stampOn()) stamp(R, ctx, it, cx + w / 2 - m * 0.02, cy + h / 2 - m * 0.03);
   },
@@ -449,7 +455,7 @@ const line = {
     const [w, h] = boxOf(it, W * (T ? 0.78 : 0.52), H * (T ? 0.5 : 0.6)), cx = W / 2, yb = H * (T ? 0.76 : 0.84), pad = m * 0.03, y1 = yb - pad, x = cx - w / 2, y = y1 - h, k = smooth(lt / 1.5), a = clamp((k - 0.2) / 0.45, 0, 1);
     ctx.save(); ctx.globalAlpha = a; ctx.translate(0, (1 - easeOut(a)) * m * 0.02); photo(ctx, s, lt, src, x, y, w, h); ctx.restore();
     trace(ctx, gate(W, yb, x - pad, x + w + pad, y - pad, m * 0.03), k, Math.max(1.5, m * 0.0045));
-    ctx.textAlign = 'left'; ctx.textBaseline = 'middle'; ctx.fillStyle = LINE.ink; font(ctx, 500, m * 0.05 * own(1.3), bigF('line')); rise(ctx, d ? mdOf(d) : `${s.month || ''}월`, x0t, y0t, m * 0.05 * own(1.3), easeOut((lt - 0.2) / 0.7));
+    ctx.textAlign = 'left'; ctx.textBaseline = 'middle'; ctx.fillStyle = LINE.ink; font(ctx, 500, m * 0.05 * own(1.3), bigF('line')); rise(ctx, d ? mdOf(d) : mLab(s), x0t, y0t, m * 0.05 * own(1.3), easeOut((lt - 0.2) / 0.7));
     ctx.save(); ctx.globalAlpha = 0.85 * easeOut((lt - 0.5) / 0.6); ctx.textAlign = 'right'; font(ctx, 400, m * 0.03, F.sans); ctx.fillText('No. ' + n, W - x0t, y0t); ctx.restore();
     if (stampOn()) stamp(R, ctx, it, x + w - m * 0.02, y + h - m * 0.025);
   },
@@ -541,7 +547,7 @@ const road = {
     const { W, H, m } = dims(R), it = s.item, [n] = ordOf(R, s), d = dOf(it), x0 = W * 0.055, by = H * 0.875;
     bleed(R, ctx, s, lt, src, 0, 0, W, H);
     const g = ctx.createLinearGradient(0, H * 0.58, 0, H); g.addColorStop(0, 'rgba(18,9,6,0)'); g.addColorStop(1, 'rgba(18,9,6,.72)'); ctx.fillStyle = g; ctx.fillRect(0, H * 0.58, W, H * 0.42);
-    ctx.fillStyle = ROAD.cream; ctx.textBaseline = 'middle'; ctx.textAlign = 'left'; font(ctx, 400, m * 0.085, bigF('road')); if (!capOn(R, s)) rise(ctx, d ? mdOf(d) : `${s.month || ''}월`, x0, by, m * 0.085, easeOut((lt - 0.25) / 0.8));
+    ctx.fillStyle = ROAD.cream; ctx.textBaseline = 'middle'; ctx.textAlign = 'left'; font(ctx, 400, m * 0.085, bigF('road')); if (!capOn(R, s)) rise(ctx, d ? mdOf(d) : mLab(s), x0, by, m * 0.085, easeOut((lt - 0.25) / 0.8));
     ctx.save(); ctx.globalAlpha = 0.88 * easeOut((lt - 0.55) / 0.6); font(ctx, 400, m * 0.024, F.cond); spaced(ctx, 'NO. ' + pad3(n), x0 + m * 0.004, by - m * 0.08, m * 0.008);
     if (d) { font(ctx, 400, m * 0.036, F.cond); ctx.textAlign = 'right'; const yt = String(d.getFullYear()), yw = ctx.measureText(yt).width; ctx.fillText(yt, W - x0, by + m * 0.008); ctx.fillRect(W - x0 - yw - m * 0.12, by + m * 0.006, m * 0.1, px1(R)); }
     ctx.restore();
@@ -632,7 +638,7 @@ const mono = {
     ctx.drawImage(R.tex('mono'), 0, 0);
     ctx.save(); ctx.globalAlpha = clamp(k * 1.6, 0, 1); ctx.translate(W / 2, H / 2); ctx.scale(z, z); ctx.translate(-bw / 2, -bh / 2); ctx.fillStyle = MONO.block; ctx.fillRect(0, 0, bw, bh);
     ctx.save(); ctx.beginPath(); ctx.rect(pad, pad, w, h); ctx.clip(); photo(ctx, s, lt, src, pad, pad, w, h); ctx.restore();
-    ctx.fillStyle = MONO.ink; ctx.textBaseline = 'middle'; ctx.textAlign = 'left'; font(ctx, 400, m * 0.046, bigF('mono')); rise(ctx, d ? mdOf(d) : `${s.month || ''}월`, pad, pad + h + foot * 0.52, m * 0.046, easeOut((lt - 0.3) / 0.7));
+    ctx.fillStyle = MONO.ink; ctx.textBaseline = 'middle'; ctx.textAlign = 'left'; font(ctx, 400, m * 0.046, bigF('mono')); rise(ctx, d ? mdOf(d) : mLab(s), pad, pad + h + foot * 0.52, m * 0.046, easeOut((lt - 0.3) / 0.7));
     ctx.globalAlpha *= 0.8; ctx.textAlign = 'right'; font(ctx, 400, m * 0.022, F.cond); spaced(ctx, `${pad3(n)} / ${pad3(total)}`, bw - pad, pad + h + foot * 0.52, m * 0.006, 'right'); ctx.restore();
     if (stampOn()) stamp(R, ctx, it, W / 2 + w / 2 - m * 0.02, H / 2 - bh / 2 + pad + h - m * 0.03);
   },

@@ -22,7 +22,7 @@ const zoomR = () => ZOOM || (ZOOM = new Renderer(MW * 2, MH * 2, 'mini'));
 // 잘라 쓰는 타일(crop)과 큰 타일(big: 테마 카드. 휴대폰에서는 화면 너비만큼 크게 보인다)은 두 배 크기 렌더러로 그린다.
 const rendererOf = (spec) => (spec.crop || spec.big ? zoomR() : mini());
 
-const BASE = { trans: [], speed: 'mid', frame: 'theme', fx: 'none', look: 'theme', stamp: false, psec: 3, fit: false, beat: false };
+const BASE = { trans: [], speed: 'mid', frame: 'theme', fx: 'none', look: 'theme', stamp: false, dates: true, psec: 3, fit: false, beat: false };
 
 /* ---------- 대표 사진 ---------- */
 let fallback = null, repList = null, repSeen = '';
@@ -42,7 +42,8 @@ export function reps() {
   for (const i of sampleReps()) if (pick.length < 2) pick.push(i);
   const key = pick[0].gkey;
   // 복사본은 원래 사진을 이어받는다(Object.create). 예시 사진의 src 가 나중에 비트맵으로 바뀌어도(samples.js asBitmap) 따라간다.
-  repList = pick.map((it, k) => Object.assign(Object.create(it), { gkey: key, sk: k }));
+  // rep: 달을 옮긴 사진이 아니라는 표시(engine/draw.js 의 shotOf). 없으면 둘째 사진의 날짜 글이 빠진다.
+  repList = pick.map((it, k) => Object.assign(Object.create(it), { gkey: key, sk: k, rep: true }));
   // 대표 사진이 바뀌면 캐시를 비운다(PRD 5장)
   const rk = repKey();
   if (rk !== repSeen) { repSeen = rk; cache.clear(); }

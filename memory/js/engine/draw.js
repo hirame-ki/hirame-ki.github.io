@@ -35,11 +35,15 @@ export function caption(R, ctx, text, lt, fam, wt = 400) {
   ctx.globalAlpha = k; ctx.fillStyle = 'rgba(20,18,16,.62)'; rr(ctx, x - pw / 2, y - ph / 2, pw, ph, ph / 2); ctx.fill();
   ctx.fillStyle = '#fff'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(text, x, y + size * 0.04); ctx.restore();
 }
-export function capText(it, style) { if (!it || it.caption || !it.date || it.guessed) return ''; const d = it.date; return style === 'dot' ? `${d.getFullYear()}. ${d.getMonth() + 1}. ${d.getDate()}.` : `${d.getMonth() + 1}월 ${d.getDate()}일`; }
+// 영상에 써도 되는 찍은 날짜. 날짜를 읽지 못한 사진('날짜 추정')과 다른 달로 옮긴 사진은 null 이다(12-23 사용자 요청, 시안에 없음: 3월 칸으로 옮긴 사진에 「6월 16일」이 나왔다).
+// 옮겼는지는 놓인 칸(gkey)이 찍은 달과 다른지로 본다. 옵션 타일의 대표 사진(ui/tiles.js 의 rep)은 한 달로 묶어 둔 복사본이라 옮긴 것으로 치지 않는다.
+export const shotOf = (it) => (it && it.date && !it.guessed && (it.rep || it.gkey == null || it.gkey === it.date.getFullYear() * 100 + it.date.getMonth() + 1) ? it.date : null);
+export function capText(it, style) { const d = shotOf(it); if (!d || it.caption) return ''; return style === 'dot' ? `${d.getFullYear()}. ${d.getMonth() + 1}. ${d.getDate()}.` : `${d.getMonth() + 1}월 ${d.getDate()}일`; }
 // 날짜 도장. 시안과 같다. 다만 자막(문구)이 있는 사진에서 도장이 자막 상자에 걸치면 자막 위로 올린다(12-12 사용자 요청, 시안에 없음).
+// 다른 달로 옮긴 사진에는 찍지 않는다(shotOf).
 // 자막 글꼴은 렌더러가 장면을 그리기 전에 R.cap 에 넣어 둔다. 옵션 타일(mini)에는 자막을 그리지 않으므로 올리지 않는다.
 export function stamp(R, ctx, it, x, y) {
-  if (!it || !it.date || it.guessed) return; const d = it.date, txt = `'${String(d.getFullYear()).slice(2)}  ${d.getMonth() + 1}  ${d.getDate()}`, fs = Math.round(R.H * 0.042);
+  const d = shotOf(it); if (!d) return; const txt = `'${String(d.getFullYear()).slice(2)}  ${d.getMonth() + 1}  ${d.getDate()}`, fs = Math.round(R.H * 0.042);
   let box = null; if (it.caption && R.cap && R.mode !== 'mini') { ctx.save(); box = capBox(R, ctx, it.caption, R.cap.fam, R.cap.wt); ctx.restore(); }
   ctx.save(); ctx.font = `700 ${fs}px "Courier New", ui-monospace, monospace`; ctx.textAlign = 'right'; ctx.textBaseline = 'alphabetic';
   if (box) { const g = R.H * 0.012, sw = ctx.measureText(txt).width, top = box.y - box.ph / 2; if (x > box.x - box.pw / 2 - g && x - sw < box.x + box.pw / 2 + g && y > top - g && y - fs * 0.8 < box.y + box.ph / 2 + g) y = top - g - fs * 0.15; }

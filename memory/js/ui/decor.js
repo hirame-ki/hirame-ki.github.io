@@ -1,4 +1,4 @@
-// 3단계 꾸미기 (PRD 4.3): 접고 펴는 옵션창 4개(프레임, 전환 효과, 특수효과, 색감)와 날짜 도장.
+// 3단계 꾸미기 (PRD 4.3): 접고 펴는 옵션창 4개(프레임, 전환 효과, 특수효과, 색감)와 날짜 도장, 날짜 글.
 // - 처음에는 모두 닫혀 있고(12-11 사용자 요청: 프레임이 펼쳐져 있으면 아래 옵션창이 있는지 안 보임), 머리를 누르면 펼쳐진다.
 //   한 번에 하나만 열리고, 닫힌 머리에는 지금 고른 값의 이름과 작은 썸네일이 보인다(F3-1).
 // - 모든 선택지는 미리보기 타일(160×90)이다. 고른 타일은 체크 아이콘과 테두리를 단다(F3-2).
@@ -126,7 +126,7 @@ function grid(label, role) {
   return g;
 }
 
-let frameTiles, transTiles, fxTiles, lookTiles, speedBtns, modeBtns, transHint, stampSw;
+let frameTiles, transTiles, fxTiles, lookTiles, speedBtns, modeBtns, transHint, stampSw, datesSw;
 
 function buildFrame(inner) {
   const g = grid('프레임', 'radio');
@@ -247,7 +247,30 @@ function buildStamp(host) {
   stampSw.innerHTML = '<i></i>';
   stampSw.addEventListener('click', () => { S.opt.stamp = !stampOn(); afterPick('photo'); });
   box.append(stampSw, txt, pair);
-  host.append(box);
+  host.append(box, buildDates());
+}
+
+// 날짜 글 (F3-11, 12-23 사용자 요청): 테마가 사진 곁에 쓰는 찍은 날짜(「6월 16일」, 큰 날짜 숫자, 요일)를 켜고 끈다. 날짜 도장과는 따로다.
+// 자리가 테마마다 달라 작은 그림은 두지 않는다. 누르면 무대가 다음 사진으로 가서 바로 보여 준다.
+function buildDates() {
+  const box = document.createElement('div'), txt = document.createElement('div'), b = document.createElement('b'), d = document.createElement('span');
+  box.className = 'stamp-row solo';
+  txt.className = 'stamp-text';
+  b.id = 'datesLabel';
+  b.textContent = '날짜 글';
+  d.className = 'hint small';
+  d.textContent = '사진 곁에 찍은 날짜를 「6월 16일」처럼 써요. 다른 달로 옮긴 사진에는 쓰지 않아요.';
+  txt.append(b, d);
+  datesSw = document.createElement('button');
+  datesSw.type = 'button';
+  datesSw.className = 'switch';
+  datesSw.id = 'datesSwitch';
+  datesSw.setAttribute('role', 'switch');
+  datesSw.setAttribute('aria-labelledby', 'datesLabel');
+  datesSw.innerHTML = '<i></i>';
+  datesSw.addEventListener('click', () => { S.opt.dates = S.opt.dates === false; afterPick('photo'); });
+  box.append(datesSw, txt);
+  return box;
 }
 
 function afterPick(where, name) {
@@ -275,6 +298,7 @@ export function syncDecor() {
   for (const b of lookTiles) check(b, b.dataset.key === S.opt.look);
   lookTiles[0].querySelector('.tile-name').textContent = `테마 기본 · ${LOOKS[T.look]}`;
   stampSw.setAttribute('aria-checked', String(!!stampOn()));
+  datesSw.setAttribute('aria-checked', String(S.opt.dates !== false));
   for (const g of document.querySelectorAll('#decor [role="radiogroup"]')) syncRadios(g);
   // 닫힌 머리: 지금 값 이름 + 그 타일의 작은 썸네일
   const heads = {
