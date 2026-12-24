@@ -8,8 +8,10 @@
 // - 영상은 두 번 누르기, 왼쪽 위 영상 표시, Enter 메뉴로 '쓸 부분 고르기' 창을 연다(F1-15, clip.js). 고른 것도 Ctrl+Z로 되돌린다.
 // - 사진은 두 번 누르기나 Enter 메뉴로 '사진 다듬기' 창을 열어 한 줄 문구와 중심을 정한다(F1-17, photo.js). Ctrl+Z로 되돌린다.
 // - '사진 정리'(F1-18, tidy.js)는 비슷한 사진과 달마다 넘치는 사진을 한 번에 뺀다.
+// - 연도별·월별 정리(F1-21, 12-24 사용자 요청): 칸은 월별 정리를 켜면 달(gkey), 끄면 해(학년도)다(state.js 의 binOf).
+//   연도별 정리를 켜면 사진이 있는 해를 모두 늘어놓고 '학년도 밖' 칸이 없다. 둘 다 켜면 해마다 머리(해 챕터 제목)와 열두 달 칸을 둔다.
 import { $, toast, fmt, mk, clamp, reducedMotion, SOFT } from '../util.js';
-import { S, UI, chapSub, yearKeys, inYear, byOrder, emit, clipOf } from '../state.js';
+import { S, UI, chapSub, yearKeys, inScope, binOf, isYearKey, shownYears, syOf, gkeyIn, byOrder, emit, clipOf } from '../state.js';
 import { cover, asSrc } from '../engine/draw.js';
 import { icon } from './icons.js';
 import { STEP } from './stepper.js';
@@ -25,12 +27,17 @@ const undo = [];
 let anchor = null, openKey = null, focusAfter = null, drag = null, menu = null, suppressClick = false, pendingRender = false;
 
 const byId = (id) => S.items.find((i) => i.id === +id);
-const keyOf = (it) => (inYear(it) ? it.gkey : 'out');
+const keyOf = (it) => (inScope(it) ? binOf(it) : 'out');
+const byM = () => S.opt.byMonth !== false, byY = () => !!S.opt.byYear;
 const listOf = (key) => S.items.filter((i) => keyOf(i) === key).sort(byOrder);
 const keyFrom = (el) => { const k = el.closest('[data-key]').dataset.key; return k === 'out' ? 'out' : +k; };
 const isTyping = (el) => !!(el && el.closest && el.closest('input, textarea, select, [contenteditable="true"]'));
 const orderedSel = () => S.items.filter((i) => sel.has(i.id)).sort(byOrder).map((i) => i.id);
-const monthName = (key) => (key === 'out' ? '학년도 밖' : (key % 100) + '월');
+// 칸 이름: '3월', 여러 해를 늘어놓았으면 '2021년 3월', 해 칸은 '2021학년도'
+const monthName = (key) => (key === 'out' ? '학년도 밖' : isYearKey(key) ? key + '학년도' : (byY() ? Math.floor(key / 100) + '년 ' : '') + (key % 100) + '월');
+const shortName = (key) => (key === 'out' || isYearKey(key) ? monthName(key) : (key % 100) + '월'); // 칸 머리의 딱지
+const unitName = () => (byM() ? '달' : '해');
+const allName = () => (byM() || byY() ? `모든 ${unitName()}` : '돌아가기');
 function countText(list) { const v = list.filter((i) => i.type === 'video').length, p = list.length - v; return v && p ? `${p}장 · 영상 ${v}` : v ? `영상 ${v}개` : `${p}장`; }
 function thing(ids) { if (ids.length > 1) return `${ids.length}개를`; const it = byId(ids[0]); return it && it.type === 'video' ? '영상을' : '사진을'; }
 const tt = (t) => fmtT(t).replace(/\.0$/, '');
@@ -60,10 +67,19 @@ export function renderBoard() {
   host.classList.toggle('expanded', openKey != null);
   if (openKey != null) host.append(openView(openKey));
   else {
-    const grid = document.createElement('div');
-    grid.className = 'mgrid';
-    for (const key of yearKeys(S.year)) grid.append(monthCell(key, listOf(key)));
-    host.append(grid);
+    if (byM()) for (const y of shownYears()) {
+      if (byY()) host.append(yearHead(y));
+      const grid = document.createElement('div');
+      grid.className = 'mgrid';
+      for (const key of yearKeys(y)) grid.append(monthCell(key, listOf(key)));
+      host.append(grid);
+    } else {
+      // 월별 정리를 끄면 해마다 넓은 칸 하나
+      const grid = document.createElement('div');
+      grid.className = 'mgrid ygrid';
+      for (const y of shownYears()) grid.append(monthCell(y, listOf(y)));
+      host.append(grid);
+    }
     const out = listOf('out');
     if (out.length) host.append(monthCell('out', out));
   }
@@ -72,15 +88,26 @@ export function renderBoard() {
   restoreFocus(prev);
 }
 
+// 해 머리(연도별·월별 정리를 모두 켰을 때): '2021학년도', 장수, 해 챕터 제목. 사진을 놓는 칸은 아니다(hitTest 가 지나친다).
+function yearHead(y) {
+  const list = S.items.filter((i) => syOf(i.gkey) === y), head = document.createElement('div'), name = document.createElement('p');
+  head.className = 'yhead';
+  head.dataset.key = String(y);
+  name.className = 'mname big';
+  name.innerHTML = `<b>${monthName(y)}</b><span class="mcount">${countText(list)}</span>`;
+  head.append(name, titleInput(y, false));
+  return head;
+}
+
 function monthCell(key, list) {
-  const out = key === 'out', lim = out ? OUT_LIMIT : LIMIT, sec = document.createElement('section');
-  sec.className = 'mcell' + (out ? ' out' : '') + (list.length ? '' : ' empty');
+  const out = key === 'out', wide = out || isYearKey(key), lim = wide ? OUT_LIMIT : LIMIT, sec = document.createElement('section');
+  sec.className = 'mcell' + (out ? ' out' : '') + (isYearKey(key) ? ' ycell' : '') + (list.length ? '' : ' empty');
   sec.dataset.key = String(key);
   sec.setAttribute('aria-label', `${monthName(key)}, ${list.length}개`);
   const head = document.createElement('div'), name = document.createElement(list.length ? 'button' : 'span');
   head.className = 'mhead';
   name.className = 'mname';
-  name.innerHTML = `<b>${monthName(key)}</b><span class="mcount">${countText(list)}</span>`;
+  name.innerHTML = `<b>${shortName(key)}</b><span class="mcount">${countText(list)}</span>`;
   if (list.length) { name.type = 'button'; name.dataset.act = 'open'; name.setAttribute('aria-label', `${monthName(key)} ${list.length}개, 펼쳐서 순서 정하기`); }
   head.append(name);
   if (list.length > lim) {
@@ -96,9 +123,9 @@ function monthCell(key, list) {
   if (out) {
     const p = document.createElement('p');
     p.className = 'mhint';
-    p.textContent = '영상에 들어가지 않아요. 달 칸으로 끌어 옮기면 들어가요.';
+    p.textContent = `영상에 들어가지 않아요. ${unitName()} 칸으로 끌어 옮기면 들어가요.`;
     sec.append(p);
-  } else if (list.length) sec.append(titleInput(key, false));
+  } else if (list.length) { if (byM() || byY()) sec.append(titleInput(key, false)); } // 둘 다 끄면 챕터가 없어 제목 칸도 없다
   else {
     const p = document.createElement('p');
     p.className = 'mempty';
@@ -118,13 +145,14 @@ function openView(key) {
   back.type = 'button';
   back.className = 'btn ghost';
   back.dataset.act = 'close';
-  back.innerHTML = `${icon('arrow-left', { size: 20 })}모든 달`;
+  back.innerHTML = `${icon('arrow-left', { size: 20 })}${allName()}`;
   name.className = 'mname big';
   name.innerHTML = `<b>${monthName(key)}</b><span class="mcount">${countText(list)}</span>`;
   head.append(back, name);
-  if (key !== 'out') head.append(titleInput(key, true));
+  if (key !== 'out' && (byM() || byY())) head.append(titleInput(key, true));
   help.className = 'mhint';
-  help.textContent = key === 'out' ? '영상에 들어가지 않아요. 아래 월 타임라인에 놓거나 Enter를 눌러 월 옮기기를 쓰면 그 달로 들어가요.' : '끌어서 순서를 바꿔요. 다른 달로 옮기려면 아래 월 타임라인에 놓거나, 사진에서 Enter를 눌러 월 옮기기를 써요.';
+  const u = unitName(), mv = byM() ? '월 옮기기' : '옮기기', line = byY() ? '아래 타임라인에 놓거나, ' : byM() ? '아래 월 타임라인에 놓거나, ' : '';
+  help.textContent = key === 'out' ? `영상에 들어가지 않아요. ${line}Enter를 눌러 ${mv}를 쓰면 영상에 들어가요.` : byM() || byY() ? `끌어서 순서를 바꿔요. 다른 ${u}로 옮기려면 ${line}사진에서 Enter를 눌러 ${mv}를 써요.` : '끌어서 순서를 바꿔요.';
   sec.append(head, listbox(list, key, true), help);
   return sec;
 }
@@ -255,27 +283,47 @@ function release(e) {
   for (const { it } of e.items) { try { if (it.thumb && it.thumb.close) it.thumb.close(); if (it.input && it.input.dispose) it.input.dispose(); } catch (er) { /* 이미 닫힘 */ } }
 }
 export function clearUndo() { while (undo.length) release(undo.pop()); clearSel(); openKey = null; }
+// 칸이 바뀔 때(연도별·월별 정리를 켜고 끌 때): 고른 것과 펼친 칸을 푼다. 되돌리기 기록은 그대로 쓴다(달과 순서 값은 같은 뜻이다).
+export function resetBoardView() { closeMenu(false); clearSel(); openKey = null; }
 
-// ids 를 key 달의 index 자리(옮기는 사진을 뺀 목록 기준)에 넣는다. 날짜(it.date)는 바꾸지 않는다.
+// ids 를 key 칸의 index 자리(옮기는 사진을 뺀 목록 기준)에 넣는다. 날짜(it.date)는 바꾸지 않는다.
+// key 가 달 칸이면 그 달로, 해 칸이면(월별 정리를 끈 보드) 놓은 자리 앞 사진의 달로(없으면 뒤 사진의 달, 빈 해면 3월) 넣는다.
+// 다만 해 칸에서 옮기는 사진의 달이 앞뒤 사진의 달 사이에 있으면 이미 그 자리이므로 아무것도 바꾸지 않고, 뒤 사진과 같은 달이면 그 달에 둔다
+// (달이 바뀌면 찍은 날짜 글이 빠지므로, F3-11, 꼭 바꿔야 할 때만 바꾼다).
+// 달 칸을 늘어놓은 보드에서 해를 받으면(여러 해의 타임라인에 놓기, 메뉴의 다른 해) 달은 그대로 두고 해만 바꾼다.
 export function moveItems(ids, key, index = Infinity) {
   const items = ids.map(byId).filter(Boolean);
   if (!items.length || key === 'out') return false;
+  if (isYearKey(key) && byM()) return moveToYear(items, key);
   const old = items.map((it) => ({ it, gkey: it.gkey, sk: it.sk, placed: it.placed })), was = listOf(key).map((i) => i.id).join();
-  const rest = S.items.filter((i) => i.gkey === key && !items.includes(i)).sort(byOrder), at = clamp(index, 0, rest.length);
-  const prev = rest[at - 1], next = rest[at], n = items.length;
-  if (prev && next && !(next.sk - prev.sk > 1e-3)) {
+  const all = listOf(key).filter((i) => !items.includes(i)), ai = clamp(index, 0, all.length), p0 = all[ai - 1], n0 = all[ai];
+  const lo = p0 ? p0.gkey : -Infinity, hi = n0 ? n0.gkey : Infinity, stay = isYearKey(key) && items.every((it) => syOf(it.gkey) === key && it.gkey > lo && it.gkey < hi);
+  const g = !isYearKey(key) ? key : n0 && items.every((it) => it.gkey === n0.gkey) ? n0.gkey : p0 ? p0.gkey : n0 ? n0.gkey : gkeyIn(key, 3);
+  const rest = S.items.filter((i) => i.gkey === g && !items.includes(i)).sort(byOrder);
+  const prev = p0 && p0.gkey === g ? p0 : null, next = n0 && n0.gkey === g ? n0 : null, at = next ? rest.indexOf(next) : prev ? rest.indexOf(prev) + 1 : rest.length, n = items.length;
+  if (stay) { /* 제 달이 앞뒤 달 사이: 그대로 */ } else if (prev && next && !(next.sk - prev.sk > 1e-3)) {
     // 같은 초에 찍은 사진(연사) 사이: 사이 값이 없으므로 그 달의 순서 값을 차례대로 다시 매긴다(되돌리기에 함께 적는다).
     for (const r of rest) old.push({ it: r, gkey: r.gkey, sk: r.sk, placed: r.placed });
     const base = rest[0].sk;
-    [...rest.slice(0, at), ...items, ...rest.slice(at)].forEach((it, k) => { it.gkey = key; it.sk = base + k; });
+    [...rest.slice(0, at), ...items, ...rest.slice(at)].forEach((it, k) => { it.gkey = g; it.sk = base + k; });
   } else if (prev || next) {
     const a = prev ? prev.sk : next.sk - 1000 * (n + 1), b = next ? next.sk : prev.sk + 1000 * (n + 1);
-    items.forEach((it, k) => { it.gkey = key; it.sk = a + ((b - a) * (k + 1)) / (n + 1); });
-  } else for (const it of items) it.gkey = key;
-  if (old.every((o) => o.gkey === key) && listOf(key).map((i) => i.id).join() === was) { for (const o of old) { o.it.gkey = o.gkey; o.it.sk = o.sk; } return false; }
+    items.forEach((it, k) => { it.gkey = g; it.sk = a + ((b - a) * (k + 1)) / (n + 1); });
+  } else for (const it of items) it.gkey = g;
+  if (old.every((o) => o.gkey === o.it.gkey) && listOf(key).map((i) => i.id).join() === was) { for (const o of old) { o.it.gkey = o.gkey; o.it.sk = o.sk; } return false; }
   // 사용자가 달을 정해 준 사진은 '날짜 확인 필요'에서 뺀다(날짜 자체는 여전히 추정이라 날짜 글은 그리지 않는다).
   for (const it of items) if (it.guessed) it.placed = true;
   pushUndo({ kind: 'move', changes: old });
+  emit('items');
+  return true;
+}
+
+// 달은 그대로 두고 해만 y 학년도로 바꾼다(순서 값은 그대로).
+function moveToYear(items, y) {
+  const ch = items.filter((it) => it.gkey !== gkeyIn(y, it.gkey % 100));
+  if (!ch.length) return false;
+  pushUndo({ kind: 'move', changes: ch.map((it) => ({ it, gkey: it.gkey, sk: it.sk, placed: it.placed })) });
+  for (const it of ch) { it.gkey = gkeyIn(y, it.gkey % 100); if (it.guessed) it.placed = true; }
   emit('items');
   return true;
 }
@@ -365,7 +413,7 @@ export function closeMonth() {
 // 월 타임라인을 누르면: 펼친 상태면 그 달을 펼치고, 아니면 보드의 그 칸으로 간다.
 export function goMonth(key) {
   if (openKey != null) { if (listOf(key).length) { openMonth(key); return; } closeMonth(); }
-  const c = $(`#months .mcell[data-key="${key}"]`);
+  const c = $(`#months [data-key="${key}"]`);
   if (!c) return;
   c.scrollIntoView({ block: 'nearest', behavior: reducedMotion() ? 'auto' : 'smooth' });
   flash([c]);
@@ -392,7 +440,8 @@ function openMenu(th, at) {
   const one = ids.length === 1 ? byId(ids[0]) : null;
   m.className = 'menu';
   m.setAttribute('role', 'menu');
-  m.setAttribute('aria-label', clipable(one) ? '쓸 부분 고르기와 월 옮기기' : photoable(one) ? '문구·중심 정하기와 월 옮기기' : `${ids.length > 1 ? ids.length + '개 ' : ''}월 옮기기`);
+  const mv = byM() ? '월 옮기기' : '옮기기';
+  m.setAttribute('aria-label', clipable(one) ? `쓸 부분 고르기와 ${mv}` : photoable(one) ? `문구·중심 정하기와 ${mv}` : `${ids.length > 1 ? ids.length + '개 ' : ''}${mv}`);
   if (photoable(one)) { // 사진 하나면 맨 위에 '문구·중심 정하기'
     const b = document.createElement('button'), sep = document.createElement('div'), sub = document.createElement('span');
     b.type = 'button';
@@ -422,10 +471,21 @@ function openMenu(th, at) {
   }
   title.className = 'menu-title';
   title.setAttribute('aria-hidden', 'true');
-  title.textContent = ids.length > 1 ? `${ids.length}개를 옮길 달` : '옮길 달';
+  // 옮길 곳: 달 칸이면 그 사진이 놓인 해의 열두 달(여러 해를 늘어놓았으면 그 아래에 다른 해), 해 칸이면 해들
+  const y0 = byY() ? syOf(byId(ids[0]).gkey) : S.year, years = shownYears();
+  const targets = byM() ? [...yearKeys(y0), ...(byY() ? years.filter((y) => y !== y0) : [])] : years;
+  title.textContent = (ids.length > 1 ? `${ids.length}개를 옮길 ${unitName()}` : `옮길 ${unitName()}`) + (byM() && byY() ? ` · ${y0}학년도` : '');
   m.append(title);
   let focusEl = null;
-  for (const key of yearKeys(S.year)) {
+  for (const key of targets) {
+    if (byM() && isYearKey(key)) { // 다른 해: 달은 그대로 두고 해만 바꾼다
+      if (key === targets.find(isYearKey)) { const sep = document.createElement('div'); sep.className = 'menu-sep'; sep.setAttribute('role', 'separator'); m.append(sep); }
+      const b = document.createElement('button');
+      b.type = 'button'; b.className = 'menu-item'; b.setAttribute('role', 'menuitem'); b.tabIndex = -1; b.dataset.key = String(key);
+      b.innerHTML = `<span>${key}학년도로</span><span class="menu-sub">같은 달</span>`;
+      m.append(b);
+      continue;
+    }
     const b = document.createElement('button'), here = cur.size === 1 && cur.has(key);
     b.type = 'button';
     b.className = 'menu-item';
@@ -433,7 +493,7 @@ function openMenu(th, at) {
     b.tabIndex = -1;
     b.dataset.key = String(key);
     const confirm = here && ids.every((x) => needsCheck(byId(x)));
-    b.innerHTML = `<span>${key % 100}월</span><span class="menu-sub">${confirm ? '이 달이 맞아요' : here ? '지금 달' : listOf(key).length + '개'}</span>`;
+    b.innerHTML = `<span>${shortName(key)}</span><span class="menu-sub">${confirm ? `이 ${unitName()}가 맞아요`.replace('달가', '달이') : here ? `지금 ${unitName()}` : listOf(key).length + '개'}</span>`;
     if (confirm) { b.dataset.act = 'confirm'; focusEl = b; }
     else if (here) { b.setAttribute('aria-disabled', 'true'); focusEl = b; }
     m.append(b);
@@ -475,11 +535,11 @@ function choose(b) {
   if (!b || !menu || b.getAttribute('aria-disabled') === 'true') return;
   if (b.dataset.act === 'clip') { clipFor(byId(menu.ids[0])); return; }
   if (b.dataset.act === 'photo') { photoFor(byId(menu.ids[0])); return; }
-  if (b.dataset.act === 'confirm') { const its = menu.ids.map(byId).filter(Boolean); closeMenu(true); pushUndo({ kind: 'move', changes: its.map((it) => ({ it, gkey: it.gkey, sk: it.sk, placed: it.placed })) }); for (const it of its) it.placed = true; emit('items'); toast('이 달로 정했어요.'); return; }
+  if (b.dataset.act === 'confirm') { const its = menu.ids.map(byId).filter(Boolean); closeMenu(true); pushUndo({ kind: 'move', changes: its.map((it) => ({ it, gkey: it.gkey, sk: it.sk, placed: it.placed })) }); for (const it of its) it.placed = true; emit('items'); toast(`이 ${unitName()}로 정했어요.`); return; }
   const key = +b.dataset.key, { th, ids } = menu, word = thing(ids);
   focusNeighbor(th, ids);
   closeMenu(false);
-  if (moveItems(ids, key)) toast(`${word} ${key % 100}월로 옮겼어요.`);
+  if (moveItems(ids, key)) toast(`${word} ${monthName(key)}로 옮겼어요.`);
 }
 
 /* ---------- 끌어서 옮기기 (F1-6, F1-7) ---------- */
@@ -556,7 +616,7 @@ function hitTest(x, y) {
   const tl = el.closest('#timeline .tl-cell');
   if (tl) return { key: +tl.dataset.key, index: Infinity, tl };
   const box = el.closest('#months [data-key]');
-  if (!box) return null;
+  if (!box || box.classList.contains('yhead')) return null; // 해 머리는 놓는 칸이 아니다
   const key = keyFrom(box);
   if (key === 'out') return null; // '학년도 밖'으로는 옮기지 않는다
   const th = el.closest('.th'), lb = el.closest('.mthumbs');
@@ -603,7 +663,7 @@ function onUp(e) {
   endDrag();
   if (!t || t.self || t.key == null) return;
   const from = new Set(d.ids.map((id) => keyOf(byId(id)))), same = from.size === 1 && from.has(t.key);
-  if (moveItems(d.ids, t.key, indexFor(t, d.ids))) toast(same ? '순서를 바꿨어요.' : `${thing(d.ids)} ${t.key % 100}월로 옮겼어요.`);
+  if (moveItems(d.ids, t.key, indexFor(t, d.ids))) toast(same ? '순서를 바꿨어요.' : `${thing(d.ids)} ${monthName(t.key)}로 옮겼어요.`);
 }
 function onCancel(e) { if (drag && e.pointerId === drag.pid) endDrag(); }
 function endDrag() {
@@ -717,7 +777,7 @@ export function bindBoard() {
     th.focus();
     openMenu(th, { x: e.clientX, y: e.clientY });
   });
-  $('#board').addEventListener('click', (e) => { if (!e.target.closest('.th, .mcell, .mopen')) clearSel(); });
+  $('#board').addEventListener('click', (e) => { if (!e.target.closest('.th, .mcell, .mopen, .yhead')) clearSel(); });
   $('#board').addEventListener('scroll', () => closeMenu(false), { passive: true });
   addEventListener('resize', () => closeMenu(false));
   // 길게 눌러 끄는 동안 화면이 스크롤되지 않게 한다(터치).

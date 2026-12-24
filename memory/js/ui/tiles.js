@@ -22,7 +22,8 @@ const zoomR = () => ZOOM || (ZOOM = new Renderer(MW * 2, MH * 2, 'mini'));
 // 잘라 쓰는 타일(crop)과 큰 타일(big: 테마 카드. 휴대폰에서는 화면 너비만큼 크게 보인다)은 두 배 크기 렌더러로 그린다.
 const rendererOf = (spec) => (spec.crop || spec.big ? zoomR() : mini());
 
-const BASE = { trans: [], speed: 'mid', frame: 'theme', fx: 'none', look: 'theme', stamp: false, dates: true, psec: 3, fit: false, beat: false };
+// byMonth·byYear: 타일은 늘 한 해의 달 챕터로 그린다(연도별·월별 정리와 상관없이 같은 그림).
+const BASE = { trans: [], speed: 'mid', frame: 'theme', fx: 'none', look: 'theme', stamp: false, dates: true, byMonth: true, byYear: false, psec: 3, fit: false, beat: false };
 
 /* ---------- 대표 사진 ---------- */
 let fallback = null, repList = null, repSeen = '';

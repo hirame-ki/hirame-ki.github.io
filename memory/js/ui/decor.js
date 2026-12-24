@@ -251,6 +251,7 @@ function buildStamp(host) {
 }
 
 // 날짜 글 (F3-11, 12-23 사용자 요청): 테마가 사진 곁에 쓰는 찍은 날짜(「6월 16일」, 큰 날짜 숫자, 요일)를 켜고 끈다. 날짜 도장과는 따로다.
+// 끄면 날짜 자리에 사진 번호가 대신 나오지 않게 번호('No. 003', '3 / 12')도 함께 쓰지 않는다(themes2.js 의 nLab, 12-23 사용자 요청).
 // 자리가 테마마다 달라 작은 그림은 두지 않는다. 누르면 무대가 다음 사진으로 가서 바로 보여 준다.
 function buildDates() {
   const box = document.createElement('div'), txt = document.createElement('div'), b = document.createElement('b'), d = document.createElement('span');
@@ -259,7 +260,7 @@ function buildDates() {
   b.id = 'datesLabel';
   b.textContent = '날짜 글';
   d.className = 'hint small';
-  d.textContent = '사진 곁에 찍은 날짜를 「6월 16일」처럼 써요. 다른 달로 옮긴 사진에는 쓰지 않아요.';
+  d.textContent = '사진 곁에 찍은 날짜를 「6월 16일」처럼 써요. 끄면 날짜도 사진 번호도 나오지 않아요.';
   txt.append(b, d);
   datesSw = document.createElement('button');
   datesSw.type = 'button';

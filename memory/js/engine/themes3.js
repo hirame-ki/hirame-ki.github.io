@@ -17,7 +17,7 @@
 import { clamp, lerp, smooth, easeOut, TAU, rng } from '../util.js';
 import { S, chapSub, stampOn } from '../state.js';
 import { rr, cover, fitFont, star4, stamp } from './draw.js';
-import { F, bigF, midF, PAPER_FX, MON, WD, halves, srcOf, bigSrc, backOut, gtime, kOf, dOf, mdOf, mLab, capOn, pad2, pad3, firsts, fyOf, yearSpan, dims, px1, ordOf, font, boxOf, photo, pic, rise, spaced, sticker, plainWrite } from './themes2.js';
+import { F, bigF, midF, PAPER_FX, MON, WD, halves, srcOf, bigSrc, backOut, gtime, kOf, dOf, mdOf, mLab, nLab, capOn, pad2, pad3, firsts, fyOf, lyOf, yearSpan, cLab, cMon, cYear, cap1, cNum, cUnit, cFit, cRise, dims, px1, ordOf, font, boxOf, photo, pic, rise, spaced, sticker, plainWrite } from './themes2.js';
 
 const FR = F.round; // 둥근 글자
 const FH = F.hand; // 손글씨
@@ -92,8 +92,8 @@ const disc = {
   chapter(R, ctx, s, lt) {
     const { W, H, m } = dims(R), g = gtime(s, lt), r = m * 0.55, k = easeOut(lt / 0.9), x0 = W * 0.06, y0 = H * 0.45, size = m * 0.34, sub = chapSub(s.key);
     ctx.fillStyle = DISC.bg; ctx.fillRect(0, 0, W, H);
-    vinyl(ctx, W * 0.8 + (1 - k) * m * 0.25, H * 0.56, r, g * 0.9 - (1 - k) * 2, discCol(s.month), MON[s.month] || '');
-    ctx.fillStyle = DISC.ink; ctx.textAlign = 'left'; ctx.textBaseline = 'middle'; font(ctx, 800, size, bigF('disc')); rise(ctx, s.month + '월', x0, y0, size, easeOut(lt / 0.8));
+    vinyl(ctx, W * 0.8 + (1 - k) * m * 0.25, H * 0.56, r, g * 0.9 - (1 - k) * 2, discCol(s.month), cMon(s));
+    ctx.fillStyle = DISC.ink; ctx.textAlign = 'left'; ctx.textBaseline = 'middle'; font(ctx, 800, size, bigF('disc')); cRise(ctx, s, x0, y0, size, easeOut(lt / 0.8));
     ctx.save(); ctx.globalAlpha = easeOut((lt - 0.45) / 0.6); ctx.fillStyle = DISC.gray; font(ctx, 'italic 400', m * 0.045, F.it); ctx.fillText('Track ' + pad2(chapNo(R, s)), x0 + m * 0.012, y0 - size * 0.68);
     ctx.fillStyle = DISC.ink; fitFont(ctx, sub, midF(F.sans), 600, m * 0.046, W * 0.4); ctx.fillText(sub, x0 + m * 0.012, y0 + size * 0.7); ctx.restore();
   },
@@ -106,7 +106,7 @@ const disc = {
     ctx.fillStyle = 'rgba(20,22,28,.14)'; ctx.fillRect(x + m * 0.01, y + m * 0.014, w, h);
     ctx.save(); ctx.beginPath(); ctx.rect(x, y, w, h); ctx.clip(); photo(ctx, s, lt, src, x, y, w, h); ctx.restore(); ctx.restore();
     ctx.save(); ctx.globalAlpha = easeOut((lt - 0.35) / 0.6); ctx.textBaseline = 'middle'; ctx.textAlign = 'left'; ctx.fillStyle = DISC.ink; font(ctx, 700, m * 0.034, F.sans); ctx.fillText(d ? mdOf(d) : mLab(s), x, y + h + m * 0.06);
-    ctx.fillStyle = DISC.gray; font(ctx, 'italic 400', m * 0.036, F.it); ctx.textAlign = 'right'; ctx.fillText(`No. ${n} of ${total}`, x + w, y + h + m * 0.06); ctx.restore();
+    ctx.fillStyle = DISC.gray; font(ctx, 'italic 400', m * 0.036, F.it); ctx.textAlign = 'right'; ctx.fillText(nLab(`No. ${n} of ${total}`), x + w, y + h + m * 0.06); ctx.restore();
     if (stampOn()) stamp(R, ctx, it, x + w - m * 0.02, y + h - m * 0.025);
   },
 };
@@ -137,14 +137,14 @@ function cursor(ctx, x, y, z) {
   ctx.save(); ctx.translate(x, y); ctx.scale(z, z); ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(0, 1); ctx.lineTo(0.27, 0.76); ctx.lineTo(0.46, 1.16); ctx.lineTo(0.6, 1.09); ctx.lineTo(0.42, 0.7); ctx.lineTo(0.74, 0.7); ctx.closePath();
   ctx.fillStyle = WIN.white; ctx.fill(); ctx.strokeStyle = WIN.ink; ctx.lineWidth = 0.075; ctx.lineJoin = 'round'; ctx.stroke(); ctx.restore();
 }
-const fileName = (it, d, n) => (d ? `${d.getFullYear()}-${pad2(d.getMonth() + 1)}-${pad2(d.getDate())}` : '사진_' + pad3(n)) + (it && it.type === 'video' ? '.mp4' : '.jpg');
+const fileName = (it, d, n) => { const t = d ? `${d.getFullYear()}-${pad2(d.getMonth() + 1)}-${pad2(d.getDate())}` : nLab('사진_' + pad3(n)); return t && t + (it && it.type === 'video' ? '.mp4' : '.jpg'); };
 const windowT = {
   intro(R, ctx, s, lt) {
     const { W, H, m } = dims(R), its = firsts(R, 2), chaps = ((R.plan && R.plan.segs) || []).filter((x) => x.kind === 'chapter').slice(0, 4);
     winDesk(R, ctx, S.opt.sub, yearSpan(R));
     chaps.forEach((c, i) => {
       const fw = m * 0.105, cx = W * 0.075, cy = m * 0.17 + i * m * 0.185;
-      pop(ctx, cx, cy, backOut((lt - 0.15 - i * 0.09) / 0.5), () => { folder(R, ctx, -fw / 2, -fw * 0.36, fw, WIN.bars[i % 4]); ctx.fillStyle = WIN.ink; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; font(ctx, 700, m * 0.026, F.sans); ctx.fillText(c.month + '월', 0, fw * 0.36 + m * 0.032); });
+      pop(ctx, cx, cy, backOut((lt - 0.15 - i * 0.09) / 0.5), () => { folder(R, ctx, -fw / 2, -fw * 0.36, fw, WIN.bars[i % 4]); ctx.fillStyle = WIN.ink; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; font(ctx, 700, m * 0.026, F.sans); ctx.fillText(cLab(c), 0, fw * 0.36 + m * 0.032); });
     });
     const spots = [[W * 0.31, H * 0.31, m * 0.6, m * 0.44, 1], [W * 0.77, H * 0.71, m * 0.5, m * 0.4, 3]];
     its.forEach((it, i) => { const [cx, cy, w, h, c] = spots[i], t = srcOf(it); pop(ctx, cx, cy, backOut((lt - 0.3 - i * 0.15) / 0.55), () => win(R, ctx, -w / 2, -h / 2, w, h, WIN.bars[c], fileName(it, dOf(it), i + 1), (x, y, pw, ph) => { if (t) cover(ctx, t, x, y, pw, ph); })); });
@@ -161,10 +161,10 @@ const windowT = {
   },
   chapter(R, ctx, s, lt) {
     const { W, H, m } = dims(R), fw = m * 0.56, cx = W / 2, cy = H * 0.47, sub = chapSub(s.key), cnt = (s.items || []).length, col = WIN.bars[(s.month || 0) % 4];
-    winDesk(R, ctx, S.opt.sub, MON[s.month] || '');
+    winDesk(R, ctx, S.opt.sub, cMon(s));
     pop(ctx, cx, cy, lerp(0.8, 1, backOut(lt / 0.6)), () => {
       const o = m * 0.014; ctx.save(); ctx.translate(o, o); folder(R, ctx, -fw / 2, -fw * 0.36, fw, WIN.ink); ctx.restore(); folder(R, ctx, -fw / 2, -fw * 0.36, fw, col);
-      ctx.fillStyle = WIN.ink; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; font(ctx, 800, m * 0.2, bigF('window')); ctx.fillText(s.month + '월', 0, fw * 0.075);
+      ctx.fillStyle = WIN.ink; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; font(ctx, 800, m * 0.2, bigF('window')); const f = cFit(ctx, s); ctx.translate(0, fw * 0.075); ctx.scale(f, f); ctx.fillText(cLab(s), 0, 0);
     });
     ctx.save(); ctx.globalAlpha = easeOut((lt - 0.4) / 0.6); ctx.fillStyle = WIN.ink; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; fitFont(ctx, sub, midF(F.sans), 700, m * 0.046, W * 0.7); ctx.fillText(sub, cx, cy + fw * 0.36 + m * 0.085);
     font(ctx, 600, m * 0.024, F.sans); if (cnt) ctx.fillText(`항목 ${cnt}개`, cx, cy + fw * 0.36 + m * 0.14); ctx.restore();
@@ -179,7 +179,7 @@ const windowT = {
     pop(ctx, cx, cy, k, () => win(R, ctx, -w / 2, -wh / 2, w, wh, WIN.bars[n % 4], fileName(it, d, n), (x, y, pw, ph) => {
       photo(ctx, s, lt, src, x, y, pw, h);
       ctx.fillStyle = WIN.white; ctx.fillRect(x, y + h, pw, sb); ctx.fillStyle = WIN.ink; ctx.fillRect(x, y + h, pw, Math.max(1.5, m * 0.004));
-      ctx.textBaseline = 'middle'; font(ctx, 600, m * 0.022, F.sans); ctx.textAlign = 'left'; ctx.fillText(`${n} / ${total}`, x + m * 0.02, y + h + sb * 0.56);
+      ctx.textBaseline = 'middle'; font(ctx, 600, m * 0.022, F.sans); ctx.textAlign = 'left'; ctx.fillText(nLab(`${n} / ${total}`), x + m * 0.02, y + h + sb * 0.56);
       ctx.textAlign = 'right'; ctx.fillText(d ? mdOf(d) : mLab(s), x + pw - m * 0.02, y + h + sb * 0.56);
     }));
     ctx.restore();
@@ -214,7 +214,7 @@ const field = {
     sticker(ctx, S.opt.sub, bx - bw * 0.14, by + bh / 2 + m * 0.045, m * 0.036, F.sans, 800, FIELD.dark, FIELD.white, -0.035, backOut((lt - 0.9) / 0.5));
   },
   chapter(R, ctx, s, lt) {
-    const { W, H, m } = dims(R), dg = pad2(s.month), pw = m * 0.3, ph = m * 0.44, gap = m * 0.03, cy = H * 0.46, x0 = W / 2 - pw - gap / 2 - m * 0.12, sub = chapSub(s.key);
+    const { W, H, m } = dims(R), dg = pad2(cNum(s)), pw = m * 0.3, ph = m * 0.44, gap = m * 0.03, cy = H * 0.46, x0 = W / 2 - pw - gap / 2 - m * 0.12, sub = chapSub(s.key);
     fieldBg(R, ctx);
     [...dg].forEach((c, i) => {
       const k = backOut((lt - i * 0.12) / 0.5), cx = x0 + pw / 2 + i * (pw + gap); if (k <= 0) return;
@@ -222,8 +222,8 @@ const field = {
       ctx.fillStyle = FIELD.white; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; font(ctx, 400, ph * 0.86, F.cond); ctx.fillText(c, 0, ph * 0.035);
       ctx.fillStyle = FIELD.dark; ctx.fillRect(-pw / 2, -m * 0.003, pw, m * 0.006); ctx.restore();
     });
-    ctx.fillStyle = FIELD.dark; ctx.textAlign = 'left'; ctx.textBaseline = 'middle'; font(ctx, 400, m * 0.24, bigF('field')); rise(ctx, '월', x0 + 2 * pw + gap + m * 0.03, cy + ph * 0.2, m * 0.24, easeOut((lt - 0.3) / 0.6));
-    ctx.save(); ctx.globalAlpha = easeOut((lt - 0.4) / 0.6); ctx.fillStyle = FIELD.white; font(ctx, 400, m * 0.034, F.cond); spaced(ctx, MON[s.month] || '', x0, cy - ph / 2 - m * 0.05, m * 0.012); ctx.restore();
+    ctx.fillStyle = FIELD.dark; ctx.textAlign = 'left'; ctx.textBaseline = 'middle'; font(ctx, 400, m * 0.24, bigF('field')); rise(ctx, cUnit(s), x0 + 2 * pw + gap + m * 0.03, cy + ph * 0.2, m * 0.24, easeOut((lt - 0.3) / 0.6));
+    ctx.save(); ctx.globalAlpha = easeOut((lt - 0.4) / 0.6); ctx.fillStyle = FIELD.white; font(ctx, 400, m * 0.034, F.cond); spaced(ctx, cMon(s), x0, cy - ph / 2 - m * 0.05, m * 0.012); ctx.restore();
     sticker(ctx, sub, W / 2, cy + ph / 2 + m * 0.09, m * 0.042, midF(F.sans), 800, FIELD.white, FIELD.dark, -0.02, backOut((lt - 0.45) / 0.5));
   },
   frame(R, ctx, s, lt, src) {
@@ -234,7 +234,7 @@ const field = {
     ctx.restore();
     // 등번호
     const bw = m * 0.15, bh = m * 0.115;
-    pop(ctx, cx - w / 2 + m * 0.01, cy - h / 2 + m * 0.005, backOut((lt - 0.3) / 0.5), () => {
+    if (nLab(n)) pop(ctx, cx - w / 2 + m * 0.01, cy - h / 2 + m * 0.005, backOut((lt - 0.3) / 0.5), () => {
       ctx.fillStyle = FIELD.dark; ctx.fillRect(-bw / 2 + m * 0.008, -bh / 2 + m * 0.008, bw, bh); ctx.fillStyle = FIELD.white; ctx.fillRect(-bw / 2, -bh / 2, bw, bh);
       ctx.fillStyle = FIELD.dark; for (const [px, py] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) dot(ctx, px * (bw / 2 - m * 0.012), py * (bh / 2 - m * 0.012), m * 0.004);
       ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; font(ctx, 400, bh * 0.72, F.cond); ctx.fillText(String(n), 0, bh * 0.04);
@@ -274,9 +274,9 @@ const bubbleT = {
     const { W, H, m } = dims(R), g = gtime(s, lt), size = m * 0.4, cy = H * 0.46, sub = chapSub(s.key);
     ctx.fillStyle = BUB.bg; ctx.fillRect(0, 0, W, H); bubbles(R, ctx, g, s.month * 7 + 1, 11);
     pop(ctx, W / 2, cy, lerp(0.6, 1, backOut(lt / 0.7)), () => { bubble(ctx, 0, 0, m * 0.4); });
-    ctx.fillStyle = BUB.white; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; const fs = fitFont(ctx, s.month + '월', bigF('bubble'), 400, size, m * 0.66); rise(ctx, s.month + '월', W / 2, cy + fs * 0.03, fs, easeOut((lt - 0.1) / 0.7));
+    ctx.fillStyle = BUB.white; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; const fs = fitFont(ctx, cLab(s), bigF('bubble'), 400, size, m * 0.66); rise(ctx, cLab(s), W / 2, cy + fs * 0.03, fs, easeOut((lt - 0.1) / 0.7));
     sticker(ctx, sub, W / 2, cy + m * 0.4 + m * 0.03, m * 0.04, midF(FR), 400, BUB.white, BUB.ink, 0, backOut((lt - 0.45) / 0.5));
-    ctx.save(); ctx.globalAlpha = easeOut((lt - 0.5) / 0.6); ctx.fillStyle = BUB.ink; font(ctx, 400, m * 0.028, F.cond); spaced(ctx, MON[s.month] || '', W / 2, cy - size * 0.66, m * 0.014, 'center'); ctx.restore();
+    ctx.save(); ctx.globalAlpha = easeOut((lt - 0.5) / 0.6); ctx.fillStyle = BUB.ink; font(ctx, 400, m * 0.028, F.cond); spaced(ctx, cMon(s), W / 2, cy - size * 0.66, m * 0.014, 'center'); ctx.restore();
   },
   frame(R, ctx, s, lt, src) {
     const { W, H, m } = dims(R), g = gtime(s, lt), it = s.item, d = dOf(it), [w, h] = boxOf(it, W * 0.58, H * 0.66), cx = W / 2, cy = H * 0.455, rad = m * 0.05, b = m * 0.014;
@@ -317,18 +317,19 @@ const gridT = {
     ctx.fillStyle = GRID.gray; font(ctx, 500, c * 0.2, F.sans); spaced(ctx, 'ENDING CREDITS', c * 2, c * 1.25, c * 0.05); ctx.fillText(yearSpan(R), c, c * 7.5); ctx.textAlign = 'right'; const cnt = firsts(R, 999).length; ctx.fillText(`001 – ${pad3(cnt)}`, c * 15, c * 7.5); ctx.restore();
   },
   chapter(R, ctx, s, lt) {
-    const { W, H, m } = dims(R), c = gridBg(R, ctx), size = c * 5, sub = chapSub(s.key), num = String(s.month);
-    ctx.fillStyle = GRID.ink; ctx.textAlign = 'left'; ctx.textBaseline = 'middle'; font(ctx, 800, size, bigF('grid')); const nw = ctx.measureText(num).width; rise(ctx, num, c * 0.85, c * 3.6, size, easeOut(lt / 0.8));
-    font(ctx, 700, c * 1.3, bigF('grid')); rise(ctx, '월', c * 1.1 + nw, c * 4.75, c * 1.3, easeOut((lt - 0.2) / 0.7));
+    const { W, H, m } = dims(R), c = gridBg(R, ctx), sub = chapSub(s.key), num = s.year ? String(s.year) : String(s.month); let size = c * 5;
+    ctx.fillStyle = GRID.ink; ctx.textAlign = 'left'; ctx.textBaseline = 'middle'; font(ctx, 800, size, bigF('grid')); if (s.year) { size *= Math.min(1, (ctx.measureText('12').width + c * 1.5) / ctx.measureText(num).width); font(ctx, 800, size, bigF('grid')); }
+    const nw = ctx.measureText(num).width; rise(ctx, num, c * 0.85, c * 3.6, size, easeOut(lt / 0.8));
+    font(ctx, 700, c * 1.3, bigF('grid')); if (!s.year) rise(ctx, '월', c * 1.1 + nw, c * 4.75, c * 1.3, easeOut((lt - 0.2) / 0.7));
     ctx.save(); ctx.globalAlpha = easeOut((lt - 0.4) / 0.6); const tx = Math.max(c * 9, c * 2.6 + nw);
-    ctx.fillStyle = GRID.gray; font(ctx, 500, c * 0.2, F.sans); spaced(ctx, MON[s.month] || '', tx, c * 2.5, c * 0.05); ctx.textAlign = 'right'; ctx.fillText(String(Math.floor(s.key / 100)), c * 15, c * 2.5); ctx.textAlign = 'left';
+    ctx.fillStyle = GRID.gray; font(ctx, 500, c * 0.2, F.sans); spaced(ctx, cMon(s), tx, c * 2.5, c * 0.05); ctx.textAlign = 'right'; ctx.fillText(cYear(s), c * 15, c * 2.5); ctx.textAlign = 'left';
     ctx.fillStyle = GRID.ink; fitFont(ctx, sub, midF(F.sans), 600, c * 0.5, c * 15 - tx); ctx.fillText(sub, tx, c * 3.5); ctx.restore();
     // 한 해의 열두 칸: 지나온 달은 옅게, 이번 달은 주황
-    const at = SCHOOL.indexOf(s.month), g = px1(R, 4);
-    SCHOOL.forEach((mth, i) => {
+    const cells = s.year ? ((R.plan && R.plan.segs) || []).filter((x) => x.kind === 'chapter' && x.year).slice(0, 12).map((x) => x.year) : SCHOOL, at = cells.indexOf(s.year || s.month), g = px1(R, 4);
+    cells.forEach((mth, i) => {
       const k = easeOut((lt - 0.3 - i * 0.035) / 0.4); if (k <= 0) return; const x = c * (2 + i), y = c * 7; ctx.save(); ctx.globalAlpha = k;
       if (i === at) { ctx.fillStyle = GRID.acc; ctx.fillRect(x + g, y + g, c - 2 * g, c - 2 * g); } else if (i < at) { ctx.fillStyle = 'rgba(16,18,22,.07)'; ctx.fillRect(x + g, y + g, c - 2 * g, c - 2 * g); }
-      ctx.fillStyle = i === at ? '#fff' : i < at ? GRID.ink : GRID.gray; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; font(ctx, i === at ? 700 : 500, c * 0.26, F.sans); ctx.fillText(String(mth), x + c / 2, y + c / 2); ctx.restore();
+      ctx.fillStyle = i === at ? '#fff' : i < at ? GRID.ink : GRID.gray; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; font(ctx, i === at ? 700 : 500, c * 0.26, F.sans); ctx.fillText(s.year ? pad2(mth % 100) : String(mth), x + c / 2, y + c / 2); ctx.restore();
     });
   },
   frame(R, ctx, s, lt, src) {
@@ -339,8 +340,8 @@ const gridT = {
     // 네 귀퉁이 맞춤 표
     ctx.fillStyle = GRID.ink; for (const [px, py] of [[x - e, y - e], [x + w + e, y - e], [x - e, y + h + e], [x + w + e, y + h + e]]) { ctx.fillRect(px - e * 0.6, py - lw / 2, e * 1.2, lw); ctx.fillRect(px - lw / 2, py - e * 0.6, lw, e * 1.2); }
     ctx.save(); ctx.globalAlpha = easeOut((lt - 0.3) / 0.6); ctx.textBaseline = 'middle'; const ty = y - c * 0.52, by = y + h + c * 0.62;
-    ctx.fillStyle = GRID.gray; font(ctx, 500, c * 0.2, F.sans); ctx.textAlign = 'left'; spaced(ctx, 'NO. ' + pad3(n), x + e, ty, c * 0.04); spaced(ctx, MON[s.month] || '', x + w - e, ty, c * 0.04, 'right');
-    ctx.textAlign = 'right'; if (!capOn(R, s)) ctx.fillText(`${pad3(n)} / ${pad3(total)}`, x + w - e, by);
+    ctx.fillStyle = GRID.gray; font(ctx, 500, c * 0.2, F.sans); ctx.textAlign = 'left'; spaced(ctx, nLab('NO. ' + pad3(n)), x + e, ty, c * 0.04); spaced(ctx, MON[s.month] || '', x + w - e, ty, c * 0.04, 'right');
+    ctx.textAlign = 'right'; if (!capOn(R, s)) ctx.fillText(nLab(`${pad3(n)} / ${pad3(total)}`), x + w - e, by);
     const lab = d ? `${mdOf(d)} ${WD[d.getDay()]}` : mLab(s);
     if (!capOn(R, s) && lab) { ctx.fillStyle = GRID.acc; ctx.fillRect(x + e, by - c * 0.11, c * 0.22, c * 0.22); ctx.fillStyle = GRID.ink; ctx.textAlign = 'left'; font(ctx, 700, c * 0.36, F.sans); ctx.fillText(lab, x + e + c * 0.42, by); } ctx.restore();
     if (stampOn()) stamp(R, ctx, it, x + w - m * 0.02, y + h - m * 0.025);
@@ -373,8 +374,8 @@ const mint = {
     mintBg(R, ctx, g, s.month + 3);
     ctx.fillStyle = MINT.deep; dot(ctx, cx + m * 0.045, cy + m * 0.04, r * easeOut(lt / 0.8));
     ctx.save(); ctx.strokeStyle = MINT.white; ctx.lineWidth = Math.max(1.5, m * 0.007); ctx.lineCap = 'round'; ring(ctx, cx, cy, r, -Math.PI / 2, -Math.PI / 2 + TAU * easeOut(lt / 1.2)); ctx.restore();
-    ctx.fillStyle = MINT.ink; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; font(ctx, 700, size, bigF('mint')); rise(ctx, s.month + '월', cx, cy + size * 0.06, size, easeOut((lt - 0.1) / 0.8));
-    ctx.save(); ctx.globalAlpha = easeOut((lt - 0.45) / 0.6); font(ctx, 'italic 400', m * 0.05, F.it); ctx.fillText((MON[s.month] || '').charAt(0) + (MON[s.month] || '').slice(1).toLowerCase(), cx, cy - size * 0.72);
+    ctx.fillStyle = MINT.ink; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; font(ctx, 700, size, bigF('mint')); cRise(ctx, s, cx, cy + size * 0.06, size, easeOut((lt - 0.1) / 0.8));
+    ctx.save(); ctx.globalAlpha = easeOut((lt - 0.45) / 0.6); font(ctx, 'italic 400', m * 0.05, F.it); ctx.fillText(cap1(cMon(s)), cx, cy - size * 0.72);
     fitFont(ctx, sub, midF(F.batang), 700, m * 0.046, W * 0.7); ctx.fillText(sub, cx, cy + r + m * 0.085); ctx.restore();
   },
   frame(R, ctx, s, lt, src) {
@@ -384,7 +385,7 @@ const mint = {
     ctx.save(); ctx.strokeStyle = MINT.white; ctx.lineWidth = Math.max(1.5, m * 0.006); ctx.lineCap = 'round'; ring(ctx, ox, oy, cr * 1.09, -1 + g * 0.04, -1 + g * 0.04 + TAU * easeOut(lt / 1.2)); ctx.restore();
     ctx.save(); ctx.globalAlpha = clamp(k * 1.6, 0, 1); ctx.translate(0, (1 - k) * m * 0.03); rr(ctx, cx - w / 2, cy - h / 2, w, h, rad); ctx.clip(); photo(ctx, s, lt, src, cx - w / 2, cy - h / 2, w, h); ctx.restore();
     const tx = cx + w / 2 + m * 0.07; ctx.save(); ctx.globalAlpha = easeOut((lt - 0.35) / 0.6); ctx.fillStyle = MINT.ink; ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
-    font(ctx, 'italic 400', m * 0.042, F.it); ctx.fillText('No. ' + n, tx, cy + h / 2 - m * 0.125);
+    font(ctx, 'italic 400', m * 0.042, F.it); ctx.fillText(nLab('No. ' + n), tx, cy + h / 2 - m * 0.125);
     font(ctx, 700, m * 0.052, bigF('mint')); ctx.fillText(d ? mdOf(d) : mLab(s), tx, cy + h / 2 - m * 0.06);
     if (d) { font(ctx, 500, m * 0.024, F.sans); ctx.fillText(WD[d.getDay()], tx, cy + h / 2 - m * 0.012); } ctx.restore();
     if (stampOn()) stamp(R, ctx, it, cx + w / 2 - m * 0.02, cy + h / 2 - m * 0.025);
@@ -418,8 +419,8 @@ const ink = {
     const { W, H, m } = dims(R), g = gtime(s, lt), r = m * 0.36, cx = W / 2, cy = H * 0.445, size = m * 0.24;
     ctx.fillStyle = INK.bg; ctx.fillRect(0, 0, W, H);
     pop(ctx, cx, cy, lerp(0.7, 1, backOut(lt / 0.7)), () => { ctx.fillStyle = INK.blue; burst(ctx, 0, 0, r, 18, 0.87, g * 0.12); });
-    ctx.fillStyle = INK.white; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; font(ctx, 900, size, bigF('ink')); rise(ctx, s.month + '월', cx, cy + size * 0.04, size, easeOut((lt - 0.15) / 0.7));
-    inkBand(R, ctx, MON[s.month] || '', String(Math.floor(s.key / 100)), chapSub(s.key));
+    ctx.fillStyle = INK.white; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; font(ctx, 900, size, bigF('ink')); cRise(ctx, s, cx, cy + size * 0.04, size, easeOut((lt - 0.15) / 0.7));
+    inkBand(R, ctx, cMon(s), cYear(s), chapSub(s.key));
   },
   frame(R, ctx, s, lt, src) {
     const { W, H, m } = dims(R), g = gtime(s, lt), it = s.item, [n, total] = ordOf(R, s), d = dOf(it), [w, h] = boxOf(it, W * 0.56, H * 0.62), x = W / 2 - w / 2, y = H * 0.435 - h / 2, o = m * 0.028, k = easeOut(lt / 0.7);
@@ -427,11 +428,12 @@ const ink = {
     ctx.save(); ctx.globalAlpha = clamp(k * 1.6, 0, 1); ctx.fillStyle = INK.pale; ctx.fillRect(x + o * k, y + o * k, w, h);
     ctx.save(); ctx.beginPath(); ctx.rect(x, y, w, h); ctx.clip(); photo(ctx, s, lt, src, x, y, w, h); ctx.restore();
     ctx.strokeStyle = INK.blue; ctx.lineWidth = Math.max(2, m * 0.006); ctx.strokeRect(x, y, w, h); ctx.restore();
-    pop(ctx, x + w - m * 0.005, y + m * 0.01, backOut((lt - 0.3) / 0.55), () => {
+    const bn = d ? String(d.getDate()) : nLab(n);
+    if (bn) pop(ctx, x + w - m * 0.005, y + m * 0.01, backOut((lt - 0.3) / 0.55), () => {
       ctx.fillStyle = INK.blue; burst(ctx, 0, 0, m * 0.085, 12, 0.82, g * 0.2);
-      ctx.fillStyle = INK.white; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; font(ctx, 400, m * 0.07, F.cond); ctx.fillText(String(d ? d.getDate() : n), 0, m * 0.004);
+      ctx.fillStyle = INK.white; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; font(ctx, 400, m * 0.07, F.cond); ctx.fillText(bn, 0, m * 0.004);
     });
-    inkBand(R, ctx, d ? `${mdOf(d)} ${WD[d.getDay()]}` : mLab(s), `${n} / ${total}`);
+    inkBand(R, ctx, d ? `${mdOf(d)} ${WD[d.getDay()]}` : mLab(s), nLab(`${n} / ${total}`));
     if (stampOn()) stamp(R, ctx, it, x + w - m * 0.02, y + h - m * 0.025);
   },
 };
@@ -464,11 +466,11 @@ const star = {
     ctx.fillStyle = STAR.cream; ctx.globalAlpha *= 0.75; fitFont(ctx, S.opt.sub, F.sans, 400, m * 0.03, W * 0.5); ctx.fillText(S.opt.sub, x0, ty + m * 0.035); ctx.textAlign = 'right'; font(ctx, 400, m * 0.024, F.sans); ctx.fillText(yearSpan(R), W * 0.94, ty + m * 0.035); ctx.restore();
   },
   chapter(R, ctx, s, lt) {
-    const { W, H, m } = dims(R), g = gtime(s, lt), dg = [...String(s.month)], dw = m * 0.2, dh = m * 0.42, gap = m * 0.12, ws = m * 0.2, total = dg.length * dw + (dg.length - 1) * gap + m * 0.07 + ws, x0 = W / 2 - total / 2, y0 = H * 0.44 - dh / 2, sub = chapSub(s.key), r = rng(s.month * 53 + 1);
+    const { W, H, m } = dims(R), g = gtime(s, lt), dg = [...cNum(s)], dw = m * 0.2, dh = m * 0.42, gap = m * 0.12, ws = m * 0.2, total = dg.length * dw + (dg.length - 1) * gap + m * 0.07 + ws, x0 = W / 2 - total / 2, y0 = H * 0.44 - dh / 2, sub = chapSub(s.key), r = rng(s.month * 53 + 1);
     starBg(R, ctx, g, s.month + 5);
     dg.forEach((c, i) => { const pts = (DIGIT[c] || DIGIT[0]).map(([x, y]) => [x0 + i * (dw + gap) + (x + (r() - 0.5) * 0.14) * dw + (1 - y / 2) * dw * 0.12, y0 + ((y + (r() - 0.5) * 0.1) / 2) * dh]); link(ctx, pts, (lt - i * 0.25) / 1, px1(R, 3), STAR.cream, m * 0.013, 0.85); });
-    ctx.fillStyle = STAR.cream; ctx.textAlign = 'left'; ctx.textBaseline = 'middle'; font(ctx, 700, ws, bigF('star')); rise(ctx, '월', x0 + total - ws, y0 + dh - ws * 0.42, ws, easeOut((lt - 0.4) / 0.7));
-    ctx.save(); ctx.globalAlpha = easeOut((lt - 0.5) / 0.6); ctx.textAlign = 'center'; ctx.fillStyle = STAR.gold; font(ctx, 'italic 400', m * 0.05, F.it); ctx.fillText((MON[s.month] || '').charAt(0) + (MON[s.month] || '').slice(1).toLowerCase(), W / 2, y0 - m * 0.09);
+    ctx.fillStyle = STAR.cream; ctx.textAlign = 'left'; ctx.textBaseline = 'middle'; font(ctx, 700, ws, bigF('star')); rise(ctx, cUnit(s), x0 + total - ws, y0 + dh - ws * 0.42, ws, easeOut((lt - 0.4) / 0.7));
+    ctx.save(); ctx.globalAlpha = easeOut((lt - 0.5) / 0.6); ctx.textAlign = 'center'; ctx.fillStyle = STAR.gold; font(ctx, 'italic 400', m * 0.05, F.it); ctx.fillText(cap1(cMon(s)), W / 2, y0 - m * 0.09);
     ctx.fillStyle = STAR.cream; fitFont(ctx, sub, midF(F.batang), 400, m * 0.046, W * 0.7); ctx.fillText(sub, W / 2, y0 + dh + m * 0.11); ctx.restore();
   },
   frame(R, ctx, s, lt, src) {
@@ -479,7 +481,7 @@ const star = {
     ctx.save(); ctx.globalAlpha = clamp(k * 1.5, 0, 1); ctx.beginPath(); ctx.rect(x, y, w, h); ctx.clip(); photo(ctx, s, lt, src, x, y, w, h); ctx.restore();
     ctx.save(); ctx.globalAlpha = 0.9 * k; ctx.strokeStyle = STAR.cream; ctx.lineWidth = px1(R, 1.6); ctx.strokeRect(x - e, y - e, w + 2 * e, h + 2 * e); ctx.restore();
     ctx.save(); ctx.globalAlpha = easeOut((lt - 0.35) / 0.6); ctx.textBaseline = 'middle'; ctx.textAlign = 'left'; ctx.fillStyle = STAR.cream; font(ctx, 700, m * 0.04, bigF('star')); ctx.fillText(d ? mdOf(d) : mLab(s), x - e, y + h + e + m * 0.058);
-    ctx.textAlign = 'right'; ctx.fillStyle = STAR.gold; font(ctx, 'italic 400', m * 0.042, F.it); ctx.fillText('No. ' + n, x + w + e, y + h + e + m * 0.058); ctx.restore();
+    ctx.textAlign = 'right'; ctx.fillStyle = STAR.gold; font(ctx, 'italic 400', m * 0.042, F.it); ctx.fillText(nLab('No. ' + n), x + w + e, y + h + e + m * 0.058); ctx.restore();
     if (stampOn()) stamp(R, ctx, it, x + w - m * 0.02, y + h - m * 0.025);
   },
 };
@@ -506,8 +508,8 @@ const neon = {
   chapter(R, ctx, s, lt) {
     const { W, H, m } = dims(R), size = m * 0.58, x0 = W * 0.05, sub = chapSub(s.key);
     ctx.fillStyle = NEON.lime; ctx.fillRect(0, 0, W, H); pixels(ctx, W, H, m * 0.06, -1, -1, s.month + 2, NEON.bg, easeOut(lt / 0.8));
-    ctx.fillStyle = NEON.bg; ctx.textAlign = 'left'; ctx.textBaseline = 'middle'; font(ctx, 400, size, bigF('neon')); rise(ctx, s.month + '월', x0, H * 0.5, size, easeOut(lt / 0.7));
-    ctx.save(); ctx.globalAlpha = easeOut((lt - 0.4) / 0.6); font(ctx, 400, m * 0.04, F.cond); spaced(ctx, MON[s.month] || '', x0 + m * 0.01, H * 0.11, m * 0.016); spaced(ctx, String(Math.floor(s.key / 100)), W * 0.95, H * 0.11, m * 0.016, 'right'); ctx.restore();
+    ctx.fillStyle = NEON.bg; ctx.textAlign = 'left'; ctx.textBaseline = 'middle'; font(ctx, 400, size, bigF('neon')); cRise(ctx, s, x0, H * 0.5, size, easeOut(lt / 0.7));
+    ctx.save(); ctx.globalAlpha = easeOut((lt - 0.4) / 0.6); font(ctx, 400, m * 0.04, F.cond); spaced(ctx, cMon(s), x0 + m * 0.01, H * 0.11, m * 0.016); spaced(ctx, cYear(s), W * 0.95, H * 0.11, m * 0.016, 'right'); ctx.restore();
     ctx.save(); font(ctx, 800, m * 0.042, midF(F.sans)); const sw = Math.min(W * 0.6, ctx.measureText(sub).width + m * 0.063); ctx.restore();
     sticker(ctx, sub, x0 + sw / 2 + m * 0.01, H * 0.87, m * 0.042, midF(F.sans), 800, NEON.bg, NEON.lime, 0, backOut((lt - 0.45) / 0.5));
   },
@@ -524,7 +526,7 @@ const neon = {
     const tk = easeOut((lt - 0.3) / 0.5), txt = d ? `${pad2(d.getMonth() + 1)}.${pad2(d.getDate())}` : mLab(s) && pad2(s.month || 0), th = m * 0.07;
     if (txt) { ctx.save(); font(ctx, 400, th * 0.72, F.cond); const tw = ctx.measureText(txt).width + th * 0.7; ctx.beginPath(); ctx.rect(x - o, y - th * 0.55, tw * tk, th); ctx.clip(); ctx.fillStyle = NEON.lime; ctx.fillRect(x - o, y - th * 0.55, tw, th);
     ctx.fillStyle = NEON.bg; ctx.textAlign = 'left'; ctx.textBaseline = 'middle'; ctx.fillText(txt, x - o + th * 0.35, y - th * 0.02); ctx.restore(); }
-    ctx.save(); ctx.globalAlpha = easeOut((lt - 0.4) / 0.6); ctx.fillStyle = NEON.lilac; ctx.textBaseline = 'middle'; font(ctx, 400, m * 0.028, F.cond); spaced(ctx, `${pad3(n)} / ${pad3(total)}`, x + w, y + h + o + m * 0.04, m * 0.006, 'right'); ctx.restore();
+    ctx.save(); ctx.globalAlpha = easeOut((lt - 0.4) / 0.6); ctx.fillStyle = NEON.lilac; ctx.textBaseline = 'middle'; font(ctx, 400, m * 0.028, F.cond); spaced(ctx, nLab(`${pad3(n)} / ${pad3(total)}`), x + w, y + h + o + m * 0.04, m * 0.006, 'right'); ctx.restore();
     if (stampOn()) stamp(R, ctx, it, x + w - m * 0.02, y + h - m * 0.025);
   },
 };
@@ -533,7 +535,6 @@ const neon = {
 const WINE = { bg: '#571523', deep: '#47101B', cream: '#F4E4C9', gold: '#E2A545' };
 // 위가 둥근 아치 창
 function arch(ctx, x, y, w, h, r = Math.min(w / 2, h * 0.5)) { ctx.beginPath(); ctx.moveTo(x, y + h); ctx.lineTo(x, y + r); ctx.arc(x + r, y + r, r, Math.PI, 1.5 * Math.PI); ctx.lineTo(x + w - r, y); ctx.arc(x + w - r, y + r, r, 1.5 * Math.PI, TAU); ctx.lineTo(x + w, y + h); ctx.closePath(); }
-const cap1 = (t) => (t || '').charAt(0) + (t || '').slice(1).toLowerCase();
 const wine = {
   intro(R, ctx, s, lt) {
     const { W, H, m } = dims(R), hero = firsts(R, 1)[0], w = m * 0.44, h = m * 0.64, x = W / 2 - w / 2, y = H * 0.46 - h / 2, k = easeOut((lt - 0.15) / 1), e = m * 0.018, lines = halves(S.opt.title).filter(Boolean), side = x - e - W * 0.05 - m * 0.05;
@@ -548,15 +549,15 @@ const wine = {
     } else { const fs = fitFont(ctx, lines[0] || '', bigF('wine'), 700, m * 0.125, side); ctx.textAlign = 'right'; rise(ctx, lines[0] || '', x - e - m * 0.05, H * 0.46, fs, easeOut((lt - 0.4) / 0.9)); }
     ctx.save(); ctx.globalAlpha = easeOut((lt - 0.9) / 0.7); ctx.textAlign = 'center'; ctx.fillStyle = WINE.gold; font(ctx, 'italic 400', m * 0.044, F.it); ctx.fillText('Ending Credits', W / 2, H * 0.075);
     ctx.fillStyle = WINE.cream; fitFont(ctx, S.opt.sub, midF(F.batang), 700, m * 0.034, W * 0.6); ctx.fillText(S.opt.sub, W / 2, y + h + m * 0.065);
-    const fy = fyOf(R); if (fy) { font(ctx, 'italic 400', m * 0.05, F.it); ctx.textAlign = 'left'; ctx.fillText(String(fy), W * 0.05, H * 0.9); ctx.textAlign = 'right'; ctx.fillText(String(fy + 1), W * 0.95, H * 0.9); } ctx.restore();
+    const fy = fyOf(R); if (fy) { font(ctx, 'italic 400', m * 0.05, F.it); ctx.textAlign = 'left'; ctx.fillText(String(fy), W * 0.05, H * 0.9); ctx.textAlign = 'right'; ctx.fillText(String(lyOf(R) + 1), W * 0.95, H * 0.9); } ctx.restore();
   },
   chapter(R, ctx, s, lt) {
     const { W, H, m } = dims(R), w = m * 0.5, h = m * 0.7, x = W / 2 - w / 2, y = H * 0.49 - h / 2, k = easeOut(lt / 0.9), size = m * 0.21, sub = chapSub(s.key);
     ctx.fillStyle = WINE.bg; ctx.fillRect(0, 0, W, H);
     ctx.save(); arch(ctx, x, y, w, h); ctx.clip(); ctx.fillStyle = WINE.deep; ctx.fillRect(x, y + h * (1 - k), w, h * k); ctx.restore();
     ctx.save(); ctx.globalAlpha = clamp(k * 1.4, 0, 1); ctx.strokeStyle = WINE.gold; ctx.lineWidth = px1(R, 2.6); arch(ctx, x, y, w, h); ctx.stroke(); ctx.restore();
-    ctx.fillStyle = WINE.cream; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; font(ctx, 700, size, bigF('wine')); rise(ctx, s.month + '월', W / 2, y + h * 0.5, size, easeOut((lt - 0.15) / 0.8));
-    ctx.save(); ctx.globalAlpha = easeOut((lt - 0.45) / 0.6); ctx.fillStyle = WINE.gold; font(ctx, 'italic 400', m * 0.05, F.it); ctx.fillText(cap1(MON[s.month]), W / 2, y + h * 0.27); ctx.fillRect(W / 2 - m * 0.03, y + h * 0.69, m * 0.06, px1(R, 2));
+    ctx.fillStyle = WINE.cream; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; font(ctx, 700, size, bigF('wine')); cRise(ctx, s, W / 2, y + h * 0.5, size, easeOut((lt - 0.15) / 0.8));
+    ctx.save(); ctx.globalAlpha = easeOut((lt - 0.45) / 0.6); ctx.fillStyle = WINE.gold; font(ctx, 'italic 400', m * 0.05, F.it); ctx.fillText(cap1(cMon(s)), W / 2, y + h * 0.27); ctx.fillRect(W / 2 - m * 0.03, y + h * 0.69, m * 0.06, px1(R, 2));
     ctx.fillStyle = WINE.cream; fitFont(ctx, sub, midF(F.batang), 700, m * 0.036, w * 0.82); ctx.fillText(sub, W / 2, y + h * 0.79); ctx.restore();
   },
   frame(R, ctx, s, lt, src) {
@@ -568,7 +569,7 @@ const wine = {
     const ty = y + h + m * 0.075, txt = d ? mdOf(d) : mLab(s);
     ctx.save(); ctx.globalAlpha = easeOut((lt - 0.4) / 0.6); ctx.textBaseline = 'middle'; ctx.textAlign = 'center'; ctx.fillStyle = WINE.cream; font(ctx, 700, m * 0.042, bigF('wine')); const tw = ctx.measureText(txt).width; ctx.fillText(txt, W / 2, ty);
     ctx.fillStyle = WINE.gold; if (txt) { ctx.fillRect(W / 2 - tw / 2 - m * 0.11, ty, m * 0.08, px1(R, 2)); ctx.fillRect(W / 2 + tw / 2 + m * 0.03, ty, m * 0.08, px1(R, 2)); } else ctx.fillRect(W / 2 - m * 0.08, ty, m * 0.16, px1(R, 2));
-    font(ctx, 'italic 400', m * 0.04, F.it); ctx.textAlign = 'left'; ctx.fillText('No. ' + n, W * 0.05, H * 0.9); ctx.restore();
+    font(ctx, 'italic 400', m * 0.04, F.it); ctx.textAlign = 'left'; ctx.fillText(nLab('No. ' + n), W * 0.05, H * 0.9); ctx.restore();
     if (stampOn()) stamp(R, ctx, it, x + w - m * 0.02, y + h - m * 0.025);
   },
 };
@@ -601,9 +602,9 @@ const forest = {
     const { W, H, m } = dims(R), g = gtime(s, lt), size = m * 0.5, sub = chapSub(s.key);
     forestBg(R, ctx, g, s.month + 4);
     ctx.fillStyle = FOR.pink; dot(ctx, W * 0.9, H * 0.17, m * 0.075 * backOut((lt - 0.2) / 0.6));
-    ctx.save(); ctx.translate(W / 2, H * 0.37); ctx.rotate(-0.05); ctx.fillStyle = FOR.pink; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; font(ctx, 700, size, bigF('forest')); rise(ctx, s.month + '월', 0, 0, size, easeOut(lt / 0.8));
+    ctx.save(); ctx.translate(W / 2, H * 0.37); ctx.rotate(-0.05); ctx.fillStyle = FOR.pink; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; font(ctx, 700, size, bigF('forest')); cRise(ctx, s, 0, 0, size, easeOut(lt / 0.8));
     ctx.globalAlpha = easeOut((lt - 0.45) / 0.6); ctx.fillStyle = FOR.cream; fitFont(ctx, sub, midF(F.sans), 700, m * 0.046, W * 0.7); ctx.fillText(sub, 0, size * 0.64); ctx.restore();
-    ctx.save(); ctx.globalAlpha = 0.85 * easeOut((lt - 0.5) / 0.6); ctx.fillStyle = FOR.cream; ctx.textBaseline = 'middle'; font(ctx, 400, m * 0.028, F.cond); spaced(ctx, MON[s.month] || '', W * 0.05, H * 0.09, m * 0.012); ctx.restore();
+    ctx.save(); ctx.globalAlpha = 0.85 * easeOut((lt - 0.5) / 0.6); ctx.fillStyle = FOR.cream; ctx.textBaseline = 'middle'; font(ctx, 400, m * 0.028, F.cond); spaced(ctx, cMon(s), W * 0.05, H * 0.09, m * 0.012); ctx.restore();
   },
   frame(R, ctx, s, lt, src) {
     const { W, H, m } = dims(R), g = gtime(s, lt), it = s.item, [n] = ordOf(R, s), d = dOf(it), [w, h] = boxOf(it, W * 0.56, H * 0.62), cx = W / 2, cy = H * 0.44, rot = (n % 2 ? 1 : -1) * 0.018;

@@ -4,9 +4,11 @@
 // - 영상 장면: 쓸 부분(PRD F1-15)을 clipOf 로 읽는다. 고르지 않은 영상은 시안과 같은 값이다.
 // - 박자 맞춤의 영상 상한: 시작점부터 영상 끝까지 남은 길이를 넘지 않는다(PRD 7.5).
 // - 박자 맞춤의 하한(12-11 검토): 사진·챕터는 전환(Tr)보다 짧은 박 수로 줄이지 않는다. 장면이 2 × Tr 보다 짧으면 들어오는 전환이 끝나기 전에 끊긴다.
+// - 연도별·월별 정리(12-24 사용자 요청, PRD F1-21): 월별 정리를 끄면 달 챕터를 넣지 않고, 연도별 정리를 켜면 해가 바뀌는 자리에 해 챕터(year, no)를 넣는다.
+//   기본값(월별 켬, 연도별 끔)의 계획은 시안과 같다.
 // - 음악 길이에 맞추기(12-11 사용자 요청): fitPhoto 가 줄어드는 전환 길이까지 넣어 풀고, 박자 맞춤 뒤 fitBeats 로 다듬는다(PRD 7.5).
 import { clamp, rng, hash } from '../util.js';
-import { S, SPEEDS, SEASON_FX, seasonOf, th, usable, byOrder, clipOf } from '../state.js';
+import { S, SPEEDS, SEASON_FX, seasonOf, th, usable, byOrder, clipOf, syOf, binOf } from '../state.js';
 import { kbParams } from './draw.js';
 import { GLD } from './gl.js';
 
@@ -20,9 +22,10 @@ export function parseNames(txt) {
 export function fxOf(s) { const o = S.opt.fx; if (o === 'none') return null; if (o !== 'auto') return o; if (s.kind === 'intro') return 'sparkle'; if (s.kind === 'ending') return 'confetti'; return SEASON_FX[seasonOf(s.month)] || null; }
 // 시안: S.items.filter((i) => !i.bad).sort(...). 정렬 순서(달, 그다음 sk)는 같다.
 export const sortedItems = () => S.items.filter(usable).sort(byOrder);
-export function groupsOf(items) { const g = []; for (const it of items) { let last = g[g.length - 1]; if (!last || last.key !== it.gkey) g.push((last = { key: it.gkey, items: [] })); last.items.push(it); } return g; }
+// 칸마다 묶기. keyOf 를 주지 않으면 달(gkey)로 묶는다.
+export function groupsOf(items, keyOf = (it) => it.gkey) { const g = []; for (const it of items) { const key = keyOf(it); let last = g[g.length - 1]; if (!last || last.key !== key) g.push((last = { key, items: [] })); last.items.push(it); } return g; }
 // 영상 장면. 쓸 부분을 고르지 않은 영상은 시안과 같이 처음부터 min(클립 최대 길이, 영상 길이)이고 최소 1.5초다.
-const videoSeg = (it, month) => { const c = clipOf(it); return { kind: 'video', item: it, month, dur: c.dur, clipStart: c.start }; };
+const videoSeg = (it, month, bin) => { const c = clipOf(it); return { kind: 'video', item: it, month, bin, dur: c.dur, clipStart: c.start }; };
 // 음악 길이에 맞추기(PRD 7.5): 영상 길이가 곡 길이(M)와 같아지는 사진 한 장 길이(1.6~8초). 시안은 전환 길이 Tr 을 그대로 두고
 // 풀었는데, 사진이 2초 안쪽으로 짧아지면 buildPlan 이 Tr 을 (가장 짧은 장면 ÷ 2.2)로 줄여 영상이 곡보다 몇십 초 길어졌다.
 // 그래서 줄어든 Tr 까지 넣어 푼다. c 는 사진이 아닌 장면이 정하는 Tr 상한이다.
@@ -53,13 +56,21 @@ function fitBeats(segs, M, Tr, beat) {
   }
 }
 export function buildPlan() {
-  const items = sortedItems(), groups = groupsOf(items), m = S.music, names = parseNames(S.names);
+  const items = sortedItems(), m = S.music, names = parseNames(S.names), byM = S.opt.byMonth !== false, byY = !!S.opt.byYear;
+  // groups: 보드의 칸과 같은 묶음(달, 월별 정리를 끄면 해). 장면 이름의 '몇 번째 / 몇 장'을 여기서 센다.
+  const groups = groupsOf(items, binOf), years = byY ? groupsOf(items, (it) => syOf(it.gkey)) : [];
   // 음악 시작 위치(12-11 사용자 요청): 곡의 off 초부터 튼다. 맞출 곡 길이와 박자 위치도 그만큼 당긴다.
   const off = m ? clamp(m.start || 0, 0, Math.max(0, m.dur - 1)) : 0, mdur = m ? m.dur - off : 0;
   const segs = [{ kind: 'intro', dur: 4.5 }];
-  for (const g of groups) {
-    const month = g.key % 100; segs.push({ kind: 'chapter', key: g.key, month, dur: 2.6, items: g.items });
-    for (const it of g.items) segs.push(it.type === 'video' ? videoSeg(it, month) : { kind: 'photo', item: it, month, dur: S.opt.psec });
+  // 해 챕터는 그 해의 첫 사진 앞에, 달 챕터는 그 달의 첫 사진 앞에 둔다. 해 챕터의 month 는 그 해 첫 사진의 달이다(계절 색·입자에 쓴다).
+  let yi = -1, mk = null;
+  for (const g of byM ? groups : [{ items }]) {
+    for (const it of g.items) {
+      const month = it.gkey % 100;
+      if (byY && (yi < 0 || years[yi].key !== syOf(it.gkey))) { const y = years[++yi]; segs.push({ kind: 'chapter', key: y.key, year: y.key, no: yi + 1, month, dur: 2.6, items: y.items }); }
+      if (byM && mk !== g.key) { mk = g.key; segs.push({ kind: 'chapter', key: g.key, month, dur: 2.6, items: g.items }); }
+      segs.push(it.type === 'video' ? videoSeg(it, month, binOf(it)) : { kind: 'photo', item: it, month, bin: binOf(it), dur: S.opt.psec });
+    }
   }
   segs.push({ kind: 'ending', dur: names.length ? clamp(5 + names.length * 0.32, 6, 30) + 3.6 : 6 });
   const nPhoto = segs.filter((s) => s.kind === 'photo').length, fit = !!(m && S.opt.fit && nPhoto);
@@ -80,8 +91,8 @@ export function buildPlan() {
     s.seed = s.item ? hash('k' + s.item.id) : hash(s.kind + i);
     if (i > 0) {
       const sea = seasonOf(s.month); let name = 'Fade';
-      if (!custom.length && s.kind === 'chapter' && sea === 'spring') name = 'PetalGust';
-      else if (!custom.length && s.kind === 'chapter' && sea === 'winter') name = 'Snowflake';
+      if (!custom.length && s.kind === 'chapter' && !s.year && sea === 'spring') name = 'PetalGust';
+      else if (!custom.length && s.kind === 'chapter' && !s.year && sea === 'winter') name = 'Snowflake';
       else if (s.kind === 'ending') name = pool.includes('Dreamy') ? 'Dreamy' : 'Fade';
       else for (let k = 0; k < 5; k++) { name = pool[Math.floor(r() * pool.length)]; if (name !== prev || pool.length < 2) break; }
       s.tr = name; prev = name;

@@ -5,7 +5,7 @@
 // - 달마다 사진 N장까지: 넘는 달은 찍은 순서에서 고르게 남긴다. 영상은 세지 않는다.
 // - 빼는 것은 보드의 빼기와 같다(removeItems). Ctrl+Z 한 번으로 모두 되돌린다. 파일은 건드리지 않는다.
 import { mk, SOFT } from '../util.js';
-import { S, byOrder, inYear } from '../state.js';
+import { S, byOrder, inScope } from '../state.js';
 import { cover, asSrc } from '../engine/draw.js';
 import { icon } from './icons.js';
 
@@ -30,7 +30,7 @@ function sigOf(it) {
   return (it._sig = { bits, sharp: sq / n - (sum / n) ** 2 });
 }
 const dist = (a, b) => { let d = 0; for (let i = 0; i < 64; i++) d += a[i] ^ b[i]; return d; };
-const photos = () => S.items.filter((i) => i.type === 'photo' && !i.sample && !i.bad && i.thumb && inYear(i)).sort(byOrder);
+const photos = () => S.items.filter((i) => i.type === 'photo' && !i.sample && !i.bad && i.thumb && inScope(i)).sort(byOrder);
 
 // 비슷한 사진 묶음: [{ keep, drop: [...] }]
 export function similarGroups() {

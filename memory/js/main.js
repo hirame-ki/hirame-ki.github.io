@@ -1,11 +1,11 @@
 // 시작, 기능 확인, 단계 전환 (PRD 3장, 8.3)
 import { $, toast, fmt, reducedMotion, mb, say, quarter, inApp, chromeLink, isPC } from './util.js';
-import { S, UI, th, frameStyle, FRAMES, TR_NAMES, on, emit, fixYear, usable, inYear, yearsOf, syOf, clipOf } from './state.js';
+import { S, UI, th, frameStyle, FRAMES, TR_NAMES, on, emit, fixYear, usable, inScope, yearsOf, itemYears, isYearKey, saveOpt, syOf, clipOf } from './state.js';
 import { icon, hydrateIcons } from './ui/icons.js';
 import { STEPS, STEP, STEP_ART, STEP_DECO, renderStepper, bindTips } from './ui/stepper.js';
 import { rollHTML, reveal } from './ui/motion.js';
-import { renderTimeline, bindStage, stageShown, seekChapter, stageState, replan, render, changed, showChange, requestRedraw } from './ui/stage.js';
-import { renderBoard, bindBoard, boardShown, goMonth, highlight, clearUndo, boardInfo, moveItems, removeItems, undoLast, needsCheck, tidyBoard } from './ui/board.js';
+import { renderTimeline, bindStage, stageShown, seekChapter, seekTo, stageState, replan, render, changed, showChange, requestRedraw } from './ui/stage.js';
+import { renderBoard, bindBoard, boardShown, goMonth, highlight, clearUndo, resetBoardView, boardInfo, moveItems, removeItems, undoLast, needsCheck, tidyBoard } from './ui/board.js';
 import { bindProject, saveProject, loadProject } from './ui/project.js';
 import { similarGroups, overLimit } from './ui/tidy.js';
 import { bindMusic, setMusic, isAudio, musicShown, syncMusic } from './ui/music.js';
@@ -141,10 +141,29 @@ function itemsChanged() {
 // 월 타임라인 누르기: 사진 넣기(2단계)는 보드의 그 달로, 나머지 단계는 미리보기의 그 달 챕터로 (PRD 2장)
 function pickMonth(key) {
   if (UI.step === STEP.photos) goMonth(key);
-  else if (!seekChapter(key)) toast(`${key % 100}월에는 영상에 들어가는 사진이 없어요. 2단계에서 이 달 칸에 사진을 넣을 수 있어요.`);
+  else if (!seekChapter(key) && !seekBin(key)) toast(`${isYearKey(key) ? key + '학년도' : (key % 100) + '월'}에는 영상에 들어가는 사진이 없어요. 2단계에서 이 ${isYearKey(key) ? '해' : '달'} 칸에 사진을 넣을 수 있어요.`);
 }
 
-const np0 = () => S.items.filter((i) => i.type === 'photo' && !i.sample && !i.bad && inYear(i)).length; // 정리할 수 있는 사진 수
+// 그 칸의 챕터가 없을 때(연도별 정리만 켠 채 해 안의 달은 챕터가 없다): 그 칸의 첫 사진으로 간다
+function seekBin(key) {
+  const P = stageState().plan, s = P && P.segs.find((x) => x.item && (x.bin === key || syOf(x.item.gkey) === key));
+  if (!s) return false;
+  seekTo(s.start + Math.min(P.Tr + 0.15, s.dur / 2));
+  return true;
+}
+// 연도별·월별 정리 스위치 (PRD F1-21, 12-24 사용자 요청)
+function setGroup(k) {
+  if (UI.making) { toast('영상을 만드는 중이에요. 다 만들거나 그만둔 뒤에 바꿔 주세요.'); return; }
+  S.opt[k] = k === 'byYear' ? !S.opt.byYear : S.opt.byMonth === false;
+  saveOpt();
+  resetBoardView();
+  emit('items');
+  const n = itemYears().length;
+  toast(k === 'byYear' ? (S.opt.byYear ? (n > 1 ? `사진이 있는 ${n}개 해를 모두 넣고, 해마다 챕터를 넣어요.` : '해 챕터를 넣어요. 다른 해의 사진을 넣으면 해마다 나눠 드려요.') : `${S.year}학년도 한 해만 넣어요.`)
+    : S.opt.byMonth ? '달마다 칸을 나누고 챕터를 넣어요.' : '달 챕터를 뺐어요. 찍은 순서대로 이어져요.');
+}
+
+const np0 = () => S.items.filter((i) => i.type === 'photo' && !i.sample && !i.bad && inScope(i)).length; // 정리할 수 있는 사진 수
 // 1단계 패널: 장수, 학년도, 확인할 것, 메모리 안내 (F1-4, F1-5, F1-12, F1-14)
 function renderStepOne() {
   const use = S.items.filter(usable), p = use.filter((i) => i.type === 'photo').length, v = use.length - p, real = S.items.filter((i) => !i.sample);
@@ -152,8 +171,12 @@ function renderStepOne() {
     $('#count').textContent = S.items.some((i) => i.sample) ? '예시 사진 9장으로 둘러보는 중이에요. 내 사진을 넣으면 예시는 빠져요.'
       : S.items.length ? `영상에 들어가는 것: ${whatText(p, v) || '없음'}` : '아직 사진이 없어요.';
   }
+  // 연도별·월별 정리 스위치. 학년도 고르기는 한 해만 넣을 때(연도별 정리 끔)만 보인다.
+  $('#groupBox').hidden = !S.items.length;
+  $('#byYearSwitch').setAttribute('aria-checked', String(!!S.opt.byYear));
+  $('#byMonthSwitch').setAttribute('aria-checked', String(S.opt.byMonth !== false));
   const yf = $('#yearField'), ys = $('#schoolYear');
-  yf.hidden = !real.length;
+  yf.hidden = !real.length || !!S.opt.byYear;
   if (real.length) {
     ys.textContent = '';
     for (const y of yearsOf()) {
@@ -167,7 +190,7 @@ function renderStepOne() {
   const checks = [
     { n: real.filter(needsCheck).length, icon: 'calendar', title: (n) => `날짜 확인 필요 ${n}장`, desc: '날짜 정보가 없어 파일 날짜로 넣었어요(점선 테두리). 맞는 달로 옮기거나, Enter 메뉴에서 [이 달이 맞아요]를 눌러 주세요.', pred: (i) => needsCheck(i) && !i.sample },
     { n: S.items.filter((i) => i.bad).length, icon: 'video', title: (n) => `열 수 없는 영상 ${n}개`, desc: '이 PC에서 열 수 없는 형식(HEVC 등)이라 영상에서 빠져요. MP4(H.264)로 바꿔 넣어 주세요.', pred: (i) => i.bad },
-    { n: S.items.filter((i) => !inYear(i)).length, icon: 'info', title: (n) => `학년도 밖 ${n}개`, desc: '학년도 밖 날짜라 영상에서 빠져요. 넣으려면 달 칸으로 끌어 옮겨 주세요.', pred: (i) => !inYear(i) },
+    { n: S.items.filter((i) => !inScope(i)).length, icon: 'info', title: (n) => `학년도 밖 ${n}개`, desc: `학년도 밖 날짜라 영상에서 빠져요. 넣으려면 ${S.opt.byMonth !== false ? '달' : '해'} 칸으로 끌어 옮겨 주세요. 여러 해의 사진을 모두 넣으려면 위의 「연도별 정리」를 켜 주세요.`, pred: (i) => !inScope(i) },
   ].filter((c) => c.n);
   const cl = $('#checkList');
   cl.hidden = !checks.length;
@@ -385,6 +408,8 @@ function boot() {
   for (const id of ['#fileInput', '#videoInput', '#folderInput']) $(id).addEventListener('change', (e) => { const l = [...e.target.files]; e.target.value = ''; addFiles(l); });
   $('#trySamples').addEventListener('click', () => { if (importing) { toast('불러오는 중이에요. 다 불러온 뒤에 눌러 주세요.'); return; } S.items = makeSamples(); S.yearPinned = false; clearUndo(); emit('items'); toast('예시 사진 9장을 넣었어요. 내 사진을 넣으면 예시는 빠져요.'); });
   $('#schoolYear').addEventListener('change', (e) => { S.year = +e.target.value; S.yearPinned = true; emit('items'); });
+  $('#byYearSwitch').addEventListener('click', () => setGroup('byYear'));
+  $('#byMonthSwitch').addEventListener('click', () => setGroup('byMonth'));
   itemsChanged();
   bindTips($('#tip'));
   // 넣은 사진과 정리한 배치는 저장되지 않으므로, 내 사진이 있으면 새로고침하거나 닫기 전에 브라우저가 한 번 묻게 한다.

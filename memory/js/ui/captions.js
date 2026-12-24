@@ -102,7 +102,7 @@ function sync(P) {
     host.textContent = '';
     let month = null;
     list.forEach((it, i) => {
-      if (it.gkey !== month) { month = it.gkey; const h = document.createElement('li'); h.className = 'cap-month'; h.textContent = `${month % 100}월`; host.append(h); }
+      if (it.gkey !== month) { month = it.gkey; const h = document.createElement('li'); h.className = 'cap-month'; h.textContent = `${S.opt.byYear ? Math.floor(month / 100) + '년 ' : ''}${month % 100}월`; host.append(h); }
       host.append(row(it, i + 1));
     });
     $('#capEmpty').hidden = list.length > 0;

@@ -231,6 +231,8 @@ button.brand-mark:hover { transform: rotate(-8deg) scale(1.08); }
   gap: 6px;
 }
 .tl-cell { min-width: 0; }
+/* 해 타임라인(연도별 정리, F1-21): 칸이 달 대신 해다. 해가 적으면 칸이 너무 넓어지지 않게 묶는다. */
+.timeline.years { grid-template-columns: repeat(var(--tl-n, 1), minmax(0, 200px)); }
 .tl-btn {
   position: relative;
   width: 100%;
@@ -408,6 +410,18 @@ select:focus, input[type="text"]:focus, textarea:focus { border-color: var(--ink
 .mcell.empty { background: rgba(255, 255, 255, 0.4); border-color: var(--line-strong); border-style: dashed; }
 .mcell.empty .mname b { color: var(--ink-2); }
 .mcell.out { grid-column: 1 / -1; background: transparent; border-style: dashed; border-color: var(--line-strong); }
+/* 연도별·월별 정리(F1-21): 해 칸은 한 줄을 다 쓰고, 해 머리는 그 해 달 칸들 위에 놓인다 */
+.mgrid.ygrid { flex: none; grid-auto-rows: auto; }
+.mcell.ycell { grid-column: 1 / -1; }
+.mcell.ycell .mthumbs { grid-template-columns: repeat(auto-fill, minmax(84px, 1fr)); }
+.mcell.ycell .mtitle-wrap { max-width: 420px; }
+.yhead { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 14px; padding: 10px 8px 0; }
+.yhead:first-child { padding-top: 2px; }
+.yhead .mtitle-wrap { flex: 1 1 200px; max-width: 420px; margin: 0; }
+.yhead .mtitle { display: block; width: 100%; min-width: 0; padding: 2px 26px 2px 6px; margin: 0; border: 1px solid transparent; border-radius: var(--r-sm); background: transparent; font: var(--t-label); color: var(--ink-2); text-overflow: ellipsis; }
+.yhead .mtitle:hover { border-color: var(--line-strong); background: var(--surface); }
+.yhead .mtitle:focus { border-color: var(--green); background: var(--surface); color: var(--ink); outline: none; }
+.group-box { display: grid; gap: 8px; }
 .mcell.drop-on, .mopen.drop-on { opacity: 1; border-color: var(--green); background: var(--green-soft); }
 .mhead { display: flex; align-items: center; gap: 6px; min-height: 22px; }
 .mname { display: inline-flex; align-items: baseline; gap: 6px; min-width: 0; padding: 0 4px; margin: 0 -4px; border-radius: var(--r-sm); white-space: nowrap; }
@@ -633,6 +647,7 @@ button.th-vid:hover, .th-vid.cut { background: var(--gold); }
   .screen { pointer-events: auto; transform-origin: 100% 0; transition: transform var(--dur-panel) var(--ease-out), box-shadow var(--dur-panel) var(--ease-out); }
   .screen-wrap.mini .screen { transform: scale(var(--mini, 0.44)); box-shadow: var(--shadow-float); }
   .timeline { grid-template-columns: repeat(12, 72px); overflow-x: auto; margin: 0 calc(var(--gap) * -1); padding: 0 var(--gap) 4px; scroll-snap-type: x proximity; scroll-padding-left: var(--gap); scrollbar-width: none; }
+  .timeline.years { grid-template-columns: repeat(var(--tl-n, 1), 96px); }
   .timeline::-webkit-scrollbar { display: none; }
   .tl-cell { scroll-snap-align: start; }
   .panel { border: 0; overflow: visible; }
@@ -1035,7 +1050,7 @@ html.mk-open, html.mk-open body { overflow: hidden; }
 .mgrid > .mcell:nth-child(n+4):nth-child(-n+6) { --season-art: url("../assets/art/season-summer.webp"); }
 .mgrid > .mcell:nth-child(n+7):nth-child(-n+9) { --season-art: url("../assets/art/season-autumn.webp"); }
 .mgrid > .mcell:nth-child(n+10) { --season-art: url("../assets/art/season-winter.webp"); }
-.mgrid > .mcell:not(.out) > .mhead::before { content: ''; flex: none; width: 26px; height: 26px; margin: -4px -2px -4px 0; background: var(--season-art) center / contain no-repeat; }
+.mgrid > .mcell:not(.out):not(.ycell) > .mhead::before { content: ''; flex: none; width: 26px; height: 26px; margin: -4px -2px -4px 0; background: var(--season-art) center / contain no-repeat; }
 
 /* 사진 놓는 곳: 폴라로이드 두 장과 사진기 */
 .dz-art { position: relative; flex: none; width: 196px; height: 132px; pointer-events: none; }

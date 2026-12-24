@@ -10,7 +10,7 @@ export const FXS = { auto: '계절 따라', petal: '벚꽃', snow: '눈', leaf: 
 export const LOOKS = { theme: '테마 기본', none: '원본', warm: '따뜻하게', film: '필름', mono: '흑백', bright: '선명하게' };
 export const SPEEDS = { fast: ['빠르게', 0.6], mid: ['보통', 0.9], slow: ['느리게', 1.3] };
 export const MONTH_SUB = ['', '새해', '마무리', '새 학기, 첫 만남', '봄이 왔어요', '푸른 오월', '초여름', '한여름', '여름 방학', '2학기 시작', '가을', '늦가을', '겨울'];
-export const DEF = { theme: 'pop', font: 'theme', trans: [], speed: 'mid', frame: 'theme', fx: 'auto', look: 'theme', stamp: null, dates: true, fit: true, beat: true, clipA: true, psec: 3, csec: 5, res: '1080', fps: '30', quality: 'high', shape: 'wide', title: '우리 반의 1년', sub: '2026학년도 · 우리 반', msg: '1년 동안 정말 고마웠어!', from: '담임 선생님이', cast: '함께한 우리 반', splash: true }; // splash: 앱을 열 때 시작 소개(FC-5)
+export const DEF = { theme: 'pop', font: 'theme', trans: [], speed: 'mid', frame: 'theme', fx: 'auto', look: 'theme', stamp: null, dates: true, byMonth: true, byYear: false, fit: true, beat: true, clipA: true, psec: 3, csec: 5, res: '1080', fps: '30', quality: 'high', shape: 'wide', title: '우리 반의 1년', sub: '2026학년도 · 우리 반', msg: '1년 동안 정말 고마웠어!', from: '담임 선생님이', cast: '함께한 우리 반', splash: true }; // splash: 앱을 열 때 시작 소개(FC-5)
 export const S = { items: [], chapters: {}, music: null, overlay: null, names: '', opt: { ...DEF } };
 try { const o = JSON.parse(localStorage.getItem('class-year-video') || '{}'); for (const k of Object.keys(DEF)) if (k in o) S.opt[k] = o[k]; } catch (e) { /* 저장소 없음 */ }
 if (!THEMES[S.opt.theme]) S.opt.theme = DEF.theme; // 옛 테마 이름이 저장돼 있으면 기본 테마로
@@ -24,7 +24,12 @@ export const stampOn = () => (S.opt.stamp == null ? th().stamp : S.opt.stamp);
 export const seasonOf = (m) => (m >= 3 && m <= 5 ? 'spring' : m >= 6 && m <= 8 ? 'summer' : m >= 9 && m <= 11 ? 'autumn' : m ? 'winter' : null);
 export const SEASON_FX = { spring: 'petal', summer: 'sparkle', autumn: 'leaf', winter: 'snow' };
 export const gkeyOf = (d) => d.getFullYear() * 100 + d.getMonth() + 1;
-export const chapSub = (key) => S.chapters[key] ?? MONTH_SUB[key % 100];
+// 연도별·월별 정리(PRD F1-21, 12-24 사용자 요청: 졸업 영상). S.opt.byMonth 는 달마다 칸과 챕터를 두는지, S.opt.byYear 는 여러 해를 모두 넣고 해마다 챕터를 두는지다.
+// 칸 열쇠는 달 칸이 연도*100+월(gkey), 해 칸이 학년도(네 자리)다. 챕터 제목(S.chapters)도 같은 열쇠로 둔다.
+export const isYearKey = (key) => typeof key === 'number' && key < 10000;
+export const YEAR_SUB = ['', '첫 번째 해', '두 번째 해', '세 번째 해', '네 번째 해', '다섯 번째 해', '여섯 번째 해', '일곱 번째 해', '여덟 번째 해', '아홉 번째 해', '열 번째 해', '열한 번째 해', '열두 번째 해'];
+export const yearSub = (n) => (n < 1 ? '' : YEAR_SUB[n] || n + '번째 해');
+export const chapSub = (key) => S.chapters[key] ?? (isYearKey(key) ? yearSub(usedYears().indexOf(key) + 1) : MONTH_SUB[key % 100]);
 export const monthLabel = (key, fy) => (Math.floor(key / 100) !== fy ? Math.floor(key / 100) + '년 ' : '') + (key % 100) + '월';
 
 // 화면 상태(시안에 없는 부분): 지금 단계, 가 본 가장 먼 단계
@@ -37,7 +42,18 @@ export const SCHOOL_MONTHS = [3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 1, 2];
 export const syOf = (key) => { const y = Math.floor(key / 100); return key % 100 >= 3 ? y : y - 1; };
 export const yearKeys = (fy) => SCHOOL_MONTHS.map((m) => (m >= 3 ? fy : fy + 1) * 100 + m);
 export const inYear = (it) => S.year != null && syOf(it.gkey) === S.year;
-export const usable = (it) => !it.bad && inYear(it); // 영상에 들어가는 것
+// 영상에 넣는 범위: 연도별 정리를 켜면 모든 해, 끄면 고른 학년도 한 해
+export const inScope = (it) => !!S.opt.byYear || inYear(it);
+export const usable = (it) => !it.bad && inScope(it); // 영상에 들어가는 것
+// 사진이 놓이는 칸: 월별 정리를 켜면 달(gkey), 끄면 해(학년도)
+export const binOf = (it) => (S.opt.byMonth !== false ? it.gkey : syOf(it.gkey));
+// 사진이 있는 학년도(오름차순)와, 그 가운데 영상에 들어가는 학년도
+export const itemYears = () => [...new Set(S.items.map((i) => syOf(i.gkey)))].sort((a, b) => a - b);
+export const usedYears = () => [...new Set(S.items.filter(usable).map((i) => syOf(i.gkey)))].sort((a, b) => a - b);
+// 보드와 타임라인에 늘어놓는 학년도: 연도별 정리를 켜면 사진이 있는 해 모두, 끄면 고른 한 해
+export const shownYears = () => (S.opt.byYear ? itemYears() : S.year != null ? [S.year] : []);
+// 다른 해의 같은 달(달 칸 열쇠)
+export const gkeyIn = (fy, month) => (month >= 3 ? fy : fy + 1) * 100 + month;
 export const byOrder = (a, b) => a.gkey - b.gkey || a.sk - b.sk;
 // 사진이 가장 많이 들어가는 학년도. 날짜를 읽은 것으로 세고, 그런 것이 없으면 '날짜 추정'까지 센다. 같으면 최근 해.
 export function autoYear() {

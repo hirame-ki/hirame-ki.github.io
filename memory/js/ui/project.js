@@ -39,7 +39,7 @@ export async function loadProject(file) {
   for (const k of Object.keys(DEF)) if (k !== 'splash' && o.opt && k in o.opt && okOpt(k, o.opt[k])) S.opt[k] = o.opt[k];
   if (!THEMES[S.opt.theme]) S.opt.theme = DEF.theme;
   S.chapters = {};
-  for (const [k, v] of Object.entries(o.chapters || {})) if (/^\d{6}$/.test(k) && typeof v === 'string') S.chapters[k] = v.slice(0, 30);
+  for (const [k, v] of Object.entries(o.chapters || {})) if (/^\d{4}(\d{2})?$/.test(k) && typeof v === 'string') S.chapters[k] = v.slice(0, 30);
   if (Number.isInteger(o.year)) { S.wantYear = o.year; }
   setBook(new Map(o.items.filter((r) => r && typeof r.k === 'string').map((r) => [r.k, r])));
   removed.clear();
