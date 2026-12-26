@@ -23,7 +23,7 @@ const zoomR = () => ZOOM || (ZOOM = new Renderer(MW * 2, MH * 2, 'mini'));
 const rendererOf = (spec) => (spec.crop || spec.big ? zoomR() : mini());
 
 // byMonth·byYear: 타일은 늘 한 해의 달 챕터로 그린다(연도별·월별 정리와 상관없이 같은 그림).
-const BASE = { trans: [], speed: 'mid', frame: 'theme', fx: 'none', look: 'theme', stamp: false, dates: true, byMonth: true, byYear: false, psec: 3, fit: false, beat: false };
+const BASE = { trans: [], speed: 'mid', frame: 'theme', fx: 'none', look: 'theme', stamp: false, dates: true, byMonth: true, byYear: false, startM: 3, psec: 3, fit: false, beat: false };
 
 /* ---------- 대표 사진 ---------- */
 let fallback = null, repList = null, repSeen = '';
@@ -57,7 +57,7 @@ function repKey() { const r = reps(); return r.map((i) => i.id).join(',') + '@' 
 // 대표 사진, 음악 없음, 이름 없음, 타일 옵션으로 잠깐 바꿔 그린 뒤 되돌린다. 그리는 동안은 기다리는 일이 없어 다른 코드와 섞이지 않는다.
 export function withTilePlan(opt, fn, R = mini()) {
   const keep = { items: S.items, music: S.music, names: S.names, year: S.year, opt: S.opt }, rp = reps();
-  S.items = rp; S.music = null; S.names = ''; S.year = syOf(rp[0].gkey); S.opt = { ...keep.opt, ...BASE, ...opt };
+  S.items = rp; S.music = null; S.names = ''; S.opt = { ...keep.opt, ...BASE, ...opt }; S.year = syOf(rp[0].gkey);
   try { const P = buildPlan(); R.plan = P; R.hint = 0; R.lk = lookOf(); return fn(R, P); }
   finally { Object.assign(S, keep); }
 }

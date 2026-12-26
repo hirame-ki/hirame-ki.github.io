@@ -11,7 +11,7 @@
 // - 연도별·월별 정리(F1-21, 12-24 사용자 요청): 칸은 월별 정리를 켜면 달(gkey), 끄면 해(학년도)다(state.js 의 binOf).
 //   연도별 정리를 켜면 사진이 있는 해를 모두 늘어놓고 '학년도 밖' 칸이 없다. 둘 다 켜면 해마다 머리(해 챕터 제목)와 열두 달 칸을 둔다.
 import { $, toast, fmt, mk, clamp, reducedMotion, SOFT } from '../util.js';
-import { S, UI, chapSub, yearKeys, inScope, binOf, isYearKey, shownYears, syOf, gkeyIn, byOrder, emit, clipOf } from '../state.js';
+import { S, UI, chapSub, yearKeys, inScope, binOf, isYearKey, shownYears, syOf, gkeyIn, byOrder, emit, clipOf, yearName, outName, seasonOf } from '../state.js';
 import { cover, asSrc } from '../engine/draw.js';
 import { icon } from './icons.js';
 import { STEP } from './stepper.js';
@@ -34,7 +34,8 @@ const keyFrom = (el) => { const k = el.closest('[data-key]').dataset.key; return
 const isTyping = (el) => !!(el && el.closest && el.closest('input, textarea, select, [contenteditable="true"]'));
 const orderedSel = () => S.items.filter((i) => sel.has(i.id)).sort(byOrder).map((i) => i.id);
 // 칸 이름: '3월', 여러 해를 늘어놓았으면 '2021년 3월', 해 칸은 '2021학년도'
-const monthName = (key) => (key === 'out' ? '학년도 밖' : isYearKey(key) ? key + '학년도' : (byY() ? Math.floor(key / 100) + '년 ' : '') + (key % 100) + '월');
+const monthName = (key) => (key === 'out' ? outName() : isYearKey(key) ? yearName(key) : (byY() ? Math.floor(key / 100) + '년 ' : '') + (key % 100) + '월');
+const toName = (key) => { const n = monthName(key); return n + (n.endsWith('년') ? '으로' : '로'); }; // '3월로', '2025학년도로', '2025년으로'
 const shortName = (key) => (key === 'out' || isYearKey(key) ? monthName(key) : (key % 100) + '월'); // 칸 머리의 딱지
 const unitName = () => (byM() ? '달' : '해');
 const allName = () => (byM() || byY() ? `모든 ${unitName()}` : '돌아가기');
@@ -103,6 +104,7 @@ function monthCell(key, list) {
   const out = key === 'out', wide = out || isYearKey(key), lim = wide ? OUT_LIMIT : LIMIT, sec = document.createElement('section');
   sec.className = 'mcell' + (out ? ' out' : '') + (isYearKey(key) ? ' ycell' : '') + (list.length ? '' : ' empty');
   sec.dataset.key = String(key);
+  if (!wide) sec.dataset.season = seasonOf(key % 100); // 계절 색과 그림(app.css)
   sec.setAttribute('aria-label', `${monthName(key)}, ${list.length}개`);
   const head = document.createElement('div'), name = document.createElement(list.length ? 'button' : 'span');
   head.className = 'mhead';
@@ -287,7 +289,7 @@ export function clearUndo() { while (undo.length) release(undo.pop()); clearSel(
 export function resetBoardView() { closeMenu(false); clearSel(); openKey = null; }
 
 // ids 를 key 칸의 index 자리(옮기는 사진을 뺀 목록 기준)에 넣는다. 날짜(it.date)는 바꾸지 않는다.
-// key 가 달 칸이면 그 달로, 해 칸이면(월별 정리를 끈 보드) 놓은 자리 앞 사진의 달로(없으면 뒤 사진의 달, 빈 해면 3월) 넣는다.
+// key 가 달 칸이면 그 달로, 해 칸이면(월별 정리를 끈 보드) 놓은 자리 앞 사진의 달로(없으면 뒤 사진의 달, 빈 해면 시작하는 달) 넣는다.
 // 다만 해 칸에서 옮기는 사진의 달이 앞뒤 사진의 달 사이에 있으면 이미 그 자리이므로 아무것도 바꾸지 않고, 뒤 사진과 같은 달이면 그 달에 둔다
 // (달이 바뀌면 찍은 날짜 글이 빠지므로, F3-11, 꼭 바꿔야 할 때만 바꾼다).
 // 달 칸을 늘어놓은 보드에서 해를 받으면(여러 해의 타임라인에 놓기, 메뉴의 다른 해) 달은 그대로 두고 해만 바꾼다.
@@ -298,7 +300,7 @@ export function moveItems(ids, key, index = Infinity) {
   const old = items.map((it) => ({ it, gkey: it.gkey, sk: it.sk, placed: it.placed })), was = listOf(key).map((i) => i.id).join();
   const all = listOf(key).filter((i) => !items.includes(i)), ai = clamp(index, 0, all.length), p0 = all[ai - 1], n0 = all[ai];
   const lo = p0 ? p0.gkey : -Infinity, hi = n0 ? n0.gkey : Infinity, stay = isYearKey(key) && items.every((it) => syOf(it.gkey) === key && it.gkey > lo && it.gkey < hi);
-  const g = !isYearKey(key) ? key : n0 && items.every((it) => it.gkey === n0.gkey) ? n0.gkey : p0 ? p0.gkey : n0 ? n0.gkey : gkeyIn(key, 3);
+  const g = !isYearKey(key) ? key : n0 && items.every((it) => it.gkey === n0.gkey) ? n0.gkey : p0 ? p0.gkey : n0 ? n0.gkey : gkeyIn(key, S.opt.startM);
   const rest = S.items.filter((i) => i.gkey === g && !items.includes(i)).sort(byOrder);
   const prev = p0 && p0.gkey === g ? p0 : null, next = n0 && n0.gkey === g ? n0 : null, at = next ? rest.indexOf(next) : prev ? rest.indexOf(prev) + 1 : rest.length, n = items.length;
   if (stay) { /* 제 달이 앞뒤 달 사이: 그대로 */ } else if (prev && next && !(next.sk - prev.sk > 1e-3)) {
@@ -474,7 +476,7 @@ function openMenu(th, at) {
   // 옮길 곳: 달 칸이면 그 사진이 놓인 해의 열두 달(여러 해를 늘어놓았으면 그 아래에 다른 해), 해 칸이면 해들
   const y0 = byY() ? syOf(byId(ids[0]).gkey) : S.year, years = shownYears();
   const targets = byM() ? [...yearKeys(y0), ...(byY() ? years.filter((y) => y !== y0) : [])] : years;
-  title.textContent = (ids.length > 1 ? `${ids.length}개를 옮길 ${unitName()}` : `옮길 ${unitName()}`) + (byM() && byY() ? ` · ${y0}학년도` : '');
+  title.textContent = (ids.length > 1 ? `${ids.length}개를 옮길 ${unitName()}` : `옮길 ${unitName()}`) + (byM() && byY() ? ` · ${yearName(y0)}` : '');
   m.append(title);
   let focusEl = null;
   for (const key of targets) {
@@ -482,7 +484,7 @@ function openMenu(th, at) {
       if (key === targets.find(isYearKey)) { const sep = document.createElement('div'); sep.className = 'menu-sep'; sep.setAttribute('role', 'separator'); m.append(sep); }
       const b = document.createElement('button');
       b.type = 'button'; b.className = 'menu-item'; b.setAttribute('role', 'menuitem'); b.tabIndex = -1; b.dataset.key = String(key);
-      b.innerHTML = `<span>${key}학년도로</span><span class="menu-sub">같은 달</span>`;
+      b.innerHTML = `<span>${toName(key)}</span><span class="menu-sub">같은 달</span>`;
       m.append(b);
       continue;
     }
@@ -539,7 +541,7 @@ function choose(b) {
   const key = +b.dataset.key, { th, ids } = menu, word = thing(ids);
   focusNeighbor(th, ids);
   closeMenu(false);
-  if (moveItems(ids, key)) toast(`${word} ${monthName(key)}로 옮겼어요.`);
+  if (moveItems(ids, key)) toast(`${word} ${toName(key)} 옮겼어요.`);
 }
 
 /* ---------- 끌어서 옮기기 (F1-6, F1-7) ---------- */
@@ -663,7 +665,7 @@ function onUp(e) {
   endDrag();
   if (!t || t.self || t.key == null) return;
   const from = new Set(d.ids.map((id) => keyOf(byId(id)))), same = from.size === 1 && from.has(t.key);
-  if (moveItems(d.ids, t.key, indexFor(t, d.ids))) toast(same ? '순서를 바꿨어요.' : `${thing(d.ids)} ${monthName(t.key)}로 옮겼어요.`);
+  if (moveItems(d.ids, t.key, indexFor(t, d.ids))) toast(same ? '순서를 바꿨어요.' : `${thing(d.ids)} ${toName(t.key)} 옮겼어요.`);
 }
 function onCancel(e) { if (drag && e.pointerId === drag.pid) endDrag(); }
 function endDrag() {

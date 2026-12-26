@@ -12,7 +12,7 @@
 // - 배경음악은 만든 영상과 같게 들려준다(musicAt, musicTick, 12-11 사용자 요청). 시안은 곡이 끝나면 늘 반복하고 크기를 바꾸지 않아,
 //   만든 영상에서는 조용한 끝부분이 미리보기에서는 들렸다.
 import { $, mk, clamp, fmt, SOFT } from '../util.js';
-import { S, SCHOOL_MONTHS, yearKeys, usable, byOrder, chapSub, lookOf, saveOpt, emit, on, syOf, shownYears, isYearKey } from '../state.js';
+import { S, seasonOf, yearMonths, yearName, yearKeys, usable, byOrder, chapSub, lookOf, saveOpt, emit, on, syOf, shownYears, isYearKey } from '../state.js';
 import { cover, asSrc } from '../engine/draw.js';
 import { fontsReady } from '../engine/themes.js';
 import { Renderer } from '../engine/renderer.js';
@@ -28,7 +28,7 @@ import { makeSamples } from '../media/samples.js';
 // 연도별 정리(F1-21)를 켜면 칸이 달 대신 해(학년도)이고, 연도별·월별 정리를 모두 끄면 나눌 것이 없어 타임라인을 감춘다.
 export function renderTimeline(onPick) {
   const host = $('#timeline'), byY = !!S.opt.byYear && S.items.length > 0, byM = S.opt.byMonth !== false; // 사진이 없으면 해도 없으므로 열두 달을 보인다
-  const keys = byY ? shownYears() : S.year != null ? yearKeys(S.year) : SCHOOL_MONTHS.map((m) => m);
+  const keys = byY ? shownYears() : S.year != null ? yearKeys(S.year) : yearMonths();
   host.hidden = !byY && !byM;
   const groups = new Map(), tk = (it) => (byY ? syOf(it.gkey) : it.gkey);
   for (const it of S.items.filter(usable).sort(byOrder)) { if (!groups.has(tk(it))) groups.set(tk(it), []); groups.get(tk(it)).push(it); }
@@ -43,6 +43,7 @@ export function renderTimeline(onPick) {
     li.className = 'tl-cell' + (list.length ? '' : ' empty');
     li.dataset.key = String(key);
     li.dataset.month = String(m);
+    if (!byY) li.dataset.season = seasonOf(m);
     b.type = 'button';
     b.className = 'tl-btn';
     thumb.className = 'tl-thumb';
@@ -51,7 +52,7 @@ export function renderTimeline(onPick) {
     name.textContent = label;
     cnt.textContent = list.length + '장';
     lab.append(name, cnt);
-    b.setAttribute('aria-label', `${byY ? key + '학년도' : label}, ${list.length}장`);
+    b.setAttribute('aria-label', `${byY ? yearName(key) : label}, ${list.length}장`);
     const first = list[0], src = first && asSrc(first.sample ? first.src : first.thumb);
     if (src) { const c = mk(128, 96); cover(c.getContext('2d', SOFT), src, 0, 0, 128, 96); thumb.append(c); }
     b.append(thumb, lab);
@@ -83,9 +84,9 @@ export function videoEl(it) { if (!it.vel) { const v = document.createElement('v
 export function syncVideo(v, want) { v._used = performance.now(); if (playing) { if (v.paused) v.play().catch((e) => soundRefused(v, e)); if (Math.abs(v.currentTime - want) > 0.35) v.currentTime = want; } else { if (!v.paused) v.pause(); if (!v.seeking && Math.abs(v.currentTime - want) > 0.04) v.currentTime = want; } }
 export function requestRedraw() { if (playing || redrawQ) return; redrawQ = true; requestAnimationFrame(() => { redrawQ = false; render(); }); }
 function sceneText(s) {
-  if (!s) return ''; if (s.kind === 'intro') return '오프닝'; if (s.kind === 'ending') return '엔딩'; if (s.kind === 'chapter') return `${s.year ? s.year + '학년도' : s.month + '월'} 챕터 · ${chapSub(s.key)}`;
+  if (!s) return ''; if (s.kind === 'intro') return '오프닝'; if (s.kind === 'ending') return '엔딩'; if (s.kind === 'chapter') return `${s.year ? yearName(s.year) : s.month + '월'} 챕터 · ${chapSub(s.key)}`;
   // 칸(달, 월별 정리를 끄면 해) 안에서 몇 번째인지
-  const g = plan.groups.find((x) => x.key === s.bin), i = g ? g.items.indexOf(s.item) + 1 : 0, where = isYearKey(s.bin) ? (S.opt.byYear ? s.bin + '학년도 · ' : '') : s.month + '월 · ';
+  const g = plan.groups.find((x) => x.key === s.bin), i = g ? g.items.indexOf(s.item) + 1 : 0, where = isYearKey(s.bin) ? (S.opt.byYear ? yearName(s.bin) + ' · ' : '') : s.month + '월 · ';
   return `${where}${s.kind === 'video' ? '영상' : '사진'} ${i}/${g ? g.items.length : 0}${s.item.sample ? ' · 예시' : ''}`;
 }
 export function render() {

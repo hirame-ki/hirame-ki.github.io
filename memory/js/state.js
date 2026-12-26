@@ -10,12 +10,14 @@ export const FXS = { auto: '계절 따라', petal: '벚꽃', snow: '눈', leaf: 
 export const LOOKS = { theme: '테마 기본', none: '원본', warm: '따뜻하게', film: '필름', mono: '흑백', bright: '선명하게' };
 export const SPEEDS = { fast: ['빠르게', 0.6], mid: ['보통', 0.9], slow: ['느리게', 1.3] };
 export const MONTH_SUB = ['', '새해', '마무리', '새 학기, 첫 만남', '봄이 왔어요', '푸른 오월', '초여름', '한여름', '여름 방학', '2학기 시작', '가을', '늦가을', '겨울'];
-export const DEF = { theme: 'pop', font: 'theme', trans: [], speed: 'mid', frame: 'theme', fx: 'auto', look: 'theme', stamp: null, dates: true, byMonth: true, byYear: false, fit: true, beat: true, clipA: true, psec: 3, csec: 5, res: '1080', fps: '30', quality: 'high', shape: 'wide', title: '우리 반의 1년', sub: '2026학년도 · 우리 반', msg: '1년 동안 정말 고마웠어!', from: '담임 선생님이', cast: '함께한 우리 반', splash: true }; // splash: 앱을 열 때 시작 소개(FC-5)
+export const DEF = { theme: 'pop', font: 'theme', trans: [], speed: 'mid', frame: 'theme', fx: 'auto', look: 'theme', stamp: null, dates: true, byMonth: true, byYear: false, startM: 3, fit: true, beat: true, clipA: true, psec: 3, csec: 5, res: '1080', fps: '30', quality: 'high', shape: 'wide', title: '우리 반의 1년', sub: '2026학년도 · 우리 반', msg: '1년 동안 정말 고마웠어!', from: '담임 선생님이', cast: '함께한 우리 반', splash: true }; // splash: 앱을 열 때 시작 소개(FC-5)
 export const S = { items: [], chapters: {}, music: null, overlay: null, names: '', opt: { ...DEF } };
 try { const o = JSON.parse(localStorage.getItem('class-year-video') || '{}'); for (const k of Object.keys(DEF)) if (k in o) S.opt[k] = o[k]; } catch (e) { /* 저장소 없음 */ }
 if (!THEMES[S.opt.theme]) S.opt.theme = DEF.theme; // 옛 테마 이름이 저장돼 있으면 기본 테마로
 if (!FRAMES[S.opt.frame]) S.opt.frame = 'theme';
 if (!Array.isArray(S.opt.trans)) S.opt.trans = [];
+export const START_MONTHS = [1, 2, 3]; // 한 해를 시작하는 달로 고를 수 있는 달(PRD F1-22)
+if (!START_MONTHS.includes(S.opt.startM)) S.opt.startM = DEF.startM;
 export function saveOpt() { try { localStorage.setItem('class-year-video', JSON.stringify(S.opt)); } catch (e) { /* 저장소 없음 */ } }
 export const th = () => THEMES[S.opt.theme] || THEMES[DEF.theme];
 export const frameStyle = () => (S.opt.frame === 'theme' || (S.opt.frame === 'custom' && !S.overlay) ? th().frame : S.opt.frame);
@@ -29,18 +31,26 @@ export const gkeyOf = (d) => d.getFullYear() * 100 + d.getMonth() + 1;
 export const isYearKey = (key) => typeof key === 'number' && key < 10000;
 export const YEAR_SUB = ['', '첫 번째 해', '두 번째 해', '세 번째 해', '네 번째 해', '다섯 번째 해', '여섯 번째 해', '일곱 번째 해', '여덟 번째 해', '아홉 번째 해', '열 번째 해', '열한 번째 해', '열두 번째 해'];
 export const yearSub = (n) => (n < 1 ? '' : YEAR_SUB[n] || n + '번째 해');
-export const chapSub = (key) => S.chapters[key] ?? (isYearKey(key) ? yearSub(usedYears().indexOf(key) + 1) : MONTH_SUB[key % 100]);
+export const chapSub = (key) => S.chapters[key] ?? (isYearKey(key) ? yearSub(usedYears().indexOf(key) + 1) : monthSub(key % 100));
+// 2월 '마무리'는 3월에 시작하는 학년도의 마지막 달일 때만 맞는 말이다(F1-22)
+const monthSub = (m) => (m === 2 && S.opt.startM !== 3 ? '봄을 기다리며' : MONTH_SUB[m]);
 export const monthLabel = (key, fy) => (Math.floor(key / 100) !== fy ? Math.floor(key / 100) + '년 ' : '') + (key % 100) + '월';
 
 // 화면 상태(시안에 없는 부분): 지금 단계, 가 본 가장 먼 단계
 export const UI = { step: 1, reached: 1 };
 
-// 학년도 (PRD F1-4, F1-5, 시안에 없음): 3월~이듬해 2월. 칸 열쇠(gkey)는 연도*100+월
-S.year = null; // 지금 학년도(3월이 든 해)
+// 한 해 (PRD F1-4, F1-5, F1-22, 시안에 없음): 시작하는 달(S.opt.startM)부터 열두 달. 기본은 3월~이듬해 2월(학년도)이고,
+// 1월이나 2월에 시작하게 고를 수 있다(12-26 사용자 요청). 칸 열쇠(gkey)는 연도*100+월. 아래에서 '학년도'라고 적은 것은 모두 이 한 해다.
+S.year = null; // 지금 한 해(시작하는 달이 든 해)
 S.yearPinned = false; // 사용자가 패널에서 고르면 true
-export const SCHOOL_MONTHS = [3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 1, 2];
-export const syOf = (key) => { const y = Math.floor(key / 100); return key % 100 >= 3 ? y : y - 1; };
-export const yearKeys = (fy) => SCHOOL_MONTHS.map((m) => (m >= 3 ? fy : fy + 1) * 100 + m);
+export const yearMonths = () => Array.from({ length: 12 }, (_, i) => ((S.opt.startM - 1 + i) % 12) + 1);
+export const isSchoolYear = () => S.opt.startM === 3;
+export const yearName = (y) => y + (isSchoolYear() ? '학년도' : '년'); // '2025학년도', 1·2월에 시작하면 '2025년'
+export const outName = () => (isSchoolYear() ? '학년도 밖' : '다른 해');
+export const endYear = (y) => (S.opt.startM === 1 ? y : y + 1); // 그 한 해의 마지막 달이 든 해
+export const endMonth = () => yearMonths()[11];
+export const syOf = (key) => { const y = Math.floor(key / 100); return key % 100 >= S.opt.startM ? y : y - 1; };
+export const yearKeys = (fy) => yearMonths().map((m) => gkeyIn(fy, m));
 export const inYear = (it) => S.year != null && syOf(it.gkey) === S.year;
 // 영상에 넣는 범위: 연도별 정리를 켜면 모든 해, 끄면 고른 학년도 한 해
 export const inScope = (it) => !!S.opt.byYear || inYear(it);
@@ -53,7 +63,7 @@ export const usedYears = () => [...new Set(S.items.filter(usable).map((i) => syO
 // 보드와 타임라인에 늘어놓는 학년도: 연도별 정리를 켜면 사진이 있는 해 모두, 끄면 고른 한 해
 export const shownYears = () => (S.opt.byYear ? itemYears() : S.year != null ? [S.year] : []);
 // 다른 해의 같은 달(달 칸 열쇠)
-export const gkeyIn = (fy, month) => (month >= 3 ? fy : fy + 1) * 100 + month;
+export const gkeyIn = (fy, month) => (month >= S.opt.startM ? fy : fy + 1) * 100 + month;
 export const byOrder = (a, b) => a.gkey - b.gkey || a.sk - b.sk;
 // 사진이 가장 많이 들어가는 학년도. 날짜를 읽은 것으로 세고, 그런 것이 없으면 '날짜 추정'까지 센다. 같으면 최근 해.
 export function autoYear() {

@@ -15,7 +15,7 @@
 // 가로(16:9)와 세로(9:16) 영상을 모두 그린다. 길이는 화면의 짧은 변(m)에 맞춘다.
 // state.js 와 themes.js 가 서로 불러오는 고리 안에서 먼저 읽히므로, 맨 위 코드에서는 state.js 의 값을 쓰지 않는다(함수 안에서만 쓴다).
 import { clamp, lerp, smooth, easeOut, TAU, rng } from '../util.js';
-import { S, chapSub, stampOn, seasonOf, syOf } from '../state.js';
+import { S, chapSub, stampOn, seasonOf, syOf, endYear, endMonth } from '../state.js';
 import { rr, cover, fitBox, asSrc, fitFont, star4, stamp, tinyOf, kbAt, shotOf } from './draw.js';
 
 // 영상 글꼴. 받지 못하면 뒤에 적은 글꼴로 그린다.
@@ -110,13 +110,17 @@ export const firsts = (R, n) => ((R.plan && R.plan.segs) || []).filter((x) => x.
 const yearsOf = (R) => { const P = R.plan; if (!P) return [0, 0]; if (!P._ys) { const its = (P.segs || []).filter((x) => x.item && x.item.gkey).map((x) => x.item); P._ys = its.length ? [syOf(its[0].gkey), syOf(its[its.length - 1].gkey)] : [0, 0]; } return P._ys; };
 export const fyOf = (R) => { if (S.opt.byYear) return yearsOf(R)[0]; if (S.year) return S.year; const it = firsts(R, 1)[0]; return it && it.gkey ? syOf(it.gkey) : 0; };
 export const lyOf = (R) => (S.opt.byYear ? yearsOf(R)[1] : 0) || fyOf(R);
-export const yearSpan = (R) => { const y = fyOf(R); return y ? `${y}. 3 – ${lyOf(R) + 1}. 2` : ''; };
+// 한 해의 처음과 끝: '2025. 3 – 2026. 2', 1월에 시작하면 '2025. 1 – 2025. 12'(시작하는 달은 S.opt.startM, PRD F1-22)
+const spanOf = (y0, y1) => `${y0}. ${S.opt.startM} – ${endYear(y1)}. ${endMonth()}`;
+export const yearSpan = (R) => { const y = fyOf(R); return y ? spanOf(y, lyOf(R)) : ''; };
+// 한 해의 앞뒤에 따로 적는 연도(로드 무비, 와인빛 저녁). 1월에 시작하는 한 해면 앞뒤가 같은 연도라 달까지 적는다.
+export const yearEnds = (R) => { const y = fyOf(R), e = endYear(lyOf(R)); return !y ? null : y === e ? [`${y}. ${S.opt.startM}`, `${e}. ${endMonth()}`] : [String(y), String(e)]; };
 // 챕터 카드의 글(12-24 사용자 요청, PRD F1-21·7.2). 해 챕터(s.year, plan.js)는 큰 글자가 '2021', 로마자 표지가 'FIRST YEAR', 작은 연도 글이 '2021. 3 – 2022. 2'다.
 // 테마의 챕터에서 달 글자를 쓸 때는 s.month + '월' 대신 cLab(s) 를, MON[s.month] 대신 cMon(s) 를, 연도 글은 cYear(s) 를 쓴다.
 const ORD = ['', 'FIRST', 'SECOND', 'THIRD', 'FOURTH', 'FIFTH', 'SIXTH', 'SEVENTH', 'EIGHTH', 'NINTH', 'TENTH', 'ELEVENTH', 'TWELFTH'];
 export const cLab = (s) => (s.year ? String(s.year) : s.month + '월');
 export const cMon = (s) => (s.year ? (ORD[s.no] ? ORD[s.no] + ' YEAR' : 'YEAR ' + s.no) : MON[s.month] || '');
-export const cYear = (s) => (s.year ? `${s.year}. 3 – ${s.year + 1}. 2` : String(Math.floor(s.key / 100)));
+export const cYear = (s) => (s.year ? spanOf(s.year, s.year) : String(Math.floor(s.key / 100)));
 export const cap1 = (t) => (t || '').charAt(0) + (t || '').slice(1).toLowerCase();
 // 숫자와 '월'을 따로 그리는 테마(운동회 점수판, 별자리)의 해 챕터는 '21' + '년'으로 그린다.
 export const cNum = (s) => (s.year ? pad2(s.year % 100) : String(s.month));
@@ -549,7 +553,7 @@ const road = {
     ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillStyle = ROAD.cream;
     const k = easeOut((lt - 0.3) / 1.2), fs = fitFont(ctx, S.opt.title, bigF('road'), 400, m * 0.2, W * (T ? 0.88 : 0.62)), tw = ctx.measureText(S.opt.title).width, z = lerp(1.12, 1, k);
     ctx.save(); ctx.globalAlpha = clamp(k * 1.5, 0, 1); ctx.translate(W / 2, cy); ctx.scale(z, z); ctx.shadowColor = 'rgba(20,8,4,.4)'; ctx.shadowBlur = m * 0.03; ctx.shadowOffsetY = m * 0.008; ctx.fillText(S.opt.title, 0, 0); ctx.restore();
-    const fy = fyOf(R); if (fy && tw < W * 0.72) { const k2 = easeOut((lt - 0.9) / 0.9); ctx.save(); ctx.globalAlpha = k2; font(ctx, 400, m * 0.036, F.cond); ctx.textAlign = 'right'; ctx.fillText(String(fy), W / 2 - tw / 2 - m * 0.035 * (2 - k2), cy); ctx.textAlign = 'left'; ctx.fillText(String(lyOf(R) + 1), W / 2 + tw / 2 + m * 0.035 * (2 - k2), cy); ctx.restore(); }
+    const ye = yearEnds(R); if (ye && tw < W * 0.72) { const k2 = easeOut((lt - 0.9) / 0.9); ctx.save(); ctx.globalAlpha = k2; font(ctx, 400, m * 0.036, F.cond); ctx.textAlign = 'right'; ctx.fillText(ye[0], W / 2 - tw / 2 - m * 0.035 * (2 - k2), cy); ctx.textAlign = 'left'; ctx.fillText(ye[1], W / 2 + tw / 2 + m * 0.035 * (2 - k2), cy); ctx.restore(); }
     ctx.save(); ctx.globalAlpha = 0.9 * easeOut((lt - 1) / 0.8); font(ctx, 400, m * 0.024, F.cond); spaced(ctx, 'ENDING CREDITS', W / 2, cy - fs * 0.78, m * 0.012, 'center'); ctx.restore();
     const ss = fitFont(ctx, S.opt.sub, midF(F.batang), 700, m * 0.052, W * 0.8); rise(ctx, S.opt.sub, W / 2, cy + fs * 0.8, ss, easeOut((lt - 1.1) / 0.8));
   },

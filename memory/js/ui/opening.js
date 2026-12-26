@@ -11,7 +11,7 @@
 // - 그림: assets/art/ 의 폴라로이드 12장, 물건, 필름 띠, 색종이(사용자가 만든 그림, LICENSES.md). 6초 안에 받지 못하면 오프닝 없이 시작한다.
 import { icon } from './icons.js';
 import { S, saveOpt } from '../state.js';
-import { toast, reducedMotion } from '../util.js';
+import { toast, reducedMotion, inApp } from '../util.js';
 
 const DIR = 'assets/art/';
 const WAIT = 6000; // 그림을 기다리는 한도
@@ -355,6 +355,8 @@ export async function playSplash() {
 }
 
 document.documentElement.classList.add('splash-js');
-if (document.documentElement.classList.contains('splash-on')) playSplash();
+// 앱 안의 브라우저(네이버·카카오톡 등)에서는 크롬으로 옮기는 팝업(inapp.js)만 보여 준다. 오프닝은 옮겨 간 곳에서 나온다.
+if (inApp()) document.documentElement.classList.remove('splash-on');
+else if (document.documentElement.classList.contains('splash-on')) playSplash();
 const replay = document.getElementById('splashReplay');
 if (replay) replay.addEventListener('click', () => playSplash());

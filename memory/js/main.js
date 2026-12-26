@@ -1,6 +1,6 @@
 // 시작, 기능 확인, 단계 전환 (PRD 3장, 8.3)
 import { $, toast, fmt, reducedMotion, mb, say, quarter, inApp, chromeLink, isPC } from './util.js';
-import { S, UI, th, frameStyle, FRAMES, TR_NAMES, on, emit, fixYear, usable, inScope, yearsOf, itemYears, isYearKey, saveOpt, syOf, clipOf } from './state.js';
+import { S, UI, th, frameStyle, FRAMES, TR_NAMES, on, emit, fixYear, usable, inScope, yearsOf, itemYears, isYearKey, saveOpt, syOf, clipOf, START_MONTHS, isSchoolYear, yearName, outName, endYear, endMonth } from './state.js';
 import { icon, hydrateIcons } from './ui/icons.js';
 import { STEPS, STEP, STEP_ART, STEP_DECO, renderStepper, bindTips } from './ui/stepper.js';
 import { rollHTML, reveal } from './ui/motion.js';
@@ -10,13 +10,14 @@ import { bindProject, saveProject, loadProject } from './ui/project.js';
 import { similarGroups, overLimit } from './ui/tidy.js';
 import { bindMusic, setMusic, isAudio, musicShown, syncMusic } from './ui/music.js';
 import { bindMusicLine, musicLineShown } from './ui/musicline.js';
-import { renderThemes, pickTheme, syncThemes, showPicked, renderFonts, pickFont } from './ui/theme-panel.js';
+import { rovingRadios, syncRadios, renderThemes, pickTheme, syncThemes, showPicked, renderFonts, pickFont } from './ui/theme-panel.js';
 import { bindDecor, openSection, syncDecor } from './ui/decor.js';
 import { bindTexts, cleanNames, renderTexts } from './ui/texts.js';
 import { bindRecover, gfxRestores } from './ui/recover.js';
 import { renderWho } from './ui/who.js';
 import { bindTyping, typing } from './ui/typing.js';
 import { bindIosPick } from './ui/ios-pick.js';
+import { askBrowser } from './ui/inapp.js';
 import { tilesBusy, tileCacheSize, CACHE_MAX, redrawTiles } from './ui/tiles.js';
 import { bindPreview, previewState, stop as stopPreview } from './ui/preview.js';
 import { bindMake, makeShown, makeView, makeState, makeBlob, cancelMake, videoBps, estimate } from './ui/make.js';
@@ -52,7 +53,7 @@ function summaries() {
 function canEnter(n) {
   if (n <= STEP.photos) return true;
   if (!S.items.length) { toast('사진이나 영상을 1개 이상 넣어 주세요. 예시 사진으로 둘러볼 수도 있어요.'); return false; }
-  if (!S.items.some(usable)) { toast('영상에 넣을 사진이 없어요. 학년도를 바꾸거나 사진을 달 칸으로 옮겨 주세요.'); return false; }
+  if (!S.items.some(usable)) { toast(`영상에 넣을 사진이 없어요. ${isSchoolYear() ? '학년도' : '연도'}를 바꾸거나 사진을 달 칸으로 옮겨 주세요.`); return false; }
   return true;
 }
 
@@ -141,7 +142,7 @@ function itemsChanged() {
 // 월 타임라인 누르기: 사진 넣기(2단계)는 보드의 그 달로, 나머지 단계는 미리보기의 그 달 챕터로 (PRD 2장)
 function pickMonth(key) {
   if (UI.step === STEP.photos) goMonth(key);
-  else if (!seekChapter(key) && !seekBin(key)) toast(`${isYearKey(key) ? key + '학년도' : (key % 100) + '월'}에는 영상에 들어가는 사진이 없어요. 2단계에서 이 ${isYearKey(key) ? '해' : '달'} 칸에 사진을 넣을 수 있어요.`);
+  else if (!seekChapter(key) && !seekBin(key)) toast(`${isYearKey(key) ? yearName(key) : (key % 100) + '월'}에는 영상에 들어가는 사진이 없어요. 2단계에서 이 ${isYearKey(key) ? '해' : '달'} 칸에 사진을 넣을 수 있어요.`);
 }
 
 // 그 칸의 챕터가 없을 때(연도별 정리만 켠 채 해 안의 달은 챕터가 없다): 그 칸의 첫 사진으로 간다
@@ -159,8 +160,31 @@ function setGroup(k) {
   resetBoardView();
   emit('items');
   const n = itemYears().length;
-  toast(k === 'byYear' ? (S.opt.byYear ? (n > 1 ? `사진이 있는 ${n}개 해를 모두 넣고, 해마다 챕터를 넣어요.` : '해 챕터를 넣어요. 다른 해의 사진을 넣으면 해마다 나눠 드려요.') : `${S.year}학년도 한 해만 넣어요.`)
+  toast(k === 'byYear' ? (S.opt.byYear ? (n > 1 ? `사진이 있는 ${n}개 해를 모두 넣고, 해마다 챕터를 넣어요.` : '해 챕터를 넣어요. 다른 해의 사진을 넣으면 해마다 나눠 드려요.') : `${yearName(S.year)} 한 해만 넣어요.`)
     : S.opt.byMonth ? '달마다 칸을 나누고 챕터를 넣어요.' : '달 챕터를 뺐어요. 찍은 순서대로 이어져요.');
+}
+
+// 한 해를 시작하는 달 (PRD F1-22, 12-26 사용자 요청: 1·2월부터 시작하게)
+function setStart(m) {
+  if (m === S.opt.startM) return;
+  if (UI.making) { toast('영상을 만드는 중이에요. 다 만들거나 그만둔 뒤에 바꿔 주세요.'); return; }
+  S.opt.startM = m;
+  saveOpt();
+  if (!S.items.some(usable)) S.yearPinned = false; // 고른 해에 남은 사진이 없으면 사진이 가장 많은 해로 다시 정한다
+  resetBoardView();
+  emit('items');
+}
+function bindStart() {
+  const seg = $('#startMonth');
+  for (const m of START_MONTHS) {
+    const b = document.createElement('button');
+    Object.assign(b, { type: 'button', className: 'seg-btn', textContent: m + '월' });
+    b.setAttribute('role', 'radio');
+    b.dataset.v = String(m);
+    b.addEventListener('click', () => setStart(m));
+    seg.append(b);
+  }
+  rovingRadios(seg);
 }
 
 const np0 = () => S.items.filter((i) => i.type === 'photo' && !i.sample && !i.bad && inScope(i)).length; // 정리할 수 있는 사진 수
@@ -176,13 +200,17 @@ function renderStepOne() {
   $('#byYearSwitch').setAttribute('aria-checked', String(!!S.opt.byYear));
   $('#byMonthSwitch').setAttribute('aria-checked', String(S.opt.byMonth !== false));
   const yf = $('#yearField'), ys = $('#schoolYear');
+  for (const b of $('#startMonth').children) b.setAttribute('aria-checked', String(+b.dataset.v === S.opt.startM));
+  syncRadios($('#startMonth'));
+  $('#startMonthHint').textContent = `${S.opt.startM}월부터 ${S.opt.startM === 1 ? '' : '이듬해 '}${endMonth()}월까지를 한 해로 묶어요.`;
+  $('#yearLabel').textContent = isSchoolYear() ? '학년도' : '연도';
   yf.hidden = !real.length || !!S.opt.byYear;
   if (real.length) {
     ys.textContent = '';
     for (const y of yearsOf()) {
       const o = document.createElement('option'), n = S.items.filter((i) => syOf(i.gkey) === y).length;
       o.value = String(y);
-      o.textContent = `${y}학년도 (${y}년 3월~${y + 1}년 2월) · ${n}개`;
+      o.textContent = `${yearName(y)} (${y}년 ${S.opt.startM}월~${endYear(y)}년 ${endMonth()}월) · ${n}개`;
       o.selected = y === S.year;
       ys.append(o);
     }
@@ -190,7 +218,7 @@ function renderStepOne() {
   const checks = [
     { n: real.filter(needsCheck).length, icon: 'calendar', title: (n) => `날짜 확인 필요 ${n}장`, desc: '날짜 정보가 없어 파일 날짜로 넣었어요(점선 테두리). 맞는 달로 옮기거나, Enter 메뉴에서 [이 달이 맞아요]를 눌러 주세요.', pred: (i) => needsCheck(i) && !i.sample },
     { n: S.items.filter((i) => i.bad).length, icon: 'video', title: (n) => `열 수 없는 영상 ${n}개`, desc: '이 PC에서 열 수 없는 형식(HEVC 등)이라 영상에서 빠져요. MP4(H.264)로 바꿔 넣어 주세요.', pred: (i) => i.bad },
-    { n: S.items.filter((i) => !inScope(i)).length, icon: 'info', title: (n) => `학년도 밖 ${n}개`, desc: `학년도 밖 날짜라 영상에서 빠져요. 넣으려면 ${S.opt.byMonth !== false ? '달' : '해'} 칸으로 끌어 옮겨 주세요. 여러 해의 사진을 모두 넣으려면 위의 「연도별 정리」를 켜 주세요.`, pred: (i) => !inScope(i) },
+    { n: S.items.filter((i) => !inScope(i)).length, icon: 'info', title: (n) => `${outName()} ${n}개`, desc: `${isSchoolYear() ? '학년도 밖' : '고른 해의'} 날짜${isSchoolYear() ? '라' : '가 아니라'} 영상에서 빠져요. 넣으려면 ${S.opt.byMonth !== false ? '달' : '해'} 칸으로 끌어 옮겨 주세요. 여러 해의 사진을 모두 넣으려면 위의 「연도별 정리」를 켜 주세요.`, pred: (i) => !inScope(i) },
   ].filter((c) => c.n);
   const cl = $('#checkList');
   cl.hidden = !checks.length;
@@ -373,6 +401,7 @@ function boot() {
   renderWho();
   phoneWords();
   bindIosPick();
+  askBrowser(); // 네이버·카카오톡 같은 앱 안이면 크롬으로 옮기는 팝업부터 띄운다
   on('items', itemsChanged);
   on('samples-cleared', clearUndo);
   on('import', importUI);
@@ -410,6 +439,7 @@ function boot() {
   $('#schoolYear').addEventListener('change', (e) => { S.year = +e.target.value; S.yearPinned = true; emit('items'); });
   $('#byYearSwitch').addEventListener('click', () => setGroup('byYear'));
   $('#byMonthSwitch').addEventListener('click', () => setGroup('byMonth'));
+  bindStart();
   itemsChanged();
   bindTips($('#tip'));
   // 넣은 사진과 정리한 배치는 저장되지 않으므로, 내 사진이 있으면 새로고침하거나 닫기 전에 브라우저가 한 번 묻게 한다.
@@ -425,7 +455,7 @@ function boot() {
   new ResizeObserver(sizeScreen).observe($('#stage'));
   bindMiniPreview();
   goStep(1, { force: true });
-  // 12-11 휴대폰 시험: 네이버·카카오톡 같은 앱 안의 브라우저에서는 영상을 만들지 않으므로(make.js) 먼저 알린다.
+  // 12-11 휴대폰 시험: 네이버·카카오톡 같은 앱 안의 브라우저에서는 영상을 만들지 않으므로(make.js) 먼저 알린다. 팝업(inapp.js)을 닫은 사람에게 남는 안내다.
   const app = inApp();
   if (app) {
     const box = $('#inappNotice'), p = document.createElement('p'), link = chromeLink();

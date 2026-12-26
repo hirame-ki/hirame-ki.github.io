@@ -250,10 +250,15 @@ button.brand-mark:hover { transform: rotate(-8deg) scale(1.08); }
   transition: transform var(--dur-hover) var(--ease-out), box-shadow var(--dur-hover) var(--ease-out);
 }
 .tl-btn::before { content: ''; position: absolute; left: 0; right: 0; top: 0; height: 4px; background: var(--season); }
-.tl-cell:nth-child(-n+3), .mgrid > .mcell:nth-child(-n+3) { --season: var(--spring); }
-.tl-cell:nth-child(n+4):nth-child(-n+6), .mgrid > .mcell:nth-child(n+4):nth-child(-n+6) { --season: var(--summer); }
-.tl-cell:nth-child(n+7):nth-child(-n+9), .mgrid > .mcell:nth-child(n+7):nth-child(-n+9) { --season: var(--autumn); }
-.tl-cell:nth-child(n+10), .mgrid > .mcell:nth-child(n+10) { --season: var(--winter); }
+/* 달 칸의 계절 색은 달로 정한다(한 해를 1·2월에 시작할 수도 있다, F1-22). 해 칸은 놓인 차례대로 네 색을 쓴다 */
+[data-season="spring"] { --season: var(--spring); }
+[data-season="summer"] { --season: var(--summer); }
+[data-season="autumn"] { --season: var(--autumn); }
+[data-season="winter"] { --season: var(--winter); }
+.tl-cell:not([data-season]):nth-child(-n+3), .mgrid > .mcell:not([data-season]):nth-child(-n+3) { --season: var(--spring); }
+.tl-cell:not([data-season]):nth-child(n+4):nth-child(-n+6), .mgrid > .mcell:not([data-season]):nth-child(n+4):nth-child(-n+6) { --season: var(--summer); }
+.tl-cell:not([data-season]):nth-child(n+7):nth-child(-n+9), .mgrid > .mcell:not([data-season]):nth-child(n+7):nth-child(-n+9) { --season: var(--autumn); }
+.tl-cell:not([data-season]):nth-child(n+10), .mgrid > .mcell:not([data-season]):nth-child(n+10) { --season: var(--winter); }
 .tl-btn:hover { transform: translateY(-2px); box-shadow: var(--shadow-tile-hover); }
 .tl-thumb { width: 64px; max-width: 100%; aspect-ratio: 4 / 3; border-radius: 4px; background: var(--line); overflow: hidden; }
 .tl-thumb canvas { display: block; width: 100%; height: 100%; }
@@ -422,6 +427,8 @@ select:focus, input[type="text"]:focus, textarea:focus { border-color: var(--ink
 .yhead .mtitle:hover { border-color: var(--line-strong); background: var(--surface); }
 .yhead .mtitle:focus { border-color: var(--green); background: var(--surface); color: var(--ink); outline: none; }
 .group-box { display: grid; gap: 8px; }
+.start-row > .stamp-text { grid-area: auto; }
+.start-row { display: grid; gap: 10px; padding: 12px; border: 1px solid var(--line); border-radius: var(--r); }
 .mcell.drop-on, .mopen.drop-on { opacity: 1; border-color: var(--green); background: var(--green-soft); }
 .mhead { display: flex; align-items: center; gap: 6px; min-height: 22px; }
 .mname { display: inline-flex; align-items: baseline; gap: 6px; min-width: 0; padding: 0 4px; margin: 0 -4px; border-radius: var(--r-sm); white-space: nowrap; }
@@ -729,6 +736,17 @@ button.th-vid:hover, .th-vid.cut { background: var(--gold); }
 /* 앱 안의 브라우저에서 만들기를 막을 때: 빨간 굵은 글씨(12-11 사용자 요청) */
 .make-where.warn, .make-where.warn .ico { color: var(--red); font-weight: 700; }
 .notice.inapp p { color: var(--danger); font-weight: 700; }
+/* 앱 안의 브라우저로 열면 뜨는 팝업 (12-26 사용자 요청, js/ui/inapp.js) */
+.inappdlg::backdrop { background: rgba(20, 20, 20, 0.72); }
+.inappdlg .saved-title { word-break: keep-all; text-wrap: balance; }
+.inappdlg .saved-where { word-break: keep-all; }
+.inapp-act { display: flex; flex-direction: column; align-items: stretch; gap: var(--s2); margin-top: 6px; }
+.inapp-act .btn { justify-content: center; text-align: center; }
+.inapp-act .btn.primary { min-height: 56px; font-size: 17px; text-decoration: none; }
+.inapp-url { width: 100%; min-height: 44px; padding: 0 14px; border: 1.5px solid var(--line-strong); border-radius: var(--r-sm); background: var(--bg); color: var(--ink); font: var(--t-body); font-size: 16px; }
+.inapp-url[hidden] { display: none; }
+.inapp-msg { margin: 0; font: var(--t-label); color: var(--ink); text-align: center; word-break: keep-all; }
+.inapp-msg:empty { display: none; }
 /* 저장을 마치면 뜨는 창 (12-11 사용자 요청) */
 .savedlg { width: min(440px, calc(100vw - 32px)); margin: auto; padding: 24px; border: 0; border-radius: 24px; background: var(--surface); color: var(--ink); box-shadow: var(--shadow-screen); }
 .savedlg[open] { display: flex; flex-direction: column; gap: 10px; }
@@ -869,6 +887,7 @@ html.mk-open, html.mk-open body { overflow: hidden; }
 .tile.empty .tile-up { display: flex; }
 .sub-label { font: var(--t-label); color: var(--ink-2); margin-top: 4px; }
 .seg { display: grid; grid-template-columns: 1fr 1fr; padding: 4px; gap: 2px; border-radius: var(--r-pill); background: var(--surface-2); }
+.seg.three { grid-template-columns: repeat(3, 1fr); }
 .seg-btn { min-height: 38px; border: 0; border-radius: var(--r-pill); background: none; font: var(--t-label); color: var(--ink-2); transition: background-color var(--dur-hover) var(--ease-out), color var(--dur-hover) var(--ease-out), transform var(--dur-press) var(--ease-out); }
 .seg-btn:hover { color: var(--ink); }
 .seg-btn:active { transform: scale(0.96); }
@@ -1046,10 +1065,10 @@ html.mk-open, html.mk-open body { overflow: hidden; }
 /* 달 이름: 주아 스티커 라벨 + 계절 물건 */
 .mname b { font: 400 15px/20px var(--font-round); }
 .mname.big b { font: 400 23px/30px var(--font-round); letter-spacing: 0; }
-.mgrid > .mcell:nth-child(-n+3) { --season-art: url("../assets/art/season-spring.webp"); }
-.mgrid > .mcell:nth-child(n+4):nth-child(-n+6) { --season-art: url("../assets/art/season-summer.webp"); }
-.mgrid > .mcell:nth-child(n+7):nth-child(-n+9) { --season-art: url("../assets/art/season-autumn.webp"); }
-.mgrid > .mcell:nth-child(n+10) { --season-art: url("../assets/art/season-winter.webp"); }
+.mcell[data-season="spring"] { --season-art: url("../assets/art/season-spring.webp"); }
+.mcell[data-season="summer"] { --season-art: url("../assets/art/season-summer.webp"); }
+.mcell[data-season="autumn"] { --season-art: url("../assets/art/season-autumn.webp"); }
+.mcell[data-season="winter"] { --season-art: url("../assets/art/season-winter.webp"); }
 .mgrid > .mcell:not(.out):not(.ycell) > .mhead::before { content: ''; flex: none; width: 26px; height: 26px; margin: -4px -2px -4px 0; background: var(--season-art) center / contain no-repeat; }
 
 /* 사진 놓는 곳: 폴라로이드 두 장과 사진기 */

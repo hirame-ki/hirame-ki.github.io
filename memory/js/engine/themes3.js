@@ -17,7 +17,7 @@
 import { clamp, lerp, smooth, easeOut, TAU, rng } from '../util.js';
 import { S, chapSub, stampOn } from '../state.js';
 import { rr, cover, fitFont, star4, stamp } from './draw.js';
-import { F, bigF, midF, PAPER_FX, MON, WD, halves, srcOf, bigSrc, backOut, gtime, kOf, dOf, mdOf, mLab, nLab, capOn, pad2, pad3, firsts, fyOf, lyOf, yearSpan, cLab, cMon, cYear, cap1, cNum, cUnit, cFit, cRise, dims, px1, ordOf, font, boxOf, photo, pic, rise, spaced, sticker, plainWrite } from './themes2.js';
+import { F, bigF, midF, PAPER_FX, MON, WD, halves, srcOf, bigSrc, backOut, gtime, kOf, dOf, mdOf, mLab, nLab, capOn, pad2, pad3, firsts, fyOf, yearEnds, yearSpan, cLab, cMon, cYear, cap1, cNum, cUnit, cFit, cRise, dims, px1, ordOf, font, boxOf, photo, pic, rise, spaced, sticker, plainWrite } from './themes2.js';
 
 const FR = F.round; // 둥근 글자
 const FH = F.hand; // 손글씨
@@ -297,7 +297,6 @@ const bubbleT = {
 
 /* ---------- 모눈 노트 ---------- */
 const GRID = { bg: '#FBFBFA', line: '#DADDE2', ink: '#101216', gray: '#7A7F87', acc: '#FF4A1C' };
-const SCHOOL = [3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 1, 2];
 // 가로 16칸(16:9 에서는 세로 9칸)의 모눈. k: 선이 그어지는 정도
 function gridBg(R, ctx, k = 1) {
   const { W, H } = R, c = W / 16, lw = px1(R, 1.4); ctx.fillStyle = GRID.bg; ctx.fillRect(0, 0, W, H); ctx.fillStyle = GRID.line;
@@ -325,7 +324,7 @@ const gridT = {
     ctx.fillStyle = GRID.gray; font(ctx, 500, c * 0.2, F.sans); spaced(ctx, cMon(s), tx, c * 2.5, c * 0.05); ctx.textAlign = 'right'; ctx.fillText(cYear(s), c * 15, c * 2.5); ctx.textAlign = 'left';
     ctx.fillStyle = GRID.ink; fitFont(ctx, sub, midF(F.sans), 600, c * 0.5, c * 15 - tx); ctx.fillText(sub, tx, c * 3.5); ctx.restore();
     // 한 해의 열두 칸: 지나온 달은 옅게, 이번 달은 주황
-    const cells = s.year ? ((R.plan && R.plan.segs) || []).filter((x) => x.kind === 'chapter' && x.year).slice(0, 12).map((x) => x.year) : SCHOOL, at = cells.indexOf(s.year || s.month), g = px1(R, 4);
+    const cells = s.year ? ((R.plan && R.plan.segs) || []).filter((x) => x.kind === 'chapter' && x.year).slice(0, 12).map((x) => x.year) : yearMonths(), at = cells.indexOf(s.year || s.month), g = px1(R, 4);
     cells.forEach((mth, i) => {
       const k = easeOut((lt - 0.3 - i * 0.035) / 0.4); if (k <= 0) return; const x = c * (2 + i), y = c * 7; ctx.save(); ctx.globalAlpha = k;
       if (i === at) { ctx.fillStyle = GRID.acc; ctx.fillRect(x + g, y + g, c - 2 * g, c - 2 * g); } else if (i < at) { ctx.fillStyle = 'rgba(16,18,22,.07)'; ctx.fillRect(x + g, y + g, c - 2 * g, c - 2 * g); }
@@ -549,7 +548,7 @@ const wine = {
     } else { const fs = fitFont(ctx, lines[0] || '', bigF('wine'), 700, m * 0.125, side); ctx.textAlign = 'right'; rise(ctx, lines[0] || '', x - e - m * 0.05, H * 0.46, fs, easeOut((lt - 0.4) / 0.9)); }
     ctx.save(); ctx.globalAlpha = easeOut((lt - 0.9) / 0.7); ctx.textAlign = 'center'; ctx.fillStyle = WINE.gold; font(ctx, 'italic 400', m * 0.044, F.it); ctx.fillText('Ending Credits', W / 2, H * 0.075);
     ctx.fillStyle = WINE.cream; fitFont(ctx, S.opt.sub, midF(F.batang), 700, m * 0.034, W * 0.6); ctx.fillText(S.opt.sub, W / 2, y + h + m * 0.065);
-    const fy = fyOf(R); if (fy) { font(ctx, 'italic 400', m * 0.05, F.it); ctx.textAlign = 'left'; ctx.fillText(String(fy), W * 0.05, H * 0.9); ctx.textAlign = 'right'; ctx.fillText(String(lyOf(R) + 1), W * 0.95, H * 0.9); } ctx.restore();
+    const ye = yearEnds(R); if (ye) { font(ctx, 'italic 400', m * 0.05, F.it); ctx.textAlign = 'left'; ctx.fillText(ye[0], W * 0.05, H * 0.9); ctx.textAlign = 'right'; ctx.fillText(ye[1], W * 0.95, H * 0.9); } ctx.restore();
   },
   chapter(R, ctx, s, lt) {
     const { W, H, m } = dims(R), w = m * 0.5, h = m * 0.7, x = W / 2 - w / 2, y = H * 0.49 - h / 2, k = easeOut(lt / 0.9), size = m * 0.21, sub = chapSub(s.key);

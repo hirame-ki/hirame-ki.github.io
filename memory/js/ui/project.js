@@ -4,7 +4,7 @@
 //   그래서 불러온 뒤에는 같은 사진을 다시 넣어야 하고, 이름과 내 음악·프레임도 다시 넣는다.
 // - 서버로 보내지 않고, 사용자가 누를 때 이 PC에 파일로 내려받는다.
 import { $, toast } from '../util.js';
-import { S, DEF, saveOpt, emit } from '../state.js';
+import { S, DEF, START_MONTHS, saveOpt, emit } from '../state.js';
 import { THEMES } from '../engine/themes.js';
 import { TRACKS } from './tracks.js';
 import { restoreMusic } from './music.js';
@@ -38,6 +38,7 @@ export async function loadProject(file) {
   if (!o || o.app !== APP || !Array.isArray(o.items)) { toast('엔딩 크레딧에서 저장한 작업 파일이 아니에요. [작업 저장]으로 만든 파일을 골라 주세요.', 5000); return false; }
   for (const k of Object.keys(DEF)) if (k !== 'splash' && o.opt && k in o.opt && okOpt(k, o.opt[k])) S.opt[k] = o.opt[k];
   if (!THEMES[S.opt.theme]) S.opt.theme = DEF.theme;
+  if (!o.opt || !START_MONTHS.includes(o.opt.startM)) S.opt.startM = DEF.startM; // 시작하는 달을 고르기 전에 저장한 작업은 3월에 시작한다
   S.chapters = {};
   for (const [k, v] of Object.entries(o.chapters || {})) if (/^\d{4}(\d{2})?$/.test(k) && typeof v === 'string') S.chapters[k] = v.slice(0, 30);
   if (Number.isInteger(o.year)) { S.wantYear = o.year; }

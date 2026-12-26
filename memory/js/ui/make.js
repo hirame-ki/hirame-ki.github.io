@@ -7,6 +7,7 @@
 //   아래 큰 단추는 [MP4 저장]이 된다. 단계를 옮겨도 만든 영상은 남고, 그 뒤에 고친 것이 있으면 알린다.
 //   [다시 만들기]는 설정으로 돌아간다.
 import { $, toast, mb, reducedMotion, say, quarter, isPC, inApp, chromeLink } from '../util.js';
+import { askBrowser } from './inapp.js';
 import { S, UI, saveOpt, emit, on, chapSub } from '../state.js';
 import { importing } from '../media/import.js';
 import { icon } from './icons.js';
@@ -352,9 +353,9 @@ function failMsg(text, why = '') {
 }
 
 async function make() {
+  // 앱 안의 브라우저에서는 만들지 않는다. 바깥 브라우저로 옮기는 팝업을 다시 띄운다(inapp.js).
+  if (askBrowser()) return;
   if (UI.canMake === false) { toast('이 브라우저에서는 영상을 만들 수 없어요. 최신 크롬이나 엣지에서 열어 주세요.'); return; }
-  // 앱 안의 브라우저에서는 만들지 않는다. 안내(빨간 글씨)가 보이게 하고 알림으로도 말한다.
-  if (inApp()) { toast(inAppText(), 6000); if (whereEl) whereEl.scrollIntoView({ block: 'nearest' }); return; }
   // 불러오는 중에 만들면 그때까지 들어온 사진만 담긴다.
   if (importing) { toast('사진을 불러오는 중이에요. 다 불러온 뒤에 만들어 주세요.'); return; }
   const P = buildPlan();
