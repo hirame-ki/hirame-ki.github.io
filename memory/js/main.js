@@ -61,7 +61,7 @@ export function refresh() {
   renderStepper($('#steps'), $('#stepsShort'), { step: UI.step, reached: UI.reached, summaries: summaries() }, goStep);
   const next = $('#next');
   const has = S.items.some(usable);
-  next.setAttribute('aria-disabled', String((UI.step === STEP.photos && !has) || !!UI.making));
+  next.setAttribute('aria-disabled', String((UI.step === STEP.photos && !has) || !!UI.making || (UI.step === STEPS.length && !!UI.saving)));
   // [기본값으로 바로 만들기]는 넣은 사진이 있을 때만 보인다
   $('#quick').hidden = UI.step === STEPS.length || !has;
   // 사진을 넣기 전의 1단계에서는 빈 월 타임라인을 감춘다(미리보기는 예시 사진으로 보여 준다, stage.js)

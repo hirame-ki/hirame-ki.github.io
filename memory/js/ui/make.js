@@ -6,7 +6,7 @@
 // - 다 만듦: 무대에 영상(2.5초 지점을 표지로), 패널에 '다 만들었어요', 영상 정보, 소리가 없으면 그 까닭.
 //   아래 큰 단추는 [MP4 저장]이 된다. 단계를 옮겨도 만든 영상은 남고, 그 뒤에 고친 것이 있으면 알린다.
 //   [다시 만들기]는 설정으로 돌아간다.
-import { $, toast, mb, reducedMotion, say, quarter, isPC, inApp, chromeLink } from '../util.js';
+import { $, toast, mb, reducedMotion, say, quarter, isPC, isIOS, inApp, chromeLink } from '../util.js';
 import { askBrowser } from './inapp.js';
 import { S, UI, saveOpt, emit, on, chapSub } from '../state.js';
 import { importing } from '../media/import.js';
@@ -121,22 +121,30 @@ function showEst(P = buildPlan()) {
 // 만들기를 막고 크롬에서 열게 한다(12-11 사용자 요청).
 const isAndroid = () => /Android/.test(navigator.userAgent);
 const inAppText = () => `이 앱 안에서는 영상을 만들거나 저장할 수 없어요. ${isAndroid() ? '크롬' : '사파리나 크롬'}에서 이 주소를 열어 주세요.`;
-const whereKey = (w) => (w !== 'download' ? w : isPC() ? 'download' : 'downloadm');
+const whereKey = (w) => (w !== 'download' ? w : isPC() ? 'download' : isIOS() ? 'downloadi' : 'downloadm');
 const WHERE_BEFORE = {
   picker: '다 만든 영상은 바탕화면에 저장해요. 저장 창에서 다른 폴더를 골라도 돼요.',
   share: '다 만든 영상은 공유 창으로 저장해요. 공유 창에서 저장할 곳을 골라요.',
   downloadm: '다 만든 영상은 다운로드 폴더에 저장해요. 갤러리에서는 ‘다운로드’ 앨범에서 볼 수 있어요.',
+  downloadi: '다 만든 영상은 ‘파일’ 앱의 다운로드 폴더에 저장해요.',
   download: '다 만든 영상은 브라우저의 다운로드 폴더에 저장해요.',
   artifact: '다 만든 영상은 다운로드 폴더에 저장해요.',
 };
-const WHERE_SHORT = { picker: '바탕화면(저장 창에서 바꿀 수 있어요)', share: '공유 창에서 고르는 곳', downloadm: '다운로드 폴더(갤러리의 ‘다운로드’ 앨범)', download: '브라우저의 다운로드 폴더', artifact: '다운로드 폴더' };
+const WHERE_SHORT = { picker: '바탕화면(저장 창에서 바꿀 수 있어요)', share: '공유 창에서 고르는 곳', downloadm: '다운로드 폴더(갤러리의 ‘다운로드’ 앨범)', downloadi: '‘파일’ 앱의 다운로드 폴더', download: '브라우저의 다운로드 폴더', artifact: '다운로드 폴더' };
+// 일반 다운로드는 저장됐는지 페이지가 알 수 없다(브라우저나 관리자가 막아도 알려 주지 않는다). 그때는 '저장했어요'라고 하지 않고
+// 어디를 확인할지 알린다(12-27 사용자 요청: 다운로드가 막힌 PC 에서도 '저장했어요'라고 나왔다).
 const WHERE_AFTER = {
   picker: '저장 창에서 고른 폴더에 있어요. 따로 바꾸지 않았다면 바탕화면이에요.',
   share: '공유 창에서 고른 곳에 있어요.',
-  downloadm: '다운로드 폴더에 있어요. 갤러리에서는 ‘다운로드’ 앨범에서 볼 수 있어요.',
-  download: '브라우저의 다운로드 폴더에 있어요. 보통 ‘다운로드’ 폴더예요.',
+  downloadm: '다운로드 폴더에서 확인해 주세요. 갤러리에서는 ‘다운로드’ 앨범에서 볼 수 있어요.',
+  downloadi: '‘파일’ 앱의 다운로드 폴더에서 확인해 주세요.',
+  download: '브라우저의 다운로드 폴더에서 확인해 주세요. 보통 ‘다운로드’ 폴더예요.',
   artifact: '다운로드 폴더에 있어요.',
 };
+// 저장 창으로 저장하지 못해 다운로드로 바꾼 까닭(saveBlob 의 why)
+const WHY = { blocked: '저장 창이 열리지 않아서 다운로드로 바꿨어요. ', failed: '고른 폴더에 저장하지 못해서 다운로드로 바꿨어요. ' };
+const checkFirst = () => '이 탭을 닫으면 영상이 사라져요. 닫기 전에 파일이 있는지 확인해 주세요.'
+  + (isPC() ? ` 파일이 없으면 브라우저의 다운로드 목록${/Macintosh/.test(navigator.userAgent) ? '' : '(Ctrl+J)'}에서 까닭을 볼 수 있어요.` : '');
 
 /* ---------- 다 만듦 (F6-4, F6-6) ---------- */
 function buildDone() {
@@ -192,16 +200,16 @@ function stageView(v) {
   if (v !== 'result' && !$('#outv').paused) $('#outv').pause();
   emit('layout');
 }
-// 아래 큰 단추: 설정 [영상 만들기], 만드는 중 [만드는 중…](누를 수 없음), 다 만듦 [MP4 저장]
+// 아래 큰 단추: 설정 [영상 만들기], 만드는 중 [만드는 중…](누를 수 없음), 다 만듦 [MP4 저장], 파일을 쓰는 중 [저장하는 중…](누를 수 없음)
 let footLabel = null;
 function syncFoot() {
-  const next = $('#next'), label = mode === 'done' ? 'MP4 저장' : mode === 'making' ? '만드는 중…' : '영상 만들기';
+  const next = $('#next'), label = mode === 'done' ? (UI.saving ? '저장하는 중…' : 'MP4 저장') : mode === 'making' ? '만드는 중…' : '영상 만들기';
   // 글자가 바뀔 때는 아래에서 굴러 올라온다(motion.js)
   next.innerHTML = `${icon(mode === 'done' ? 'download' : 'gift', { size: 20 })}${rollHTML(label, footLabel !== null && footLabel !== label)}`;
   next.setAttribute('aria-label', label);
   footLabel = label;
-  next.dataset.role = mode === 'done' ? 'save' : 'make';
-  next.setAttribute('aria-disabled', String(mode === 'making'));
+  next.dataset.role = mode === 'done' ? (UI.saving ? 'saving' : 'save') : 'make';
+  next.setAttribute('aria-disabled', String(mode === 'making' || !!UI.saving));
   $('#prev').setAttribute('aria-disabled', String(mode === 'making'));
 }
 function show() {
@@ -428,6 +436,7 @@ function drop() {
   removeEventListener('beforeunload', guard);
 }
 function remake() {
+  if (UI.saving) { waitSave(); return; }
   drop();
   mode = 'set';
   stageShown(true);
@@ -442,13 +451,27 @@ async function save() {
   const cur = R;
   let r;
   saving = true;
-  try { r = await saveBlob(cur.blob, cur.name); } finally { saving = false; }
-  if (!r.ok || R !== cur) return;
-  R.saved = true;
-  removeEventListener('beforeunload', guard);
-  showSaved(r);
+  try { r = await saveBlob(cur.blob, cur.name, () => writing(true)); } finally { saving = false; writing(false); }
+  if (R !== cur) return;
+  if (r.ok) cur.saved = true;
+  if (cur.saved) removeEventListener('beforeunload', guard);
+  if (r.ok) showSaved(r);
 }
-// 저장을 마치면 어디에 저장했는지 창으로 알린다. [확인]이나 Esc 로 닫는다.
+const WAIT = '저장하는 중이에요. 잠시만 기다려 주세요.';
+const waitSave = () => toast(WAIT, 2000);
+// 고른 자리에 파일을 쓰는 동안(12-27 사용자 요청: 큰 영상은 몇 초가 걸리는데 아무 표시가 없었다). 단추를 [저장하는 중…]으로 바꾸고,
+// 다시 누르거나 [다시 만들기]를 누르지 못하게 하며, 탭을 닫으려 하면 묻는다. 몇 %인지는 쓰지 않는다. 걸리는 시간의 3분의 2가
+// 브라우저의 마무리(검사하고 제자리로 옮기기)인데 그동안은 얼마나 됐는지 알려 주지 않아, 100%에서 멈춘 것처럼 보인다.
+function writing(on) {
+  if (!!UI.saving === on) return;
+  UI.saving = on;
+  document.body.classList.toggle('is-busy', on);
+  $('#remake').setAttribute('aria-disabled', String(on));
+  if (on) { addEventListener('beforeunload', guard); say('저장하는 중이에요.'); }
+  else if ($('#toast').textContent === WAIT) $('#toast').classList.remove('on'); // 다 쓴 뒤에 '저장하는 중'이라는 알림이 남지 않게
+  if (here()) syncFoot();
+}
+// 저장을 마치면 어디에 저장했는지 창으로 알린다. 다운로드로 보냈으면 어디를 확인할지 알린다. [확인]이나 Esc 로 닫는다.
 let savedDlg = null;
 function showSaved(r) {
   if (!savedDlg) {
@@ -456,21 +479,26 @@ function showSaved(r) {
     savedDlg.className = 'savedlg';
     savedDlg.id = 'savedDlg';
     savedDlg.setAttribute('aria-labelledby', 'savedTitle');
-    savedDlg.setAttribute('aria-describedby', 'savedWhere');
-    savedDlg.innerHTML = `<div class="saved-head"><span class="saved-ico">${icon('check', { size: 24 })}</span><h2 class="saved-title" id="savedTitle">저장했어요</h2></div>
+    savedDlg.setAttribute('aria-describedby', 'savedWhere savedTip');
+    savedDlg.innerHTML = `<div class="saved-head"><span class="saved-ico" id="savedIco"></span><h2 class="saved-title" id="savedTitle"></h2></div>
       <p class="saved-name" id="savedName"></p>
       <p class="saved-where" id="savedWhere"></p>
+      <p class="notice info saved-tip" id="savedTip"></p>
       <div class="saved-act"><button class="btn ghost" type="button" id="savedShare" hidden>다른 곳에도 저장</button><button class="btn primary" type="button" id="savedOk">확인</button></div>`;
     savedDlg.querySelector('#savedOk').addEventListener('click', () => savedDlg.close());
     savedDlg.querySelector('#savedShare').addEventListener('click', shareSaved);
     document.body.append(savedDlg);
   }
-  const k = whereKey(r.where);
+  const k = whereKey(r.where), sure = r.where !== 'download';
+  $('#savedIco').innerHTML = icon(sure ? 'check' : 'download', { size: 24 });
+  $('#savedTitle').textContent = sure ? '저장했어요' : '다운로드를 시작했어요';
   $('#savedName').textContent = `「${r.name}」`;
-  $('#savedWhere').textContent = WHERE_AFTER[k];
-  // 휴대폰: 이미 다운로드 폴더에 저장했다. 공유 창을 쓸 수 있으면 드라이브 같은 다른 곳에도 저장하는 단추를 같이 둔다
+  $('#savedWhere').textContent = (WHY[r.why] || '') + WHERE_AFTER[k];
+  $('#savedTip').textContent = sure ? '' : checkFirst();
+  $('#savedTip').hidden = sure;
+  // 휴대폰: 이미 다운로드 폴더로 보냈다. 공유 창을 쓸 수 있으면 드라이브 같은 다른 곳에도 저장하는 단추를 같이 둔다
   // (고르라는 말로 읽히지 않게 설명 글은 두지 않는다. 12-11 사용자 의견).
-  $('#savedShare').hidden = !(k === 'downloadm' && canShareSave());
+  $('#savedShare').hidden = sure || !canShareSave();
   savedDlg.showModal();
   $('#savedOk').focus();
 }
@@ -483,12 +511,13 @@ async function shareSaved() {
   sharing = true;
   try { r = await shareBlob(cur.blob, cur.name); } finally { sharing = false; }
   if (R !== cur) return;
-  if (r.ok) { $('#savedWhere').textContent = WHERE_AFTER.downloadm + ' 공유 창에서 고른 곳에도 저장했어요.'; $('#savedShare').hidden = true; $('#savedOk').focus(); return; }
+  if (r.ok) { $('#savedWhere').textContent = WHERE_AFTER[whereKey('download')] + ' 공유 창에서 고른 곳에도 저장했어요.'; $('#savedShare').hidden = true; $('#savedOk').focus(); return; }
   toast(r.why === 'closed' ? '공유 창을 닫았어요' : '이 브라우저에서는 공유 창을 열 수 없어요. 크롬에서 열어 주세요.', 5000);
 }
 // 아래 큰 단추와 Enter. [기본값으로 바로 만들기](fresh)는 만든 영상이 있어도 새로 만든다.
 function onMake(d) {
   if (mode === 'making') return;
+  if (UI.saving) { waitSave(); return; }
   if (mode === 'done' && !(d && d.fresh)) { save(); return; }
   make();
 }

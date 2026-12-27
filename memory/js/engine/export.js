@@ -153,30 +153,48 @@ export function canShareSave() {
   try { return !isPC() && typeof navigator.share === 'function' && typeof navigator.canShare === 'function' && navigator.canShare({ files: [mp4File('', 'a.mp4')] }); } catch (e) { return false; }
 }
 export const saveWhere = () => (dlP ? 'artifact' : canPickSave() ? 'picker' : isIOS() && canShareSave() ? 'share' : 'download');
+// 저장 창이나 공유 창이 정말 떴다가 닫혔는지. 사람이 보고 닫으면 1초 가까이 걸리고, 막혀서 뜨지 못하면 누르자마자 끝난다
+// (파일 창을 막아 둔 진짜 크롬에서 0.02~0.04초). 브라우저는 둘을 같은 오류(AbortError)로 알려 주므로 걸린 시간으로 가른다.
+const wasOpen = (t0) => performance.now() - t0 > 800;
 // 공유 창으로 저장한다. 단추를 누른 직후에만 열린다. 닫으면 'closed', 열지 못하면(누르자마자 닫힌 것도) 'failed'.
 export async function shareBlob(blob, name) {
   const t0 = performance.now();
   try { await navigator.share({ files: [mp4File(blob, name)], title: name }); return { ok: true, where: 'share', name }; } catch (e) {
     console.warn('공유 창', e);
-    return { ok: false, why: e && e.name === 'AbortError' && performance.now() - t0 > 800 ? 'closed' : 'failed' };
+    return { ok: false, why: e && e.name === 'AbortError' && wasOpen(t0) ? 'closed' : 'failed' };
   }
 }
-// 돌려주는 값: 저장하면 { ok: true, where, name }(name 은 실제 파일 이름), 아니면 { ok: false }. 안 된 까닭은 여기서 알린다.
-export async function saveBlob(blob, name) {
+// 고른 자리에 쓰지 못하면 저장 창이 만들어 둔 0바이트 파일이 남는다. 비어 있을 때만 지운다. 못 지우면 그냥 둔다.
+async function dropEmpty(h) { try { if ((await h.getFile()).size === 0) await h.remove(); } catch (e) { /* 그대로 둔다 */ } }
+// 돌려주는 값: { ok: true, where, name }(name 은 실제 파일 이름) 또는 { ok: false }. 안 된 까닭은 여기서 알린다.
+// 저장 창이 막혔거나('blocked') 고른 자리에 쓰지 못하면('failed') 일반 다운로드로 다시 저장하고, 그 까닭을 why 로 돌려준다.
+// where 가 'download' 면 저장됐는지 알 수 없다(브라우저가 막아도 알려 주지 않는다). 화면은 '저장했어요'라고 하지 않는다.
+// onWrite 는 고른 자리에 쓰기 시작할 때 부른다. 다 쓸 때까지 큰 영상은 몇 초, USB 는 더 오래 걸린다.
+export async function saveBlob(blob, name, onWrite) {
   const d = dlP ? await Promise.race([dlP, new Promise((r) => setTimeout(() => r(null), 1500))]) : null;
   if (d) {
     try { await d.save({ filename: name, data: blob }); return { ok: true, where: 'artifact', name }; } catch (e) { const c = e && e.code; toast(c === 'declined' ? '저장을 취소했어요' : c === 'too_large' ? '파일이 너무 커요. 720p로 다시 만들어 보세요.' : '이 화면에서는 저장할 수 없어요. 브라우저에서 직접 열어 주세요.'); }
     return { ok: false };
   }
+  let why = '';
   if (canPickSave()) {
     // 누른 순간 바로 연다(브라우저는 단추를 누른 직후에만 저장 창을 허락한다). 저장 창을 못 열면 일반 다운로드로 저장한다.
+    const t0 = performance.now();
     let h = null;
     try { h = await window.showSaveFilePicker({ suggestedName: name, startIn: 'desktop', types: [{ description: 'MP4 영상', accept: { 'video/mp4': ['.mp4'] } }] }); } catch (e) {
-      if (e && e.name === 'AbortError') { toast('저장을 취소했어요'); return { ok: false }; }
-      console.warn('저장 창을 열지 못해 다운로드로 저장해요', e);
+      const opened = wasOpen(t0);
+      if (opened && e && e.name === 'AbortError') { toast('저장을 취소했어요'); return { ok: false }; }
+      why = opened ? 'failed' : 'blocked'; // 창이 떴는데 다른 오류면 고른 파일을 다른 프로그램이 쓰고 있는 것이다
+      console.warn('저장 창으로 저장하지 못해 다운로드로 저장해요', e);
     }
     if (h) {
-      try { const w = await h.createWritable(); await w.write(blob); await w.close(); return { ok: true, where: 'picker', name: h.name }; } catch (e) { console.warn(e); toast('저장하지 못했어요. 다른 폴더를 골라 다시 저장해 주세요.'); return { ok: false }; }
+      if (onWrite) onWrite();
+      try { const w = await h.createWritable(); await w.write(blob); await w.close(); return { ok: true, where: 'picker', name: h.name }; } catch (e) {
+        console.warn('고른 자리에 쓰지 못해 다운로드로 저장해요', e);
+        why = 'failed';
+        name = h.name; // 저장 창에서 고친 이름
+        dropEmpty(h);
+      }
     }
   }
   if (isIOS() && canShareSave()) {
@@ -185,7 +203,7 @@ export async function saveBlob(blob, name) {
     if (r.why === 'closed') { toast('저장을 취소했어요'); return { ok: false }; }
   }
   const a = document.createElement('a'), url = URL.createObjectURL(blob); a.href = url; a.download = name; document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(url), 60000);
-  return { ok: true, where: 'download', name };
+  return { ok: true, where: 'download', name, why };
 }
 // 시안과 같이 앱을 열 때 Claude 아티팩트의 downloads 기능을 미리 청한다(없으면 일반 다운로드).
 setTimeout(() => { try { if (window.claude && window.claude.use) dlP = window.claude.use('downloads').catch(() => null); } catch (e) { dlP = null; } }, 0);

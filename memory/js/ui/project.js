@@ -27,7 +27,8 @@ export function saveProject() {
   a.href = url; a.download = name;
   document.body.append(a); a.click(); a.remove();
   setTimeout(() => URL.revokeObjectURL(url), 60000);
-  toast(`작업을 「${name}」로 저장했어요. 다운로드 폴더에 있어요. 다음에 [작업 불러오기]로 이어서 해요.`, 6000);
+  // 다운로드는 저장됐는지 페이지가 알 수 없어 '저장했어요'라고 하지 않는다(PRD 8.6)
+  toast(`작업 파일 「${name}」의 다운로드를 시작했어요. 다운로드 폴더에 있는지 확인해 주세요. 다음에 [작업 불러오기]로 이어서 해요.`, 6000);
   return true;
 }
 

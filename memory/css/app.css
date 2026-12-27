@@ -325,6 +325,11 @@ select:focus, input[type="text"]:focus, textarea:focus { border-color: var(--ink
 .btn.link:hover { background: var(--hover); }
 .btn[aria-disabled="true"], .btn:disabled { opacity: 0.45; }
 .btn.primary[aria-disabled="true"]:hover { background: var(--ink); }
+/* [저장하는 중…](make.js 의 writing): 누를 수 없지만 읽어야 하는 글자라 흐리게 하지 않는다. 내려받기 그림이 아래로 빠졌다가 위에서 다시 내려온다 */
+.btn[data-role="saving"] { opacity: 1; }
+.btn[data-role="saving"] > .ico { animation: saveLoop 1.1s var(--ease-out) infinite; }
+@keyframes saveLoop { 0% { transform: translateY(-10px); opacity: 0; } 35%, 65% { transform: none; opacity: 1; } 100% { transform: translateY(10px); opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .btn[data-role="saving"] > .ico { animation: none; } }
 
 /* 글자 롤(motion.js 의 rollHTML): 마우스를 올리면 글자가 한 자씩 위로 굴러 같은 글자가 올라온다. 터치 화면에서는 끈다.
    단계가 바뀌어 글자가 바뀔 때(.in)는 터치 화면에서도 아래에서 한 번 굴러 올라온다. */
@@ -755,7 +760,8 @@ button.th-vid:hover, .th-vid.cut { background: var(--gold); }
 .saved-ico { display: inline-flex; padding: 8px; border-radius: var(--r-pill); background: var(--mint); color: var(--ink); transform: rotate(-6deg); }
 .saved-title { margin: 0; font: var(--t-step); letter-spacing: var(--tight); }
 .saved-name { margin: 0; font: var(--t-section); overflow-wrap: anywhere; }
-.saved-where { margin: 0; font: var(--t-body); color: var(--ink-2); }
+.saved-where { margin: 0; font: var(--t-body); color: var(--ink-2); word-break: keep-all; }
+.savedlg .saved-tip { margin-top: 2px; word-break: keep-all; text-wrap: pretty; }
 .saved-act { display: flex; justify-content: flex-end; flex-wrap: wrap; gap: var(--s2); margin-top: 6px; }
 .done-file b { font: var(--t-label); color: var(--ink); overflow-wrap: anywhere; }
 .make-done > .btn { align-self: flex-start; }
