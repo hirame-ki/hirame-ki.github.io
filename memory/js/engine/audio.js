@@ -1,5 +1,5 @@
 // 박자 찾기와 소리 섞기 (PRD 7.5, 7.6). 시안의 detectBeat, clipAudio, mixAudio 를 이름과 동작 그대로 옮겼다.
-// 바꾼 곳: 음악을 줄일 구간 셈을 duckWins 로 빼냈다(셈은 같다). 배경음악을 언제 반복할지(시안은 영상이 음악의 1.25배를 넘을 때만)를 12-11 사용자 요청으로 musicSpan 으로 바꿨다.
+// 바꾼 곳: 음악을 줄일 구간 셈을 duckWins 로 빼냈다(셈은 같다). 소리를 나눠 섞는다(mixParts, 12-27. 섞인 소리는 같다). 배경음악을 언제 반복할지(시안은 영상이 음악의 1.25배를 넘을 때만)를 12-11 사용자 요청으로 musicSpan 으로 바꿨다.
 import { mb } from '../util.js';
 import { S } from '../state.js';
 
@@ -66,24 +66,58 @@ export async function clipAudio(it, start, dur) {
   for (const w of parts) { const off = Math.round((w.timestamp - start) * sr); for (let c = 0; c < out.numberOfChannels; c++) { const src = w.buffer.getChannelData(Math.min(c, w.buffer.numberOfChannels - 1)), dst = out.getChannelData(c); for (let i = 0; i < src.length; i++) { const j = off + i; if (j >= 0 && j < len) dst[j] = src[i]; } } }
   return out;
 }
-export async function mixAudio(P) {
-  const T = P.total, sr = 48000, oc = new OfflineAudioContext(2, Math.ceil(T * sr), sr); let any = false;
-  // 영상 소리를 먼저 읽는다. 쓸 부분에 소리가 없거나 읽지 못한 영상 때문에 배경음악만 줄어들지 않게, 읽힌 것만 clips 에 남긴다(12-11 검토).
-  const clips = [], abs = new Map();
-  for (const s of S.opt.clipA ? P.segs.filter((x) => x.kind === 'video' && x.item.at) : []) {
-    try { const ab = await clipAudio(s.item, s.clipStart, s.dur); if (ab) { clips.push(s); abs.set(s, ab); } } catch (e) { console.warn('영상 소리를 읽지 못했어요', e); }
-  }
-  if (S.music) {
-    const src = oc.createBufferSource(), duck = oc.createGain(), fade = oc.createGain(), { loop, end } = musicSpan(T, S.music.dur - (P.musicOffset || 0)); src.buffer = S.music.buf; src.loop = loop;
-    src.connect(duck); duck.connect(fade); fade.connect(oc.destination);
-    fade.gain.setValueAtTime(0, 0); fade.gain.linearRampToValueAtTime(0.85, 0.8); fade.gain.setValueAtTime(0.85, Math.max(0.9, end - 3)); fade.gain.linearRampToValueAtTime(0, end);
-    duck.gain.setValueAtTime(1, 0); const win = duckWins(clips);
-    for (const [a, b] of win) { duck.gain.setValueAtTime(1, a); duck.gain.linearRampToValueAtTime(DUCK, a + 0.4); duck.gain.setValueAtTime(DUCK, Math.max(a + 0.41, b - 0.4)); duck.gain.linearRampToValueAtTime(1, Math.max(a + 0.42, b)); }
-    src.start(0, P.musicOffset || 0); any = true;
-  }
-  for (const s of clips) {
-    try { const ab = abs.get(s), src = oc.createBufferSource(), g = oc.createGain(); src.buffer = ab; src.connect(g); g.connect(oc.destination); g.gain.setValueAtTime(0, s.start); g.gain.linearRampToValueAtTime(1, s.start + 0.25); g.gain.setValueAtTime(1, Math.max(s.start + 0.26, s.start + s.dur - 0.3)); g.gain.linearRampToValueAtTime(0, s.start + s.dur); src.start(s.start); any = true; }
-    catch (e) { console.warn('영상 소리를 읽지 못했어요', e); }
-  }
-  return any ? oc.startRendering() : null;
+/* ---------- 소리 섞기 (PRD 7.6) ---------- */
+// 만들 때는 소리를 MIX_SPAN 초씩 나눠 섞어 차례로 넘긴다(12-27 사용자 보고 "영상 만들기를 누르면 팅긴다"). 시안처럼 한 번에 섞으면
+// 6분 영상의 소리 약 140MB 를 [영상 만들기]를 누르자마자 통째로 들고 있어야 한다. 섞는 셈은 시안의 mixAudio 와 같고, 조각을 이으면
+// 한 번에 섞은 소리와 같다(시험 T48).
+const SR = 48000;
+export const MIX_SPAN = 30;
+// 크기 변화를 꺾은선 pts([영상의 시각, 크기] 차례)로 건다. 섞는 조각은 영상의 t0 초에서 시작하므로 그만큼 당기고, 조각 처음과 끝의 크기는 꺾은선에서 읽는다.
+function curve(param, pts, t0, t1) {
+  const at = (t) => { let [x, v] = pts[0]; for (const [x2, v2] of pts) { if (t < x2) return x2 > x ? v + ((v2 - v) * (t - x)) / (x2 - x) : v; x = x2; v = v2; } return v; };
+  param.setValueAtTime(at(t0), 0);
+  for (const [t, v] of pts) if (t > t0 && t < t1) param.linearRampToValueAtTime(v, t - t0);
+  param.linearRampToValueAtTime(at(t1), t1 - t0);
 }
+// 영상 하나의 소리(커지고 줄어드는 크기까지 넣은 48kHz). from: 이 소리가 시작하는 자리(영상 처음부터 센 샘플 수). 쓸 부분에 소리가 없으면 null.
+async function clipPart(s) {
+  const ab = await clipAudio(s.item, s.clipStart, s.dur);
+  if (!ab) return null;
+  const from = Math.floor(s.start * SR), t0 = from / SR, len = Math.ceil(s.dur * SR) + 2, oc = new OfflineAudioContext(2, len, SR), src = oc.createBufferSource(), g = oc.createGain(), end = s.start + s.dur;
+  src.buffer = ab; src.connect(g); g.connect(oc.destination);
+  curve(g.gain, [[s.start, 0], [s.start + 0.25, 1], [Math.max(s.start + 0.26, end - 0.3), 1], [end, 0]], t0, t0 + len / SR);
+  src.start(Math.max(0, s.start - t0)); // 소수 끝자리 때문에 0보다 아주 조금 작아질 수 있다(예: 15.799999999999999). 0보다 작으면 오류가 나서 소리가 통째로 빠진다
+  return { from, buf: await oc.startRendering() };
+}
+// 영상 전체의 소리를 span 초씩 차례로 돌려준다. 넣을 소리가 하나도 없으면 아무것도 돌려주지 않는다.
+export async function* mixParts(P, span = MIX_SPAN) {
+  const T = P.total, N = Math.ceil(T * SR), step = Math.min(N, Math.ceil(span * SR)), m = S.music, off = P.musicOffset || 0;
+  const { loop, end } = m ? musicSpan(T, m.dur - off) : {}, fade = [[0, 0], [0.8, 0.85], [Math.max(0.9, end - 3), 0.85], [end, 0]];
+  // 영상 소리는 그 자리에 다다를 때 읽는다. 쓸 부분에 소리가 없거나 읽지 못한 영상 때문에 배경음악만 줄어들지 않게, 읽힌 것만 clips 에 남긴다(12-11 검토).
+  const left = S.opt.clipA ? P.segs.filter((x) => x.kind === 'video' && x.item.at) : [], clips = [];
+  let live = [];
+  const read = async () => { const s = left.shift(); try { const c = await clipPart(s); if (c) { clips.push(s); live.push(c); } } catch (e) { console.warn('영상 소리를 읽지 못했어요', e); } };
+  if (!m) { while (left.length && !clips.length) await read(); if (!clips.length) return; }
+  for (let n0 = 0; n0 < N; n0 += step) {
+    const n1 = Math.min(N, n0 + step), t0 = n0 / SR, t1 = n1 / SR, oc = new OfflineAudioContext(2, n1 - n0, SR);
+    // 1초 뒤에 시작하는 영상까지 읽는다. 0.5초 안으로 붙은 구간은 하나로 묶이므로(duckWins) 다음 영상이 앞 구간의 끝을 바꿀 수 있다.
+    while (left.length && left[0].start < t1 + 1) await read();
+    let p = m ? Math.round(off * SR) + n0 : 0; // 이 조각이 시작하는 곡의 자리(샘플). 반복하면 곡 처음으로 돌아간다
+    if (loop) p %= m.buf.length;
+    if (m && p < m.buf.length) {
+      const src = oc.createBufferSource(), duck = oc.createGain(), vol = oc.createGain(); src.buffer = m.buf; src.loop = loop;
+      src.connect(duck); duck.connect(vol); vol.connect(oc.destination);
+      curve(vol.gain, fade, t0, t1);
+      curve(duck.gain, [[0, 1], ...duckWins(clips).flatMap(([a, b]) => [[a, 1], [a + 0.4, DUCK], [Math.max(a + 0.41, b - 0.4), DUCK], [Math.max(a + 0.42, b), 1]])], t0, t1);
+      src.start(0, p / SR);
+    }
+    for (const c of live) {
+      if (c.from >= n1) continue;
+      const src = oc.createBufferSource(); src.buffer = c.buf; src.connect(oc.destination); src.start(Math.max(0, c.from - n0) / SR, Math.max(0, n0 - c.from) / SR);
+    }
+    live = live.filter((c) => c.from + c.buf.length > n1);
+    yield await oc.startRendering();
+  }
+}
+// 전체를 한 번에 섞은 소리. 소리가 없으면 null. 시험에서 나눠 섞은 소리와 견줄 때 쓴다.
+export async function mixAudio(P) { return (await mixParts(P, Infinity).next()).value || null; }

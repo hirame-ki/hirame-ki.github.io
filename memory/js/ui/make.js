@@ -15,7 +15,7 @@ import { rollHTML } from './motion.js';
 import { keepAwake } from './awake.js';
 import { STEPS } from './stepper.js';
 import { rovingRadios, syncRadios } from './theme-panel.js';
-import { setPlaying, stageShown } from './stage.js';
+import { setPlaying, stageShown, stageRest } from './stage.js';
 import { buildPlan } from '../engine/plan.js';
 import { exportVideo, GFX_MSG, audioCodec, fileName, saveBlob, saveWhere, requestCancel, resetCancel, shareBlob, canShareSave } from '../engine/export.js';
 
@@ -368,6 +368,7 @@ async function make() {
   if (!isPC()) keepAwake('make', true); // F6-8: 휴대폰은 화면이 꺼지면 만들기가 멈춘다. 누른 바로 그때 켜야 한다(첫 await 앞)
   failMsg('');
   stageShown(false);
+  stageRest();
   resetCancel(); // [그만두기]를 누를 수 있게 되기 전에 지운다. 준비하는 동안 누른 것도 남아 있어야 한다.
   jobStart();
   show();

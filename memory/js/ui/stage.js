@@ -81,6 +81,8 @@ export function markTimeline(key) {
 const vidSet = new Set();
 let plan = null, PV = null, playing = false, tCur = 2.4, tStart = 0, raf = 0, redrawQ = false, shown = false;
 export function videoEl(it) { if (!it.vel) { const v = document.createElement('video'); v.muted = true; v.playsInline = true; v.preload = 'auto'; v.src = URL.createObjectURL(it.file); v.addEventListener('seeked', requestRedraw); v.addEventListener('loadeddata', requestRedraw); $('#vids').append(v); it.vel = v; vidSet.add(v); } return it.vel; }
+// 숨은 video 요소를 치운다. 다시 쓸 때 videoEl 이 새로 만든다.
+function dropVideo(it) { const v = it.vel; if (!v) return; const url = v.src; it.vel = null; vidSet.delete(v); v.removeAttribute('src'); v.load(); v.remove(); URL.revokeObjectURL(url); }
 export function syncVideo(v, want) { v._used = performance.now(); if (playing) { if (v.paused) v.play().catch((e) => soundRefused(v, e)); if (Math.abs(v.currentTime - want) > 0.35) v.currentTime = want; } else { if (!v.paused) v.pause(); if (!v.seeking && Math.abs(v.currentTime - want) > 0.04) v.currentTime = want; } }
 export function requestRedraw() { if (playing || redrawQ) return; redrawQ = true; requestAnimationFrame(() => { redrawQ = false; render(); }); }
 function sceneText(s) {
@@ -243,6 +245,8 @@ export function stageShown(on) {
   if (!PV) PV = new Renderer(960, 540, 'preview', $('#pv'));
   replan();
 }
+// 영상을 만드는 동안에는 미리보기가 들고 있던 사진과 숨은 영상을 비운다(12-27, PRD 8.5). 다시 보이면(stageShown) 새로 읽는다.
+export function stageRest() { if (PV) PV.empty(); for (const it of S.items) dropVideo(it); }
 
 export function bindStage() {
   $('#play').addEventListener('click', () => setPlaying(!playing));
@@ -254,7 +258,7 @@ export function bindStage() {
   on('gfx', () => { if (PV && plan) { PV.hint = 0; render(); } }); // 그래픽이 돌아왔다(ui/recover.js): 미리보기를 다시 그린다
   on('chapters', replanSoon);
   // 보드에서 뺀 영상의 숨은 video 요소를 치운다(시안 removeItem). 되돌리면 다시 만든다.
-  on('item-removed', (it) => { if (it.vel) { URL.revokeObjectURL(it.vel.src); it.vel.remove(); vidSet.delete(it.vel); it.vel = null; } });
+  on('item-removed', dropVideo);
   fontsReady.then(() => render());
   replan();
 }

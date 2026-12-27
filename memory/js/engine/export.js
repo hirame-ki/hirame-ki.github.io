@@ -7,12 +7,14 @@
 // 다운로드가 됐는지는 알 수 없으므로, 화면(make.js)이 저장 알림 창에서 shareBlob(공유 창으로 저장할 곳 고르기)을 따로 부를 수 있다.
 // 12-11 검토로 더한 것(만든 영상의 그림은 같다): primeFonts(글꼴 조각 미리 받기), 준비 단계의 그만두기 확인,
 // 만들다 오류가 나면 인코더를 닫기(output.cancel), 소리 인코딩 오류를 바로 알아채기. 끝까지 읽지 못한 영상 수(badClips)를 돌려주기.
+// 12-27 사용자 보고(6분 영상이 100%에서 실패하고, 사양을 낮춰 다시 만들면 10%에서 실패): 메모리를 한꺼번에 쓰던 곳을 나눴다(PRD 8.5).
+// 완성 파일은 조각으로 받아 모으고(pieces), 소리는 나눠 섞고(audio.js mixParts), 글꼴 조각을 받을 때는 원본 사진을 열지 않는다(primeFonts).
 import { S, lookOf } from '../state.js';
 import { toast, mb, yieldUI, mk, isPC, isIOS } from '../util.js';
 import { buildPlan } from './plan.js';
-import { Renderer, gfxLost } from './renderer.js';
+import { Renderer, gfxLost, wipe } from './renderer.js';
 import { fontsReady } from './themes.js';
-import { mixAudio } from './audio.js';
+import { mixParts } from './audio.js';
 
 // PRD 8.2: 브라우저에 AAC 인코더가 없을 때 쓰는 WASM AAC. 시안은 1.66.4, 이 앱은 1.66.6.
 export const AAC_URL = 'https://cdn.jsdelivr.net/npm/@mediabunny/aac-encoder@1.66.6/dist/bundles/mediabunny-aac-encoder.min.mjs';
@@ -40,6 +42,7 @@ export function audioCodec(MB) {
 // 작게 한 번씩 그려 필요한 조각을 받게 하고, 다 받을 때까지(최대 6초) 기다린다.
 async function primeFonts(P) {
   const R = new Renderer(320, 180, 'export'); R.plan = P; R.lk = 'none';
+  R.img = (it) => (it.sample ? it.src : null); // 글자만 필요하므로 사진은 썸네일로 그린다. 원본을 읽으면 문구가 있는 사진 모두를 한꺼번에 펼친다(12-27)
   try {
     let item = false;
     for (const s of P.segs) {
@@ -61,6 +64,31 @@ function tallFrame(x, scene, small) {
   x.fillStyle = 'rgba(12,12,14,.42)'; x.fillRect(0, 0, OW, OH);
   x.drawImage(scene, 0, Math.round((OH - sh) / 2), OW, sh);
 }
+// 완성 파일을 조각(PIECE)으로 받아 모은다(12-27). 전에는 파일 전체를 메모리에 들고 있다가 마지막에 한 덩어리로 합치고 한 번 더 베껴서, 6분 영상이면
+// 100%가 된 뒤에 메모리가 모자라 실패했고(RangeError: ArrayBuffer.prototype.resize: Out of memory), 그때 쓴 메모리가 바로 치워지지 않아 다시 만들어도
+// 곧 실패했다. 조각은 Blob 으로 바꿔 브라우저에 맡긴다(탭의 메모리를 쓰지 않고, 많으면 브라우저가 임시로 디스크에 두었다가 탭을 닫으면 지운다).
+// 파일 앞부분(moov)은 맨 나중에 정해지므로, 이미 받은 자리에 다시 쓰면 그 부분만 갈아 끼운다.
+const PIECE = 8 * 1024 * 1024;
+export function pieces() {
+  let list = []; // { at, blob }: 자리 차례이고 서로 겹치지 않는다
+  return {
+    write({ data, position: at }) {
+      const end = at + data.byteLength, keep = [{ at, blob: new Blob([data]) }];
+      for (const p of list) {
+        const pe = p.at + p.blob.size;
+        if (pe <= at || p.at >= end) { keep.push(p); continue; }
+        if (p.at < at) keep.push({ at: p.at, blob: p.blob.slice(0, at - p.at) });
+        if (pe > end) keep.push({ at: end, blob: p.blob.slice(end - p.at) });
+      }
+      list = keep.sort((a, b) => a.at - b.at);
+    },
+    blob() {
+      const parts = []; let n = 0;
+      for (const p of list) { if (p.at > n) parts.push(new Uint8Array(p.at - n)); parts.push(p.blob); n = p.at + p.blob.size; }
+      return new Blob(parts, { type: 'video/mp4' });
+    },
+  };
+}
 // 만드는 중에 그래픽이 끊겼을 때의 안내(ui/make.js 의 failText 가 그대로 보여 준다)
 export const GFX_MSG = '만드는 중에 그래픽이 잠깐 끊겨서 멈췄어요. [영상 만들기]를 다시 눌러 주세요.';
 export async function exportVideo(ui) {
@@ -71,19 +99,23 @@ export async function exportVideo(ui) {
   if (!ok) throw new Error('이 브라우저는 MP4(H.264) 만들기를 지원하지 않아요. 최신 크롬이나 엣지에서 열어 주세요.');
   ui.stage('소리 준비 중…');
   await primeFonts(P);
-  let abuf = null; try { abuf = await mixAudio(P); } catch (e) { console.warn('소리 섞기 실패', e); }
+  // 소리는 첫 조각만 섞어 보고(섞을 수 없으면 소리 없이 만든다), 나머지는 그림을 그리는 동안 이어서 섞는다.
+  const mix = mixParts(P); let part = null; try { part = (await mix.next()).value || null; } catch (e) { console.warn('소리 섞기 실패', e); }
   if (cancelReq) return null;
-  const acodec = abuf ? await audioCodec(MB) : null, RX = new Renderer(W, H, 'export'); RX.plan = P; RX.lk = lookOf();
-  const output = new MB.Output({ format: new MB.Mp4OutputFormat({ fastStart: 'in-memory' }), target: new MB.BufferTarget() }), out = tall ? mk(H, W) : RX.out, ox = tall ? out.getContext('2d') : null, small = tall ? mk(64, 36) : null, vsrc = new MB.CanvasSource(out, { codec: 'avc', bitrate: q });
-  output.addVideoTrack(vsrc, { frameRate: fps });
-  let asrc = null; if (abuf && acodec) { asrc = new MB.AudioBufferSource({ codec: acodec, bitrate: MB.QUALITY_HIGH }); output.addAudioTrack(asrc); }
+  const acodec = part ? await audioCodec(MB) : null, N = Math.max(1, Math.round(P.total * fps)), RX = new Renderer(W, H, 'export'); RX.plan = P; RX.lk = lookOf();
+  // 'reserve': 파일 앞부분(moov)이 들어갈 자리를 먼저 비워 두고 뒤에서부터 쓴다(전과 같이 앞부분이 파일 맨 앞에 온다). 자리 크기를 정하려면 묶음 수의
+  // 상한을 알려 줘야 하고, 넘으면 만들기가 멈추므로 소리는 넉넉히 두 배로 잡는다(AAC 1초 47개, Opus 50개. 남는 자리는 10분에 2MB쯤이다).
+  const box = pieces(), target = new MB.StreamTarget(new WritableStream({ write: (c) => box.write(c) }), { chunked: true, chunkSize: PIECE });
+  const output = new MB.Output({ format: new MB.Mp4OutputFormat({ fastStart: 'reserve' }), target }), out = tall ? mk(H, W) : RX.out, ox = tall ? out.getContext('2d') : null, small = tall ? mk(64, 36) : null, vsrc = new MB.CanvasSource(out, { codec: 'avc', bitrate: q });
+  output.addVideoTrack(vsrc, { frameRate: fps, maximumPacketCount: N + 60 });
+  let asrc = null; if (part && acodec) { asrc = new MB.AudioBufferSource({ codec: acodec, bitrate: MB.QUALITY_HIGH }); output.addAudioTrack(asrc, { maximumPacketCount: Math.ceil(P.total * 100) + 500 }); }
   await output.start();
-  const lost0 = gfxLost();
-  const N = Math.max(1, Math.round(P.total * fps)), t0 = performance.now(), audioP = asrc ? asrc.add(abuf).then(() => asrc.close()) : null;
-  let aerr = null; if (audioP) audioP.catch((e) => { aerr = e; });
+  const lost0 = gfxLost(), t0 = performance.now();
+  const sound = async () => { while (part) { if (dead || cancelReq) return; const p = part; part = null; await asrc.add(p); part = (await mix.next()).value || null; } asrc.close(); };
   // 그래픽이 끊기면(PRD 8.5) 그 사이의 프레임이 빈 그림일 수 있고, 인코더가 죽어 vsrc.add 나 output.cancel 이 끝나지 않기도 한다
   // (크롬에서 확인: 8%에서 멈춘 채로 있었다). 그래서 만드는 흐름과 따로 0.2초마다 지켜보다가 끊겼으면 바로 멈춘다.
-  let dead = false, watch = 0;
+  let dead = false, watch = 0, aerr = null;
+  const audioP = asrc ? sound() : null; if (audioP) audioP.catch((e) => { aerr = e; });
   const lostP = new Promise((_, rej) => { watch = setInterval(() => { if (gfxLost() !== lost0) rej(new Error(GFX_MSG)); }, 200); });
   lostP.catch(() => {});
   const run = async () => {
@@ -94,7 +126,9 @@ export async function exportVideo(ui) {
       const t = f / fps; await RX.prepare(t, f, fps); if (dead) return false; RX.draw(t); if (tall) tallFrame(ox, RX.out, small); await vsrc.add(t, 1 / fps);
       if (f % 6 === 0 || f === N - 1) { if (dead) return false; ui.progress(f + 1, N, t0, RX.out, t, P.total); await yieldUI(); }
     }
-    vsrc.close(); if (audioP) await audioP; ui.stage('마무리 중…'); await output.finalize();
+    vsrc.close(); if (audioP) await audioP;
+    if (cancelReq) { await output.cancel(); return false; } // 그림은 다 그렸고 소리를 마저 섞는 동안 그만두었다. 그대로 마무리하면 소리가 잘린 영상이 나온다
+    ui.stage('마무리 중…'); await output.finalize();
     return true;
   };
   try {
@@ -105,8 +139,10 @@ export async function exportVideo(ui) {
     dead = true;
     try { await Promise.race([output.cancel(), new Promise((r) => setTimeout(r, 2000))]); } catch (e2) { /* 이미 닫힘 */ }
     throw gfxLost() !== lost0 ? new Error(GFX_MSG) : e;
-  } finally { dead = true; clearInterval(watch); RX.dispose(); }
-  return { blob: new Blob([output.target.buffer], { type: 'video/mp4' }), W: out.width, H: out.height, fps, total: P.total, audio: asrc ? acodec : '', failed: RX.failed.size, badClips: RX.badClips.size };
+  } finally { dead = true; clearInterval(watch); RX.dispose(); if (tall) { wipe(out); wipe(small); } }
+  // 브라우저가 조각을 보관하지 못했으면(디스크가 꽉 참) 여기서 오류가 난다. '다 만들었어요'가 나온 뒤에 저장이 안 되는 일을 막는다.
+  const blob = box.blob(); await blob.slice(0, 16).arrayBuffer();
+  return { blob, W: tall ? H : W, H: tall ? W : H, fps, total: P.total, audio: asrc ? acodec : '', failed: RX.failed.size, badClips: RX.badClips.size };
 }
 export const fileName = () => (S.opt.title || '우리 반 1년').replace(/[\\/:*?"<>|]+/g, ' ').trim().slice(0, 60) + '.mp4';
 // 저장할 곳: Claude 아티팩트 안이면 downloads 기능, PC 의 크롬·엣지면 바탕화면에서 여는 저장 창, 아이폰·아이패드면 공유 창,

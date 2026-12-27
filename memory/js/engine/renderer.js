@@ -5,6 +5,7 @@
 // pull 의 영상 읽기 실패 다루기(12-11 사용자 휴대폰의 네이버 앱에서 'EncodingError: Decoding error.'로 만들기가 통째로 멈춤):
 // 영상 디코더가 도중에 멈추면 그 자리부터 한 번 다시 열어 보고, 또 멈추면 그 영상만 마지막으로 읽은 장면(없으면 썸네일)으로 두고
 // badClips 에 적는다. 읽기가 멈추지 않으면 그림은 시안과 같다.
+// 12-27(사용자 보고: 6분 영상 만들기가 실패하고, 다시 만들어도 곧 실패): 만들 때 원본 사진을 한 장씩 펼치고(load 의 turn), 다 쓴 캔버스를 바로 비운다(wipe). 그림은 같다.
 import { clamp, smooth, rng, hash, mk, mb, toast } from '../util.js';
 import { th, frameStyle } from '../state.js';
 import { asSrc, caption as drawCaption } from './draw.js';
@@ -22,6 +23,9 @@ let LOST = 0;
 export const gfxLost = () => LOST;
 export function markGfxLost() { LOST++; }
 export function resetRenderers() { for (const R of LIVE) R.regfx(); }
+// 다 쓴 캔버스 비우기. 크기를 0으로 하면 그 자리에서 메모리를 돌려준다. 그냥 버리면 브라우저가 치울 때까지 남아 있어서(1080p 한 장에 8MB,
+// 영상 클립 하나에 세 장) 만들기를 이어서 다시 할 때 모자랄 수 있다(12-27, PRD 8.5).
+export const wipe = (c) => { if (c) c.width = c.height = 0; };
 export class Renderer {
   constructor(W, H, mode, canvas) {
     LIVE.add(this);
@@ -34,19 +38,27 @@ export class Renderer {
   gl() { if (this.glt && this.glt.gl.isContextLost()) { clearTimeout(this.glt.warmT); this.glt = undefined; } if (this.glt === undefined) { try { this.glt = new GLT(this.W, this.H); } catch (e) { console.warn('WebGL을 쓸 수 없어 기본 전환으로 바꿔요', e); this.glt = null; } } return this.glt; }
   // 이 계획이 쓰는 전환 셰이더를 미리 컴파일해 둔다(gl.js warm). 미리보기가 계획을 새로 세울 때마다 부른다.
   warm(P) { const g = this.gl(); if (g) g.warm([...new Set(P.segs.map((s) => s.tr).filter((n) => n && n !== 'Fade'))]); }
+  // 읽어 둔 원본 사진을 비운다. 다음에 그릴 때 다시 읽는다.
+  empty() { for (const v of this.cache.values()) if (v.bmp.close) v.bmp.close(); this.cache.clear(); }
   dispose() {
-    this.dead = true; LIVE.delete(this);
-    for (const v of this.cache.values()) if (v.bmp.close) v.bmp.close(); this.cache.clear();
-    for (const s of this.iters) if (s._iter && s._iter.return) s._iter.return(); this.iters.clear();
+    this.dead = true; LIVE.delete(this); this.empty();
+    for (const s of [...this.iters]) this.endClip(s);
     if (this.glt) clearTimeout(this.glt.warmT);
     const gl = this.glt && this.glt.gl, ext = gl && gl.getExtension('WEBGL_lose_context'); if (ext) ext.loseContext();
+    for (const c of [this.out, this.A, this.B, this.C, this._vig, this.glt && this.glt.c, ...(this._gr || []), ...Object.values(this.bg)]) wipe(c);
   }
+  // 영상 클립 하나를 다 썼다: 디코더를 닫고 프레임을 받던 캔버스를 비운다.
+  endClip(s) { if (s._iter && s._iter.return) s._iter.return(); s._iter = null; s._fr = null; for (const c of s._cv || []) wipe(c); s._cv = null; this.iters.delete(s); }
   needW(it) { return Math.round(it.aspect >= 1.3 ? this.W * 1.25 : this.H * 1.2 * it.aspect); }
   img(it) { if (it.sample) return it.src; if (this.failed.has(it.id)) return null; const c = this.cache.get(it.id); if (c) { c.u = ++this.tick; return c.bmp; } this.load(it); return null; }
   load(it) {
     if (!it || it.sample || it.type !== 'photo' || this.cache.has(it.id) || this.failed.has(it.id)) return Promise.resolve();
     if (this.pending.has(it.id)) return this.pending.get(it.id);
+    // 만들 때는 앞 사진을 다 펼친 뒤에 다음 사진을 펼친다(12-27). createImageBitmap 은 줄여 달라고 해도 원본 크기로 한 번 펼치므로
+    // (1,200만 화소는 48MB, 5,000만 화소는 200MB) 여러 장을 같이 읽으면 그만큼이 한꺼번에 든다.
+    const turn = this.mode === 'export' ? this.lane : null;
     const p = (async () => {
+      if (turn) { await turn; if (this.dead) return; }
       const w = clamp(this.needW(it), 64, 4096); let bmp;
       try { bmp = await createImageBitmap(it.blob, { resizeWidth: w, resizeQuality: 'high' }); } catch (e) { bmp = await createImageBitmap(it.blob); }
       if (this.dead) { if (bmp.close) bmp.close(); return; }
@@ -57,7 +69,7 @@ export class Renderer {
       console.warn('사진을 읽지 못했어요', it.name, e); this.failed.add(it.id);
       if (this.mode === 'preview' && !this.warned) { this.warned = true; toast('사진 파일을 다시 읽지 못했어요. 사진이 있던 USB나 폴더가 그대로 있는지 확인해 주세요.', 5000); }
     }).finally(() => { this.pending.delete(it.id); if (this.mode === 'preview') requestRedraw(); });
-    this.pending.set(it.id, p); return p;
+    this.pending.set(it.id, p); this.lane = p; return p;
   }
   active(t) {
     const P = this.plan, segs = P.segs; let i = clamp(this.hint, 0, segs.length - 1);
@@ -82,10 +94,10 @@ export class Renderer {
     for (let i = (b || a).i + 1, n = 0; i < segs.length && n < 2; i++) if (segs[i].kind === 'photo') { this.load(segs[i].item); n++; }
     for (const s of b ? [a, b] : [a]) {
       if (s.kind === 'photo') await this.load(s.item); else if (s.kind === 'video') await this.pull(s, f, fps);
-      // 오프닝과 챕터가 크게 보이는 대표 사진(첫 사진, 그 달의 첫 사진)도 원본으로 읽어 둔다(12-12 새 테마).
-      else { const h = s.kind === 'intro' ? (segs.find((x) => x.item) || {}).item : s.kind === 'chapter' ? (s.items || [])[0] : null; if (h) await this.load(h); }
+      // 오프닝과 챕터가 크게 보이는 대표 사진(첫 사진, 그 달의 첫 사진)도 원본으로 읽어 둔다(12-12 새 테마). 별자리 테마의 오프닝은 둘째 사진을 크게 보인다.
+      else for (const h of s.kind === 'intro' ? segs.filter((x) => x.item).slice(0, 2).map((x) => x.item) : s.kind === 'chapter' ? (s.items || []).slice(0, 1) : []) await this.load(h);
     }
-    for (const s of this.iters) if (s !== a && s !== b && f >= s._f1 - 1) { if (s._iter && s._iter.return) s._iter.return(); s._iter = null; s._fr = null; this.iters.delete(s); }
+    for (const s of this.iters) if (s !== a && s !== b && f >= s._f1 - 1) this.endClip(s);
   }
   async pull(s, f, fps) {
     if (s._done) return;
@@ -105,6 +117,7 @@ export class Renderer {
       const at = s._next === undefined ? s._f0 : s._next;
       if (s._iter && s._iter.return) { try { s._iter.return().catch(() => {}); } catch (e2) { /* 이미 닫힘 */ } }
       s._iter = null;
+      if (this.dead) { s._done = true; return false; } // 만들기가 이미 멈췄다. 디코더를 다시 열면 닫을 사람이 없다
       if (s._retried) { s._done = true; this.badClips.add(s.item.id); return false; }
       s._retried = true;
       try { await open(at); return true; } catch (e2) { console.warn(e2); s._done = true; this.badClips.add(s.item.id); return false; }
@@ -113,7 +126,7 @@ export class Renderer {
     while (s._iter && s._next <= f) {
       let r;
       try { r = await s._iter.next(); } catch (e) { if (await broke(e)) continue; break; }
-      s._next++; if (r.done) { s._iter = null; s._done = true; break; } if (r.value) s._fr = r.value.canvas;
+      s._next++; if (r.done) { s._iter = null; s._done = true; break; } if (r.value) { s._fr = r.value.canvas; (s._cv = s._cv || new Set()).add(s._fr); }
     }
   }
   seg(ctx, s, lt) {

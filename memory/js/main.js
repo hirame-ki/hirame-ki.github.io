@@ -25,7 +25,7 @@ import { audioCodec } from './engine/export.js';
 import { buildPlan, parseNames } from './engine/plan.js';
 import { THEMES, FONTS, FONT_ORDER, THEME_FONT } from './engine/themes.js';
 import { GLT, GLD } from './engine/gl.js';
-import { detectBeat, musicSpan, musicGain, mixAudio, duckWins, duckGain, clipGain } from './engine/audio.js';
+import { detectBeat, musicSpan, musicGain, mixAudio, mixParts, duckWins, duckGain, clipGain } from './engine/audio.js';
 import { addFiles, filesFrom, importing } from './media/import.js';
 import { clipIsOpen } from './ui/clip.js';
 import { makeSamples } from './media/samples.js';
@@ -484,7 +484,7 @@ function boot() {
       project: { saveProject, loadProject },
       panels: { pickTheme, pickFont, openSection, cleanNames, tilesBusy, previewState, stopPreview, tileCacheSize, tileCacheMax: CACHE_MAX },
       gfx: { restores: gfxRestores },
-      engine: { buildPlan, parseNames, detectBeat, GLT, GLD, THEMES, FONTS, FONT_ORDER, THEME_FONT, musicSpan, musicGain, mixAudio, duckWins, duckGain, clipGain },
+      engine: { buildPlan, parseNames, detectBeat, GLT, GLD, THEMES, FONTS, FONT_ORDER, THEME_FONT, musicSpan, musicGain, mixAudio, mixParts, duckWins, duckGain, clipGain },
       make: { state: makeState, blob: makeBlob, cancel: cancelMake, videoBps, estimate },
       audioCodec: async () => audioCodec(await mb()), mb,
     };
