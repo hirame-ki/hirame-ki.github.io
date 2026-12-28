@@ -8,7 +8,7 @@ import { renderTimeline, bindStage, stageShown, seekChapter, seekTo, stageState,
 import { renderBoard, bindBoard, boardShown, goMonth, highlight, clearUndo, resetBoardView, boardInfo, moveItems, removeItems, undoLast, needsCheck, tidyBoard } from './ui/board.js';
 import { bindProject, saveProject, loadProject } from './ui/project.js';
 import { similarGroups, overLimit } from './ui/tidy.js';
-import { bindMusic, setMusic, isAudio, musicShown, syncMusic } from './ui/music.js';
+import { bindMusic, setMusic, addMusic, isAudio, musicShown, syncMusic } from './ui/music.js';
 import { bindMusicLine, musicLineShown } from './ui/musicline.js';
 import { rovingRadios, syncRadios, renderThemes, pickTheme, syncThemes, showPicked, renderFonts, pickFont } from './ui/theme-panel.js';
 import { bindDecor, openSection, syncDecor } from './ui/decor.js';
@@ -297,8 +297,8 @@ function bindFileDrop() {
     if (clipIsOpen()) return;
     if (UI.making) { toast('영상을 만드는 중이에요. 다 만든 뒤에 넣어 주세요.'); return; }
     const entries = [...(e.dataTransfer.items || [])].map((i) => i.webkitGetAsEntry && i.webkitGetAsEntry()).filter(Boolean), plain = [...e.dataTransfer.files];
-    // 음악 파일만 놓으면 배경음악으로 넣는다(4단계 음악 칸 밖에 놓아도)
-    if (plain.length && plain.every(isAudio)) { setMusic(plain[0]); return; }
+    // 음악 파일만 놓으면 배경음악으로 넣는다(4단계 음악 칸 밖에 놓아도). 여러 개면 차례대로 잇는다(F4-12)
+    if (plain.length && plain.every(isAudio)) { addMusic(plain); return; }
     // 테마를 고르는 중(1단계)에 사진을 놓으면 사진 넣기(2단계)로 옮겨 달별로 나뉜 것을 보여 준다
     if (UI.step === STEP.theme) goStep(STEP.photos);
     addFiles(await filesFrom(entries, plain));
@@ -480,7 +480,7 @@ function boot() {
       S, UI, goStep, refresh, STEPS, emit, clipOf,
       board: { info: boardInfo, moveItems, removeItems, undoLast, similarGroups, overLimit },
       stage: { state: stageState, replan, render, changed, seekChapter, showChange },
-      music: { setMusic },
+      music: { setMusic, addMusic },
       project: { saveProject, loadProject },
       panels: { pickTheme, pickFont, openSection, cleanNames, tilesBusy, previewState, stopPreview, tileCacheSize, tileCacheMax: CACHE_MAX },
       gfx: { restores: gfxRestores },

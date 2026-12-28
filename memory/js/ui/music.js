@@ -1,6 +1,6 @@
 // 4단계 음악·시간 (PRD 4.4, 7.5). 음악 파일을 읽고 박자를 찾는 setMusic 은 시안 reference/prototype.html 의 것을 옮겼다.
 // 음악은 브라우저 안에서만 읽고 저장하지 않는다.
-// 패널: 음악 1곡(이름, 길이, BPM, 10초 미리 듣기, 빼기, 파형과 박자 점), 기본 음악 25곡(분위기별, 곡마다 미리 듣기),
+// 패널: 넣은 음악(이름, 길이, BPM, 10초 미리 듣기, 빼기, 파형과 박자 점), 기본 음악 25곡(분위기별, 곡마다 미리 듣기),
 // 맞추기 스위치 3개, 사진 시간·클립 길이 슬라이더, 전체 영상 길이(8분을 넘으면 줄이는 방법 안내), 저작권 안내 한 줄.
 import { $, toast, fmt, clamp } from '../util.js';
 import { S, emit, on, usable } from '../state.js';
@@ -17,9 +17,13 @@ import { TRACKS, TEMPOS, trackUrl, trackCredit } from './tracks.js';
 // - 시작 위치와 곡이 바뀌는 때는 영상 아래 음악 줄(ui/musicline.js)에서 끌어서 정한다. 여기서는 값을 바꾸는 setStart·setCut 만 내준다.
 // - 곡이 바뀌는 때(12-11 사용자 요청): parts[k].cut 은 k번째 곡을 몇 초까지만 쓰고 다음 곡으로 넘길지다(없으면 끝까지).
 //   S.music.marks[k] 는 이은 음악에서 k번째 곡이 나오기 시작하는 위치(초), S.music.lens[k] 는 그 곡의 원래 길이(초)다.
+// - 내 음악 파일도 여러 개 넣는다(12-28 사용자 요청, PRD F4-12): 고르거나 놓은 차례대로 넣어 둔 곡 뒤에 잇고(addMusic),
+//   두 곡 이상이면 음악 칸의 넣은 곡 목록에서 차례를 바꾸거나(movePart) 한 곡씩 뺀다(dropPart). 기본 음악과 섞어도 된다.
+// - pending: 읽는 중인 곡들. 읽기가 끝나기 전에 또 넣거나 차례를 바꾸면 이것을 바탕으로 삼는다(base).
 const MAX_PARTS = 4, XFADE = 1.5;
 export const CUT_MIN = 10;
-let parts = [], job = 0;
+let parts = [], job = 0, pending = null;
+const base = () => pending || parts;
 // 곡마다 쓸 길이(표본 수)와 겹칠 길이, 곡이 나오기 시작하는 위치를 정한다. 마지막 곡은 늘 끝까지 쓴다.
 function layout(bufs, cuts = []) {
   const sr = bufs[0].sampleRate, lens = bufs.map((b, k) => (k < bufs.length - 1 && cuts[k] > 0 ? Math.min(b.length, Math.round(cuts[k] * sr)) : b.length));
@@ -54,13 +58,25 @@ function wavBlob(buf) {
   return new Blob([ab], { type: 'audio/wav' });
 }
 // next 의 곡들로 배경음악을 새로 만든다. 읽는 동안 다른 곡을 누르면 앞의 것은 버린다.
+// done: 다 넣고 알릴 글. 함수면 넣은 곡들을 받아 글을 만든다.
+// 읽지 못한 파일은 빼고 나머지만 잇는다. 그래서 달라지는 것이 없으면 넣어 둔 음악을 그대로 둔다.
 async function build(next, done, start = 0) {
   const mine = ++job;
+  pending = next;
   try {
     toast('음악을 읽는 중이에요…');
-    const bufs = [];
-    for (const p of next) bufs.push(await decode(p.file));
-    if (mine !== job) return false;
+    const bufs = [], ok = [], bad = [];
+    for (const p of next) {
+      try { bufs.push(await decode(p.file)); ok.push(p); } catch (e) { console.warn(e); bad.push(p.name); }
+      if (mine !== job) return false;
+    }
+    if (bad.length) {
+      const why = next.length === 1 ? '이 음악 파일은 읽을 수 없어요. MP3나 M4A로 바꿔 주세요.' : `「${bad.join('」, 「')}」은(는) 읽을 수 없어 넣지 못했어요. MP3나 M4A로 바꿔 주세요.`;
+      if (!ok.length || (ok.length === parts.length && ok.every((p, k) => p === parts[k]))) { pending = null; toast(why, 5000); return false; }
+      const say = done;
+      done = (list) => `${typeof say === 'function' ? say(list) : say || '음악을 넣었어요'} ${why}`;
+      next = ok;
+    }
     // 마지막 곡은 끝까지 쓰고, 너무 짧게 자른 값은 CUT_MIN 초로 올린다.
     next = next.map((p, k) => ({ ...p, cut: k < next.length - 1 && p.cut > 0 && p.cut < bufs[k].duration - 0.5 ? Math.max(CUT_MIN, p.cut) : undefined }));
     const cuts = next.map((p) => p.cut || 0), lay = layout(bufs, cuts), first = lay.lens[0] / lay.sr;
@@ -68,19 +84,62 @@ async function build(next, done, start = 0) {
     if (S.music) { S.music.el.pause(); URL.revokeObjectURL(S.music.url); }
     const url = URL.createObjectURL(next.length > 1 ? wavBlob(buf) : next[0].file), el = new Audio(url); el.preload = 'auto'; el.loop = true;
     parts = next;
+    pending = null;
     S.music = { name: next.map((p) => p.name).join(' + '), lib: next.length === 1 ? next[0].lib : null, parts: next, buf, dur: buf.duration, bpm: bt.bpm, phase: bt.phase, url, el,
       marks: lay.marks, lens: bufs.map((b) => b.duration), xf: lay.X / lay.sr, start: 0 };
     S.music.start = clamp(Math.round(start) || 0, 0, startMax());
-    emit('music'); changed(); toast(done || '음악을 넣었어요');
+    emit('music'); changed(); toast((typeof done === 'function' ? done(next) : done) || '음악을 넣었어요', bad.length ? 6000 : undefined);
     return true;
-  } catch (e) { console.warn(e); if (mine === job) toast('이 음악 파일은 읽을 수 없어요. MP3나 M4A로 바꿔 주세요.'); return false; }
+  } catch (e) { console.warn(e); if (mine === job) { pending = null; toast('이 음악 파일은 읽을 수 없어요. MP3나 M4A로 바꿔 주세요.'); } return false; }
 }
-// t: 기본 음악에서 고른 곡(tracks.js). 내 음악 파일이면 없다. 넣어 둔 곡은 모두 이 한 곡으로 바뀐다.
+// t: 기본 음악에서 고른 곡(tracks.js). 내 음악 파일이면 없다. 넣어 둔 곡은 모두 이 한 곡으로 바뀐다(화면에서는 쓰지 않고 시험에서 쓴다. 화면은 addMusic).
 export const setMusic = (f, t = null) => build([{ name: t ? t.name : f.name, lib: t ? t.id : null, file: f }]);
+
+// 첫 곡이 그대로면 시작 위치를 지키고, 첫 곡이 바뀌면 처음부터 튼다(시작 위치는 첫 곡 안의 자리다).
+const startFor = (next) => (S.music && next[0] === parts[0] ? S.music.start : 0);
+const sameFile = (a, b) => a.name === b.name && a.size === b.size && a.lastModified === b.lastModified;
+const full = () => { if (base().length < MAX_PARTS) return false; toast(`음악은 ${MAX_PARTS}곡까지 이을 수 있어요. 넣어 둔 곡을 하나 빼고 넣어 주세요.`); return true; };
+// 내 음악 파일을 고르는 창을 연다. 이미 MAX_PARTS 곡이면 열지 않고 알린다.
+const pickOwn = () => { if (!full()) $('#musicInput').click(); };
+// 내 음악 파일을 넣어 둔 곡 뒤에 차례대로 잇는다(F4-12). 이미 넣은 파일은 다시 넣지 않고, 모두 MAX_PARTS 곡까지다.
+export function addMusic(files) {
+  const have = base(), fresh = [];
+  files = [...files];
+  for (const f of files) if (!have.some((p) => !p.lib && sameFile(p.file, f)) && !fresh.some((g) => sameFile(g, f))) fresh.push(f);
+  if (!files.length) return false;
+  if (!fresh.length) { toast('이미 넣은 곡이에요.'); return false; }
+  const room = MAX_PARTS - have.length, over = fresh.length - room;
+  if (full()) return false;
+  const next = [...have, ...fresh.slice(0, room).map((f) => ({ name: f.name, lib: null, file: f }))], was = have.length;
+  return build(next, (list) => {
+    const n = list.length - was, cap = over > 0 ? ` ${MAX_PARTS}곡까지 이을 수 있어 ${over}곡은 넣지 않았어요.` : '';
+    if (list.length === 1) return '음악을 넣었어요' + (cap && '.' + cap);
+    return (n > 1 ? `${n}곡을 넣었어요. 모두 ${list.length}곡이 차례대로 이어져요.` : `${list.length}번째 곡으로 이었어요. 모두 ${list.length}곡이에요.`) + cap;
+  }, startFor(next));
+}
+// 넣은 곡 목록(음악 칸)에서 k번째 곡을 뺀다. 마지막 한 곡이면 음악을 모두 뺀다.
+function dropPart(k) {
+  const have = base(), p = have[k];
+  if (!p) return;
+  const next = have.filter((_, i) => i !== k);
+  stopPreview();
+  if (!next.length) { removeMusic(); toast('음악을 뺐어요'); return; }
+  build(next, `「${p.name}」을(를) 뺐어요`, startFor(next));
+}
+// k번째 곡을 한 칸 앞(d = -1)이나 뒤(d = 1)로 옮긴다. 곡마다 정해 둔 '바뀌는 때'는 곡을 따라간다(맨 뒤로 간 곡은 끝까지 쓴다).
+function movePart(k, d) {
+  const have = base(), to = k + d;
+  if (!have[k] || !have[to]) return;
+  const next = have.slice();
+  [next[k], next[to]] = [next[to], next[k]];
+  stopPreview();
+  build(next, `「${have[k].name}」을(를) ${to + 1}번째로 옮겼어요`, startFor(next));
+}
 
 export function removeMusic() {
   stopPreview();
   job++;
+  pending = null;
   if (S.music) { S.music.el.pause(); URL.revokeObjectURL(S.music.url); }
   S.music = null;
   parts = [];
@@ -254,28 +313,63 @@ function renderCard() {
   card.classList.toggle('empty', !m);
   if (!m) {
     card.innerHTML = `<div class="mc-empty"><p class="mc-title">배경음악을 골라 주세요</p>
-      <p class="hint small">아래 기본 음악을 누르거나 내 음악 파일(MP3·M4A·WAV)을 넣어요. 이 칸에 끌어다 놓아도 돼요.</p></div>
+      <p class="hint small">아래 기본 음악을 누르거나 내 음악 파일(MP3·M4A·WAV)을 넣어요. 여러 곡을 넣으면 차례대로 이어져요. 이 칸에 끌어다 놓아도 돼요.</p></div>
       <button class="btn ghost" type="button" id="mPick">${icon('music', { size: 20 })}내 음악 파일</button>`;
-    $('#mPick').addEventListener('click', () => $('#musicInput').click());
+    $('#mPick').addEventListener('click', pickOwn);
     return;
   }
   card.innerHTML = `<div class="mc-head"><span class="mc-ico">${icon('music', { size: 24 })}</span>
       <div class="mc-text"><b class="mc-name"></b><span class="mc-meta"></span><span class="mc-credit hint small" hidden></span></div></div>
     <canvas class="mc-wave" id="mWave" height="48" role="img" aria-label="음악 파형과 박자 위치"></canvas>
     <p class="hint small" id="mLineHint">영상 아래 음악 줄에서 음악을 좌우로 끌면 시작하는 곳이 바뀌어요.</p>
+    <ol class="mc-parts" id="mParts" aria-label="넣은 곡" hidden></ol>
     <div class="row gap"><button class="btn ghost grow" type="button" id="mPreview" aria-pressed="false"></button>
-      <button class="btn ghost" type="button" id="mDel">${icon('trash', { size: 20 })}빼기</button></div>
-    <button class="btn link" type="button" id="mSwap">내 음악 파일로 바꾸기</button>`;
+      <button class="btn ghost" type="button" id="mDel">${icon('trash', { size: 20 })}${m.parts.length > 1 ? '모두 빼기' : '빼기'}</button></div>
+    <button class="btn link" type="button" id="mSwap">내 음악 파일 더하기</button>`;
   card.querySelector('.mc-name').textContent = m.name;
+  renderParts();
   const credits = m.parts.map((p) => p.lib && TRACKS.find((x) => x.id === p.lib)).filter(Boolean).map(trackCredit), cr = card.querySelector('.mc-credit');
   if (credits.length) { cr.hidden = false; cr.textContent = credits.join(' / '); }
   card.querySelector('.mc-meta').innerHTML = `${icon('clock', { size: 16 })}<span>${fmt(m.dur)}${m.parts.length > 1 ? ` · ${m.parts.length}곡 이음` : ''}</span>${icon('metronome', { size: 16 })}<span>${m.bpm ? m.bpm + ' BPM' + (m.parts.length > 1 ? '(첫 곡)' : '') : '박자를 찾지 못했어요'}</span>`;
-  if (m.parts.length > 1) $('#mLineHint').textContent = '영상 아래 음악 줄에서 음악을 좌우로 끌면 시작하는 곳이, 숫자 손잡이를 끌면 곡이 바뀌는 때가 바뀌어요. 곡이 바뀔 때는 1.5초 동안 겹쳐서 넘어가요.';
+  if (m.parts.length > 1) $('#mLineHint').textContent = '영상 아래 음악 줄에서 음악을 좌우로 끌면 시작하는 곳이, 숫자 손잡이를 끌면 곡이 바뀌는 때가 바뀌어요. 곡이 바뀔 때는 1.5초 동안 겹쳐서 넘어가요. 아래 목록에서 차례를 바꾸거나 한 곡씩 뺄 수 있어요.';
   setPreviewUI(false);
   $('#mPreview').addEventListener('click', () => (preT ? stopPreview() : startPreview()));
   $('#mDel').addEventListener('click', () => { removeMusic(); toast('음악을 뺐어요'); });
-  $('#mSwap').addEventListener('click', () => $('#musicInput').click());
+  $('#mSwap').addEventListener('click', pickOwn);
   requestAnimationFrame(drawWave);
+}
+// 넣은 곡 목록(F4-12): 두 곡 이상일 때만 보인다. 줄마다 순서 숫자, 이름(아래에 길이), [앞으로]·[뒤로]·[빼기].
+// 휴대폰에서는 줄이 좁아 이름이 잘리므로 길이를 이름 아래에 두어 이름 자리를 넓힌다.
+function renderParts() {
+  const ol = $('#mParts'), m = S.music, n = m.parts.length;
+  ol.hidden = n < 2;
+  if (n < 2) return;
+  m.parts.forEach((p, k) => {
+    const li = document.createElement('li'), no = document.createElement('span'), text = document.createElement('div'), name = document.createElement('b'), len = document.createElement('span');
+    li.className = 'mc-part';
+    no.className = 'mc-no';
+    no.textContent = String(k + 1);
+    name.className = 'mc-pname';
+    name.textContent = p.name;
+    name.title = p.name;
+    len.className = 'mc-plen';
+    len.textContent = fmtLen(m.lens[k]);
+    text.className = 'mc-ptext';
+    text.append(name, len);
+    const btn = (cls, ico, label, off, run) => {
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'mc-pbtn ' + cls;
+      b.innerHTML = icon(ico, { size: 20 });
+      b.setAttribute('aria-label', `${k + 1}번째 곡 ${p.name} ${label}`);
+      b.title = label;
+      b.disabled = off;
+      b.addEventListener('click', run);
+      return b;
+    };
+    li.append(no, text, btn('up', 'arrow-down', '앞으로', k === 0, () => movePart(k, -1)), btn('down', 'arrow-down', '뒤로', k === n - 1, () => movePart(k, 1)), btn('del', 'close', '빼기', false, () => dropPart(k)));
+    ol.append(li);
+  });
 }
 // 음악 시작 위치(초). 곡의 끝 10초 앞까지, 여러 곡이면 첫 곡이 끝나기 10초 앞까지다. 20초가 안 되는 곡은 늘 처음부터다.
 export const startMax = () => { const m = S.music; if (!m) return 0; const mx = Math.floor((m.parts.length > 1 ? m.marks[1] + m.xf : m.dur) - 10); return mx < 10 ? 0 : mx; };
@@ -296,7 +390,8 @@ export function setCut(k, cut) {
   cutT = setTimeout(() => {
     if (!S.music || !parts[k] || (parts[k].cut || 0) === cut) return;
     stopPreview();
-    build(parts.map((p, i) => (i === k ? { ...p, cut } : p)), cut ? `${k + 2}번째 곡이 나오는 때를 옮겼어요` : `${k + 1}번째 곡을 끝까지 듣고 넘어가요`, S.music.start);
+    const tgt = parts[k]; // 읽는 중인 곡들(pending)이 있으면 그 안에서 같은 곡을 찾아 바꾼다
+    build(base().map((p) => (p === tgt ? { ...p, cut } : p)), cut ? `${k + 2}번째 곡이 나오는 때를 옮겼어요` : `${k + 1}번째 곡을 끝까지 듣고 넘어가요`, S.music.start);
   }, 350);
 }
 
@@ -400,25 +495,25 @@ function libStop() {
 let pickedAt = 0;
 async function pickTrack(t) {
   if (libBusy) return;
-  const at = parts.findIndex((p) => p.lib === t.id);
+  const at = base().findIndex((p) => p.lib === t.id);
   if (at >= 0) {
     if (performance.now() - pickedAt < 700) return;
-    const next = parts.filter((_, k) => k !== at);
+    const next = base().filter((_, k) => k !== at);
     if (!next.length) { removeMusic(); toast('음악을 뺐어요'); return; }
     libBusy = t.id;
     syncLib();
-    try { await build(next, `「${t.name}」을(를) 뺐어요`, S.music ? S.music.start : 0); } finally { libBusy = null; syncLib(); }
+    try { await build(next, `「${t.name}」을(를) 뺐어요`, startFor(next)); } finally { libBusy = null; syncLib(); }
     return;
   }
-  if (parts.length >= MAX_PARTS) { toast(`음악은 ${MAX_PARTS}곡까지 이을 수 있어요. 번호가 붙은 곡을 하나 빼고 골라 주세요.`); return; }
+  if (base().length >= MAX_PARTS) { toast(`음악은 ${MAX_PARTS}곡까지 이을 수 있어요. 넣어 둔 곡을 하나 빼고 골라 주세요.`); return; }
   libStop();
   libBusy = t.id;
   syncLib();
   try {
     const r = await fetch(trackUrl(t));
     if (!r.ok) throw new Error('HTTP ' + r.status);
-    const next = [...parts, { name: t.name, lib: t.id, file: new File([await r.blob()], t.id + '.mp3', { type: 'audio/mpeg' }) }];
-    await build(next, next.length > 1 ? `${next.length}번째 곡으로 이었어요. 모두 ${next.length}곡이에요.` : undefined, S.music ? S.music.start : 0);
+    const next = [...base(), { name: t.name, lib: t.id, file: new File([await r.blob()], t.id + '.mp3', { type: 'audio/mpeg' }) }];
+    await build(next, next.length > 1 ? `${next.length}번째 곡으로 이었어요. 모두 ${next.length}곡이에요.` : undefined, startFor(next));
   } catch (e) {
     console.warn(e);
     toast('기본 음악을 불러오지 못했어요. 인터넷 연결을 확인하고 다시 눌러 주세요.');
@@ -504,7 +599,7 @@ function tellLong() {
 
 export function bindMusic() {
   renderMusicPanel();
-  $('#musicInput').addEventListener('change', (e) => { const f = e.target.files[0]; e.target.value = ''; if (f) setMusic(f); });
+  $('#musicInput').addEventListener('change', (e) => { const fs = [...e.target.files]; e.target.value = ''; addMusic(fs); });
   // 음악 칸에 파일을 끌어다 놓기. 창 전체 끌어 놓기(main.js)보다 먼저 받는다.
   const box = $('#musicBox'), hasFiles = (e) => e.dataTransfer && [...e.dataTransfer.types].includes('Files');
   box.addEventListener('dragover', (e) => { if (!hasFiles(e)) return; e.preventDefault(); e.dataTransfer.dropEffect = 'copy'; $('#mCard').classList.add('over'); });
@@ -513,8 +608,8 @@ export function bindMusic() {
     if (!hasFiles(e)) return;
     e.preventDefault();
     $('#mCard').classList.remove('over');
-    const f = [...e.dataTransfer.files].find(isAudio);
-    if (f) setMusic(f); else toast('음악 파일이 아니에요. MP3·M4A·WAV 파일을 놓아 주세요.');
+    const fs = [...e.dataTransfer.files].filter(isAudio);
+    if (fs.length) addMusic(fs); else toast('음악 파일이 아니에요. MP3·M4A·WAV 파일을 놓아 주세요.');
   });
   on('music', () => { stopPreview(); renderCard(); syncLib(); syncMusic(); });
   on('plan', (P) => { lastPlan = P; syncMusic(); tellLong(); });
