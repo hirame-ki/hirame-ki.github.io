@@ -2130,13 +2130,19 @@ async function streamGroqOnce(model, apiKey, systemPrompt, userContent, onChunk)
     try { const err = await resp.json(); msg = err.error?.message || msg; } catch {}
     const e = new Error(msg); e.status = resp.status; throw e;
   }
-  const reader = resp.body.getReader(); const decoder = new TextDecoder(); let full = '';
+  const reader = resp.body.getReader(); const decoder = new TextDecoder(); let full = '', rest = '';
   while (true) {
-    const { done, value } = await reader.read(); if (done) break;
-    const lines = decoder.decode(value).split('\n').filter(l => l.startsWith('data: ') && l !== 'data: [DONE]');
+    const { done, value } = await reader.read();
+    /* 답은 줄이나 글자 가운데서 잘려 올 수 있다. 덜 온 줄(rest)은 다음 조각에 이어 붙인다.
+       조각마다 따로 읽으면 잘린 줄의 낱말이 말없이 빠진다. */
+    rest += done ? decoder.decode() : decoder.decode(value, { stream: true });
+    const lines = rest.split('\n');
+    rest = done ? '' : lines.pop();
     for (const line of lines) {
+      if (!line.startsWith('data: ') || line === 'data: [DONE]') continue;
       try { const d = JSON.parse(line.slice(6)); const t = d.choices?.[0]?.delta?.content || ''; if (t) { full += t; onChunk(full); } } catch {}
     }
+    if (done) break;
   }
   return full;
 }
@@ -2318,7 +2324,8 @@ ${includeTable
       box.style.cssText = 'font-size:13px;line-height:1.9;font-variant-numeric:tabular-nums;';
       box.innerHTML = renderWithTables(fixedText);
       const headEl = document.querySelector('#panel-draft .result-frame-head');
-      if (!headEl.querySelector('.btn-copy')) headEl.appendChild(makeCopyBtn(fixedText));
+      headEl.querySelectorAll('.btn-copy').forEach(b => b.remove());
+      headEl.appendChild(makeCopyBtn(fixedText));
     }
   } catch (e) {
     resultEl.innerHTML = friendlyError(e);
