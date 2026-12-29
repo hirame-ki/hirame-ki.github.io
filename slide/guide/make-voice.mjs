@@ -2,7 +2,7 @@
 // index.html 의 UV_SAY(자막 · 읽을 말)를 VoiceStudio 「멋남 · 릴스 TTS 1」 목소리로 읽히고,
 // 한 파일(guide/narration.m4a)로 이어 붙인 뒤, 줄마다 그 파일 안의 자리·길이(UV_VO)를 index.html 에 고쳐 씁니다.
 //
-//   cd C:\Users\User\Desktop\코딩\hirameki\slide\guide
+//   cd slide\guide
 //   node make-voice.mjs                 바뀐 줄·빠진 줄만 새로 읽힙니다(나머지는 voice-cache 에서 다시 씀)
 //   node make-voice.mjs --redo c3b,c5d  그 줄만 다시 읽힙니다(발음이 이상할 때) · --seed 9 처럼 씨앗을 바꿔도 됩니다
 //

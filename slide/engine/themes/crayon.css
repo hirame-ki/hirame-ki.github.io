@@ -1,0 +1,141 @@
+/*! Slide Engine theme · crayon (크레파스) | 도화지에 크레파스로 그린 무지개와 튤립, 삐뚤빼뚤한 테두리 | MIT */
+@import url("https://fonts.googleapis.com/css2?display=swap&family=Single+Day");
+:root{
+  --bg:#FFFDF7;--surface:#FFFFFF;--ink:#2A2622;--ink-2:#5A534A;
+  --accent:#D8332B;--accent-ink:#C22B24;--accent-2:#2B78D4;--on-accent:#FFFFFF;--radius:26px;
+}
+[data-theme=crayon]{--t-name:crayon;--t-title:write;--t-words:1;--t-transition:cover;--t-particles:none;--t-celebrate:1;
+  --se-head:"Single Day",var(--se-font);--se-head-w:400;--se-mark:var(--t-y);
+  --t-r:#E8453C;--t-y:#FFC531;--t-b:#2F80DB;--t-g:#2E9950;--t-cl:#9CCBF2;--t-k:#2A2622;--t-pp:rgba(120,96,60,.045);
+  --t-wob:255px 18px 225px 20px/20px 225px 18px 255px;
+  --t-star:polygon(50% 0,62% 34%,98% 36%,69% 58%,80% 93%,50% 72%,20% 93%,31% 58%,2% 36%,38% 34%);
+  --t-cr:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='260' height='260'%3E%3Cfilter id='f'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.6' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 -6 4.2'/%3E%3C/filter%3E%3Crect width='260' height='260' filter='url(%23f)'/%3E%3C/svg%3E");
+  --t-wave:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 14' preserveAspectRatio='none'%3E%3Cpath d='M0 7q10-9 20 0t20 0' fill='none' stroke='%23000' stroke-width='5'/%3E%3C/svg%3E") 0 0/46px 100%;
+  --t-cm:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 -3 120 53'%3E%3Cpath d='M22 50a16 16 0 0 1-2-32 24 24 0 0 1 44-8 20 20 0 0 1 34 12 14 14 0 0 1 2 28z'/%3E%3C/svg%3E") 0 0/100% 100% no-repeat}
+[data-theme=crayon]:not([data-enter]){--se-enter:cy-in}
+@keyframes cy-in{from{opacity:0;transform:translateY(30px) rotate(1.5deg)}}
+
+/* 장마다 크레파스 한 자루 (빨강 → 파랑 → 초록), 나란한 것도 차례로 */
+[data-theme=crayon] .slide{--c:var(--t-r);--w:color-mix(in srgb,var(--c) 30%,var(--bg))}
+[data-theme=crayon] .slide:nth-of-type(3n+2){--c:var(--t-b)}
+[data-theme=crayon] .slide:nth-of-type(3n){--c:var(--t-g)}
+[data-theme=crayon] .slide>*>:nth-child(3n+1){--k:var(--t-r)}
+[data-theme=crayon] .slide>*>:nth-child(3n+2){--k:var(--t-b)}
+[data-theme=crayon] .slide>*>:nth-child(3n){--k:var(--t-g)}
+[data-theme=crayon] .slide::before{content:"";position:absolute;inset:0;z-index:-1;background:var(--t-pp);-webkit-mask:var(--t-cr);mask:var(--t-cr)}
+
+/* 그림: 1 무지개 · 2·3 별(표지는 해) · 4·5 튤립 · 6 풀 · ::before 구름 · ::after 파란 꽃 (본문은 왼쪽 여백 120px 안에만) */
+[data-theme=crayon] .se-deco{--u:0px;-webkit-mask:var(--t-cr);mask:var(--t-cr)}
+[data-theme=crayon] .se-deco::before{content:"";position:absolute;right:var(--cx,70px);top:var(--cy,50px);width:var(--cw,0);aspect-ratio:2.26;background:var(--t-cl);-webkit-mask:var(--t-cm);mask:var(--t-cm)}
+[data-theme=crayon] .se-deco::after{content:"";position:absolute;left:var(--fx,-99px);bottom:0;width:60px;height:var(--fh,88px);background:radial-gradient(circle at 50% 30px,var(--t-y) 11px,var(--t-b) 0 29px,#0000 0),linear-gradient(var(--t-g) 0 0) 50% 100%/10px calc(100% - 50px) no-repeat}
+[data-theme=crayon] .se-deco i:nth-child(1){left:var(--rx);top:var(--ry);width:var(--rs);aspect-ratio:1;border:var(--u) solid var(--t-r);border-radius:50%;box-shadow:inset 0 0 0 var(--u) var(--t-y),inset 0 0 0 calc(2*var(--u)) var(--t-g),inset 0 0 0 calc(3*var(--u)) var(--t-b)}
+[data-theme=crayon] .se-deco i:is(:nth-child(2),:nth-child(3)){right:64px;top:40px;width:86px;aspect-ratio:1;background:var(--t-y);clip-path:var(--t-star);rotate:12deg}
+[data-theme=crayon] .se-deco i:nth-child(3){right:158px;top:118px;width:var(--s3,44px);rotate:-14deg}
+[data-theme=crayon] .se-deco i:nth-child(n+4){left:var(--tl,26px);bottom:0;width:10px;height:var(--th,150px);background:var(--t-g)}
+[data-theme=crayon] .se-deco i:nth-child(5){left:var(--tl2,70px);height:calc(var(--th,150px)*.62);--f:var(--t-y)}
+[data-theme=crayon] .se-deco i:is(:nth-child(4),:nth-child(5))::before{content:"";position:absolute;left:-23px;top:-36px;width:56px;height:52px;background:var(--f,var(--t-r));border-radius:0 0 50% 50%/0 0 70% 70%;clip-path:polygon(0 0,25% 36%,50% 0,75% 36%,100% 0,100% 100%,0 100%)}
+[data-theme=crayon] .se-deco i:is(:nth-child(4),:nth-child(5))::after{content:"";position:absolute;left:9px;top:55%;width:38px;height:20px;background:var(--t-g);border-radius:0 100%}
+[data-theme=crayon] .se-deco i:nth-child(6){left:0;width:var(--gw,119px);height:var(--gh,36px);background:conic-gradient(from 168deg at 50% 0,var(--t-g) 24deg,#0000 0) 0 0/17px 100%,conic-gradient(from 163deg at 50% 0,var(--t-g) 34deg,#0000 0) 6px 100%/29px 72% repeat-x}
+[data-theme=crayon] .layout-cover .se-deco{--rs:3660px;--rx:calc(50% - 1830px);--ry:64px;--u:34px;--cw:250px;--s3:0px;--tl:150px;--tl2:calc(100% - 180px);--th:200px;--fx:calc(100% - 330px);--fh:170px;--gw:100%;--gh:96px}
+[data-theme=crayon] .layout-cover .se-deco i:nth-child(2){left:70px;right:auto;top:46px;width:200px;clip-path:none;border-radius:50%;background:radial-gradient(closest-side,var(--t-y) 56%,var(--bg) 0 68%,#0000 0),repeating-conic-gradient(var(--t-y) 0 9deg,#0000 0 30deg)}
+[data-theme=crayon] :is(.layout-section,.layout-statement) .se-deco{--rs:1240px;--rx:calc(100% - 860px);--ry:700px;--u:30px;--cw:210px;--cx:300px;--cy:120px;--th:180px;--fx:210px;--fh:150px;--gw:100%;--gh:84px}
+
+/* 제목: 물결 밑줄 끝에 놓인 크레파스 */
+[data-theme=crayon] :is(h1,.slide>h2,.big,.layout-question .q,.num,.term,.count){-webkit-mask:var(--t-cr);mask:var(--t-cr)}
+[data-theme=crayon]:not([data-head-font]) :is(h1,h2,h3,.big,.layout-question .q,.num,.term,.count,time){-webkit-text-stroke:.025em}
+[data-theme=crayon] .slide>h2{position:relative;align-self:flex-start;--pw:290px;padding:0 var(--pw) 30px 0;font-size:76px}
+[data-theme=crayon][data-title=center] .slide>h2{--pw:0px}
+[data-theme=crayon]:not([data-title=center]) .layout-exit>h2{flex:none;margin-right:100%}
+[data-theme=crayon] .slide>h2::before,[data-theme=crayon] .timeline::before,[data-theme=crayon] .steps>li:not(:last-child)::after{content:"";position:absolute;height:16px;border-radius:0;translate:0 -6px;background:var(--k,var(--c));-webkit-mask:var(--t-wave);mask:var(--t-wave)}
+[data-theme=crayon] .slide>h2::before{left:0;right:var(--pw);bottom:-4px}
+[data-theme=crayon] .slide>h2::after{content:"";position:absolute;left:0;right:24px;bottom:14px;height:36px;--l:calc(100% - var(--pw) + 50px);background:linear-gradient(90deg,var(--c) 30%,var(--w) 0 35%,var(--c) 0 39%,var(--w) 0 84%,var(--c) 0 88%,var(--w) 0) 100% 0/calc(var(--pw) - 50px) 100% no-repeat;clip-path:polygon(var(--l) 50%,calc(var(--l) + 29px) 18%,calc(var(--l) + 34px) 0,100% 0,100% 100%,calc(var(--l) + 34px) 100%,calc(var(--l) + 29px) 82%);transform-origin:calc(100% - 120px) 50%;rotate:-5deg}
+
+/* 표지 · 섹션 · 한 문장 · 질문 · 인용 */
+[data-theme=crayon] .layout-cover{justify-content:center;align-items:center;text-align:center;padding:300px 120px 170px}
+[data-theme=crayon] .layout-cover:has(>.img-slot){align-items:flex-start;text-align:left;padding:240px 120px 170px}
+[data-theme=crayon] .layout-cover:has(>.img-slot) .se-deco{--rs:0px;--cw:0px;--tl:26px;--th:170px;--tl2:1060px;--fx:950px;--fh:150px}
+[data-theme=crayon] .layout-cover h1{font-size:170px;line-height:1.08;max-width:1520px}
+[data-theme=crayon] .layout-cover:has(>.img-slot) h1{font-size:128px;max-width:980px}
+[data-theme=crayon] h1 .se-tw{color:var(--t-r)}
+[data-theme=crayon] h1 .se-tw:nth-child(3n+2){color:var(--t-b)}
+[data-theme=crayon] h1 .se-tw:nth-child(3n){color:var(--t-g)}
+[data-theme=crayon] .layout-cover .kicker{font:400 40px/1.3 var(--se-head);color:var(--ink-2);margin-bottom:20px}
+[data-theme=crayon] .kicker::before,[data-theme=crayon] .points>li::before{width:36px;height:36px;border-radius:0;background:var(--t-y);clip-path:var(--t-star)}
+[data-theme=crayon] .points>li::before{translate:-4px -8px}
+[data-theme=crayon] .layout-cover .sub{font-size:44px;color:var(--ink);margin-top:24px}
+[data-theme=crayon] .layout-cover .meta{margin-top:28px}
+[data-theme=crayon] :is(.layout-section,.layout-statement){padding-bottom:180px}
+[data-theme=crayon] .layout-section .num{display:grid;place-items:center;width:230px;height:230px;margin-bottom:40px;border-radius:52% 48% 55% 45%/48% 54% 46% 52%;background:var(--t-y);color:var(--t-k);font-size:150px}
+[data-theme=crayon] .layout-section h2{font-size:104px}
+[data-theme=crayon][data-title=center] .layout-section>h2{align-self:flex-start;text-align:left}
+[data-theme=crayon] .layout-statement .big{font-size:104px;line-height:1.3}
+[data-theme=crayon] .layout-question .q{font-size:92px;line-height:1.26;max-width:1150px}
+[data-theme=crayon] .layout-question::after{right:150px;color:var(--c);rotate:8deg;-webkit-mask:var(--t-cr);mask:var(--t-cr)}
+[data-theme=crayon][data-ratio="4:3"] .layout-question::after{opacity:.2}
+[data-theme=crayon] .layout-quote blockquote{padding:150px 90px 64px}
+[data-theme=crayon] .layout-quote blockquote::before{left:70px;top:24px;font-size:250px;color:var(--c)}
+
+/* 상자: 삐뚤빼뚤한 크레파스 테두리 */
+[data-theme=crayon] :is(.card,.col,.stat,.activity>*,.why,.slide pre.code,.agenda,.points,.layout-next>p,table,.se-ty-t,.qr){position:relative}
+[data-theme=crayon] :is(.card,.col,.stat,.goals>li,.activity>*,.opts>li,.why,.slide pre.code,blockquote,.agenda,.points,.branch,.layout-next>p,table,.se-ty-t,.quiz .se-ox button){border:0;border-radius:var(--t-wob);background:color-mix(in srgb,var(--k,var(--c)) 9%,var(--surface));box-shadow:none}
+[data-theme=crayon] :is(.card,.col,.stat,.goals>li,.activity>*,.opts>li,.why,.slide pre.code,blockquote,.agenda,.points,.branch,.layout-next>p,table,.se-ty-t,.quiz .se-ox button,.qr)::after{content:"";position:absolute;inset:0;border:7px solid var(--k,var(--c));border-radius:inherit;pointer-events:none;-webkit-mask:var(--t-cr);mask:var(--t-cr)}
+[data-theme=crayon] .stat{padding:36px 40px 40px}
+[data-theme=crayon] :is(.agenda,.points){padding:12px 44px}
+[data-theme=crayon] :is(.agenda,.points)>li:last-child{border:0}
+[data-theme=crayon] .layout-next>p{padding:44px 56px}
+[data-theme=crayon] table{border-collapse:separate;border-spacing:0;overflow:hidden}
+[data-theme=crayon] thead th{border-bottom:0;background:color-mix(in srgb,var(--t-y) 45%,var(--surface))}
+[data-theme=crayon] .quiz.ox .se-ox button{--k:var(--t-b);border:0;font:400 230px/1 var(--se-head);color:var(--k);-webkit-text-stroke:.02em}
+[data-theme=crayon] .layout-exit:has(>.quiz~.quiz) .se-ox button{font-size:150px}
+[data-theme=crayon] .cols.bilingual .col:first-child{padding-left:var(--box);background:color-mix(in srgb,var(--k,var(--c)) 9%,var(--surface))}
+[data-theme=crayon] .quiz.ox .se-ox button:last-child{--k:var(--t-r)}
+[data-theme=crayon] .quiz.ox .se-ox button.is-right{background:color-mix(in srgb,var(--t-y) 45%,var(--surface))}
+[data-theme=crayon] .quiz.ox .se-ox button small{bottom:30px;color:var(--ink);-webkit-text-stroke:0;font-size:30px}
+[data-theme=crayon] .slide>.picker .se-p-num{border-radius:52% 48% 55% 45%/48% 54% 46% 52%;background:var(--t-y);color:var(--t-k);font-family:var(--se-head);font-weight:400;-webkit-text-stroke:.025em;-webkit-mask:var(--t-cr);mask:var(--t-cr)}
+[data-theme=crayon] .slide>.qr{border:0;border-radius:var(--t-wob);padding:44px}
+[data-theme=crayon] .opts>li{--k:var(--c)}
+[data-theme=crayon] .opts>li.is-right{--k:var(--t-g)}
+[data-theme=crayon] :is(.goals>li,.steps>li)::before{border:0;background:var(--k);color:var(--bg);border-radius:50% 44% 52% 46%;font-size:48px}
+[data-theme=crayon] :is(.col h3,.count,.timeline time,.ico),[data-theme=crayon] .activity>*::before{color:var(--k)}
+[data-theme=crayon] .term{color:var(--c)}
+[data-theme=crayon] :is(.col h3,.stat .label),[data-theme=crayon] .activity>*::before{border-color:var(--k)}
+[data-theme=crayon] .card{min-height:400px}
+[data-theme=crayon] .card .ico{width:88px;height:116px}
+[data-theme=crayon] .card h3{font-size:max(40px,1.2em)}
+[data-theme=crayon] .timeline>li::before{background:var(--k)}
+[data-theme=crayon] .img-slot:not(.bg){border:8px solid var(--c);border-radius:var(--se-img-r,var(--t-wob))}
+[data-theme=crayon] .se-bf{border-radius:var(--t-wob)}
+[data-theme=crayon] .se-bf,[data-theme=crayon] .se-plot:not([data-s]) .se-pc:not(.hl){background:repeating-linear-gradient(100deg,var(--t-b) 0 9px,color-mix(in srgb,var(--t-b) 70%,var(--surface)) 0 13px)}
+[data-theme=crayon] :is(.se-bf,.se-pc:not(.hl),.se-plot:not([data-s]) .se-pc){-webkit-mask:var(--t-cr);mask:var(--t-cr)}
+[data-theme=crayon] .map>.center{background:var(--t-y);color:var(--t-k);border-radius:var(--t-wob)}
+[data-theme=crayon] .map>svg line{stroke:var(--c);stroke-width:6}
+[data-theme=crayon] .venn::before,[data-theme=crayon] .venn::after{border:7px solid var(--t-r);-webkit-mask:var(--t-cr);mask:var(--t-cr)}
+[data-theme=crayon] .venn::after{border-color:var(--t-b)}
+[data-theme=crayon] .se-foot{font:400 30px/1 var(--se-head)}
+
+/* 모션: 크레파스가 밑줄과 무지개를 긋고 튤립이 자란 뒤, 그림이 넘겨 보는 만화처럼 삐뚤빼뚤 까딱인다 */
+@keyframes cy-draw{from{clip-path:inset(0 100% 0 0)}to{clip-path:inset(0)}}
+@keyframes cy-grow{from{scale:1 0}}
+@keyframes cy-pop{from{scale:0}}
+@keyframes cy-pen{from{translate:calc(-100% + var(--pw) - 24px) 0;rotate:-16deg}50%{rotate:-9deg}75%{rotate:-15deg}}
+@keyframes cy-wob{0%{transform:rotate(calc(var(--a,1)*-1.4deg))}16%{transform:rotate(calc(var(--a,1)*2.2deg))}33%{transform:rotate(calc(var(--a,1)*.5deg)) translateY(-3px)}50%{transform:rotate(calc(var(--a,1)*3deg))}67%{transform:rotate(calc(var(--a,1)*-2.6deg)) translateY(2px)}84%,100%{transform:rotate(calc(var(--a,1)*1.2deg))}}
+@keyframes cy-cloud{from{translate:var(--mx,-70px) 0}to{translate:0 0}}
+.se-m[data-theme=crayon] .slide.is-active .se-deco i:nth-child(1),.se-m[data-theme=crayon] .slide.is-active>h2::before{animation:cy-draw calc(1s*var(--se-k)) ease-out .15s both}
+.se-m[data-theme=crayon] .slide.is-active>h2::after{animation:cy-pen calc(1s*var(--se-k)) ease-out .15s both}
+.se-m[data-theme=crayon] .slide.is-active .se-deco i:nth-child(n+4){transform-origin:50% 100%;animation:cy-grow calc(.7s*var(--se-k)) cubic-bezier(.3,1.4,.4,1) .2s both}
+.se-m[data-theme=crayon] .slide.is-active .se-deco i:nth-child(4){animation:cy-grow calc(.7s*var(--se-k)) cubic-bezier(.3,1.4,.4,1) .2s both,cy-wob 4.3s step-end infinite}
+.se-m[data-theme=crayon] .slide.is-active .se-deco i:nth-child(5){--a:-1.3;animation:cy-grow calc(.7s*var(--se-k)) cubic-bezier(.3,1.4,.4,1) .4s both,cy-wob 5.2s step-end infinite}
+.se-m[data-theme=crayon] .slide.is-active .se-deco::after{--a:1.4;transform-origin:50% 100%;animation:cy-grow calc(.7s*var(--se-k)) cubic-bezier(.3,1.4,.4,1) .5s both,cy-wob 4.8s step-end infinite}
+.se-m[data-theme=crayon] .slide.is-active .se-deco i:nth-child(2){--a:2.4;animation:cy-pop calc(.6s*var(--se-k)) cubic-bezier(.3,1.6,.4,1) .3s both,cy-wob 3.8s step-end infinite}
+.se-m[data-theme=crayon] .slide.is-active .se-deco i:nth-child(3){--a:-3.4;animation:cy-pop calc(.6s*var(--se-k)) cubic-bezier(.3,1.6,.4,1) .5s both,cy-wob 4.6s step-end infinite}
+.se-m[data-theme=crayon] .slide.is-active .se-deco::before{animation:cy-pop calc(.7s*var(--se-k)) cubic-bezier(.3,1.4,.4,1) .4s both,cy-wob 5.6s step-end infinite,cy-cloud 14s steps(18) infinite alternate}
+.se-m[data-theme=crayon] .slide.is-active.layout-question::after{animation:cy-pop calc(.7s*var(--se-k)) cubic-bezier(.3,1.5,.4,1) .3s both,cy-wob 4.4s step-end infinite}
+
+/* 색 버전 (data-tone): 도화지 색 */
+:root:where(:has(.deck[data-theme=crayon][data-tone=sky])){--bg:#D4ECFA;--surface:#FFFFFF;--ink:#1E2B45;--ink-2:#44546E;--accent:#D8332B;--accent-ink:#B4201A;--accent-2:#1F5FC0;--on-accent:#FFFFFF}
+[data-theme=crayon][data-tone=sky]{--t-r:#DE3A30;--t-b:#1F63C7;--t-g:#1F8A45;--t-cl:#FFFFFF}
+:root:where(:has(.deck[data-theme=crayon][data-tone=pink])){--bg:#FFD9E1;--surface:#FFFFFF;--ink:#3A2230;--ink-2:#6B4A58;--accent:#D12C5E;--accent-ink:#A91B49;--accent-2:#2C63C9;--on-accent:#FFFFFF}
+[data-theme=crayon][data-tone=pink]{--t-r:#D9306B;--t-b:#2C63C9;--t-g:#1F8A4C;--t-cl:#FFFFFF;--t-pp:rgba(150,60,90,.06)}
+:root:where(:has(.deck[data-theme=crayon][data-tone=black])){--bg:#1F1F22;--surface:#2B2B30;--ink:#FBF6EA;--ink-2:#CFC9BC;--accent:#FF9DB0;--accent-ink:#FFB3C1;--accent-2:#8FD3FF;--on-accent:#1F1F22}
+[data-theme=crayon][data-tone=black] .quiz.ox .se-ox button.is-right{background:color-mix(in srgb,var(--t-y) 20%,var(--surface))}
+[data-theme=crayon][data-tone=black]{--t-particles:stars;--se-mark:#6A5C2A;--t-r:#FF9DB0;--t-y:#FFE27A;--t-b:#8FD0FF;--t-g:#A0E6B4;--t-cl:#F4F1E8;--t-pp:rgba(255,255,255,.05)}

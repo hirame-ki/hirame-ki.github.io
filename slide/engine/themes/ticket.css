@@ -1,0 +1,222 @@
+/*! Slide Engine theme · ticket (티켓) | 탑승권 한 장, 절취선과 바코드, 반원으로 파인 표 모양 상자 | MIT */
+@import url("https://fonts.googleapis.com/css2?family=Gothic+A1:wght@700;900&family=Nanum+Gothic+Coding:wght@700&display=swap");
+:root{--bg:#FFFFFF;--surface:#E8EFFA;--ink:#14294F;--ink-2:#4B5C7B;--accent:#FF7A30;--accent-ink:#AE430A;--accent-2:#4C9BEA;--on-accent:#14294F;--radius:24px}
+[data-theme=ticket]{--t-name:ticket;--t-title:mask;--t-transition:push;--t-particles:none;
+  --se-head:"Gothic A1",var(--se-font);--se-head-w:900;--t-mono:"Nanum Gothic Coding",var(--se-font);
+  --t-band:#14294F;--t-on:#FFFFFF;--t-on2:#B9CBE8;--t-back:#A9D0F7;--t-on3:#14294F;--t-fly:var(--accent);
+  --t-bar:repeating-linear-gradient(90deg,var(--t-band) 0 6px,#0000 0 10px,var(--t-band) 0 12px,#0000 0 20px,var(--t-band) 0 30px,#0000 0 34px,var(--t-band) 0 37px,#0000 0 46px);
+  --t-ds:repeating-linear-gradient(90deg,var(--t-back) 0 15px,#0000 0 26px);
+  --t-ph:radial-gradient(circle at 0,currentcolor 15px,#0000 16px),radial-gradient(circle at 100%,currentcolor 15px,#0000 16px),radial-gradient(circle,currentcolor 3px,#0000 4px) 0/20px;
+  --t-pv:radial-gradient(circle at top,currentcolor 15px,#0000 16px),radial-gradient(circle at bottom,currentcolor 15px,#0000 16px),radial-gradient(circle,currentcolor 3px,#0000 4px) 0/100% 20px;
+  --t-ns:radial-gradient(circle at 0,#0000 18px,#000 19px) 0/51% 100% no-repeat,radial-gradient(circle at 100%,#0000 18px,#000 19px) 100%/51% 100% no-repeat;
+  --t-pl:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Cpath d='M97 50c0 4-6 7-15 7H62L42 89h-9l10-32H25l-9 11H8l5-18-5-18h8l9 11h18L33 11h9l20 32h20c9 0 15 3 15 7z'/%3E%3C/svg%3E") center/contain no-repeat;
+  --t-tag:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 72 170'%3E%3Cpath fill-rule='evenodd' d='M34 0h4v44h13l15 19v99a8 8 0 0 1-8 8H14a8 8 0 0 1-8-8V63l15-19h13zM36 54a7 7 0 1 0 .1 0zM18 84h36v7H18zM18 99h22v7H18zM18 122h9v32h-9zM32 122h3v32h-3zM41 122h13v32H41z'/%3E%3C/svg%3E") center/contain no-repeat}
+
+/* 머리 띠·바코드·항로와 비행기·짐표. 딱지 색(--c, --k)은 세 가지가 번갈아 */
+[data-theme=ticket] .slide{--tp:50px;padding-top:var(--tp)}
+[data-theme=ticket] .slide:has(>.se-stagebar){--tp:98px}
+[data-theme=ticket] .slide *{--c:var(--t-band);--k:var(--t-on)}
+[data-theme=ticket] .slide :nth-child(3n+2){--c:var(--accent);--k:var(--on-accent)}
+[data-theme=ticket] .slide :nth-child(3n){--c:var(--t-back);--k:var(--t-on3)}
+[data-theme=ticket] .slide>h2,[data-theme=ticket][data-title] .slide>h2{--o:calc(var(--pad-x)*-1);position:relative;align-self:stretch;max-width:none;padding:0 200px 30px 0;margin-bottom:calc(var(--gap-t) + 12px);color:var(--t-on)}
+[data-theme=ticket] .slide>h2::before{content:"";position:absolute;z-index:-2;inset:calc(var(--tp)*-1) var(--o) 0;background:var(--t-band)}
+[data-theme=ticket] .se-deco i,[data-theme=ticket] .se-deco i::before,[data-theme=ticket] .overlay::before{-webkit-mask:var(--m);mask:var(--m)}
+[data-theme=ticket] .se-deco i:nth-child(1){--m:var(--t-bar);right:var(--pad-x);top:calc(var(--tp) - 6px);width:158px;height:80px;background:var(--t-on)}
+[data-theme=ticket] .se-deco i:nth-child(2){left:var(--pad-x);right:calc(var(--pad-x) + 90px);bottom:43px;height:4px;background:var(--t-ds)}
+[data-theme=ticket] .se-deco i:nth-child(3){left:calc(var(--pad-x) - 86px);top:calc(var(--tp) + 4px);width:62px;height:62px;border-radius:14px;background:var(--accent)}
+[data-theme=ticket] .se-deco i:nth-child(4){left:74%;bottom:19px;width:52px;height:52px}
+[data-theme=ticket] .se-deco i:nth-child(4),[data-theme=ticket] .se-deco i:nth-child(3)::before,[data-theme=ticket] .overlay::before{--m:var(--t-pl);content:"";position:absolute;background:var(--t-fly)}
+[data-theme=ticket] .se-deco i:nth-child(3)::before{inset:9px;rotate:-45deg;background:var(--on-accent)}
+[data-theme=ticket] .se-deco i:nth-child(6){--m:var(--t-tag);right:24px;top:calc(var(--tp) + 102px);width:72px;height:170px;background:var(--accent-2);transform-origin:50% 0;rotate:-5deg}
+[data-theme=ticket] .se-foot{color:var(--ink);font:700 28px/1 var(--t-mono)}
+[data-theme=ticket] .se-stagebar .on{border-color:var(--accent);background:var(--accent);color:var(--on-accent)}
+[data-theme=ticket] .slide mark{background:linear-gradient(var(--accent) 0 0) no-repeat 0 0/100% 100%;color:var(--on-accent);border-radius:12px;padding:.1em .16em .03em}
+
+/* 절취선: --p 자리에 반원 둘과 점선 */
+[data-theme=ticket] :is(.slide>h2,.num,.card,.activity>*,.col h3,.label,.points>li:not(:last-child),.shot>p)::after{content:"";position:absolute;inset:var(--p,calc(100% - 16px)) var(--o,0) auto;height:32px;color:var(--bg);background:var(--t-ph)}
+[data-theme=ticket] :is(.goals>li,.agenda>li:not([aria-current]),.opts>li,.term,.layout-quote blockquote,.layout-next>p)::after,[data-theme=ticket] .layout-cover .se-deco::after,[data-theme=ticket] .layout-statement .se-deco i:nth-child(n+5),[data-theme=ticket] .layout-split .se-deco i:nth-child(5){content:"";position:absolute;inset:0 auto 0 var(--p,calc(100% - 16px));width:32px;color:var(--bg);background:var(--t-pv)}
+[data-theme=ticket] :is(.card,.activity>*,.col h3,.label,.shot>p,.term,.layout-next>p){position:relative}
+
+/* 표지: 탑승권 */
+[data-theme=ticket] .layout-cover{--st:470px;--l:160px;--g:174px;--t-fly:var(--accent);justify-content:center;padding:250px calc(var(--st) + 124px) 318px var(--l);color:var(--t-on)}
+[data-theme=ticket][data-ratio="4:3"] .layout-cover{--st:330px;--l:130px}
+[data-theme=ticket] .layout-cover:has(>.img-slot){--st:calc(var(--se-w)/3);--g:140px}
+[data-theme=ticket] .layout-cover>:is(h1,p){max-width:none!important}
+[data-theme=ticket] .layout-cover h1{font-size:108px}
+[data-theme=ticket] .layout-cover:has(>.img-slot) h1{font-size:90px}
+[data-theme=ticket][data-ratio="4:3"] .layout-cover h1{font-size:80px}
+[data-theme=ticket][data-ratio="4:3"] .layout-cover:has(>.img-slot) h1{font-size:66px}
+[data-theme=ticket] .layout-cover .sub{color:var(--t-on2);margin-top:26px;font-size:38px}
+[data-theme=ticket] .layout-cover :is(.kicker,.meta){position:absolute;left:var(--l);top:164px;white-space:nowrap;margin:0;color:inherit;font:700 34px/56px var(--se-head)}
+[data-theme=ticket] .layout-cover .meta{left:auto;right:calc(var(--st) + 130px);top:auto;bottom:164px}
+[data-theme=ticket] :is(.layout-cover,.layout-statement) .se-deco i{inset:auto;width:auto;height:auto;rotate:none}
+[data-theme=ticket] :is(.layout-cover,.layout-statement) .se-deco i:nth-child(1){--m:none;inset:var(--in,92px 130px);border-radius:40px;background:var(--t-back);rotate:-4deg}
+[data-theme=ticket] .layout-cover .se-deco i:nth-child(2){inset:120px 80px;border-radius:40px;background:linear-gradient(var(--t-on2) 3px,#0000 0) calc(var(--l) - 80px) 122px/calc(100% - var(--st) + 30px - var(--l)) 526px repeat-y,linear-gradient(90deg,var(--t-band) calc(100% - var(--st)),var(--accent) 0)}
+[data-theme=ticket] .layout-cover .se-deco i:nth-child(3){inset:190px 130px 186px auto;width:calc(var(--st) - 110px);background:none}
+[data-theme=ticket] .layout-cover .se-deco i:nth-child(3)::before{inset:0 0 auto;height:320px}
+[data-theme=ticket] .layout-cover .se-deco i:nth-child(3)::after{content:"";position:absolute;inset:auto 0 0;height:184px;background:var(--on-accent);-webkit-mask:var(--t-bar);mask:var(--t-bar)}
+[data-theme=ticket] .layout-cover .se-deco i:nth-child(4){left:calc(var(--l) + var(--g));bottom:164px;width:68px;height:68px}
+[data-theme=ticket] .layout-cover .se-deco i:nth-child(n+5){--m:none;left:var(--l);bottom:164px;white-space:pre;background:none;font:900 58px/1.1 var(--se-head)}
+[data-theme=ticket] .layout-cover .se-deco i:nth-child(n+5)::first-line{color:var(--t-on2);font:700 28px/1.6 var(--t-mono)}
+[data-theme=ticket] .layout-cover .se-deco i:nth-child(6){left:calc(var(--l) + var(--g)*1.84)}
+[data-theme=ticket][data-ratio="4:3"] .layout-cover .se-deco i:nth-child(n+5){display:none}
+[data-theme=ticket][data-ratio="4:3"] .layout-cover .se-deco i:nth-child(4){left:auto;right:calc(var(--st) + 130px)}
+[data-theme=ticket][data-ratio="4:3"] .layout-cover .meta{left:var(--l);right:auto}
+[data-theme=ticket] .layout-cover .se-deco i:nth-child(5)::before{content:"FROM\A 질문"}
+[data-theme=ticket] .layout-cover .se-deco i:nth-child(6)::before{content:"TO\A 발견"}
+[data-theme=ticket] .layout-cover .se-deco::after{--p:auto;zoom:2;top:60px;bottom:60px;right:calc(var(--st)/2 + 24px);color:var(--t-back)}
+[data-theme=ticket] .layout-cover>.img-slot{--t-ns:none;inset:120px 80px 120px auto;width:var(--st);border-radius:0 40px 40px 0}
+
+/* 섹션: 탑승구 안내판 */
+[data-theme=ticket] .layout-section{--t-fly:var(--accent);--bg:var(--t-band);--ink:var(--t-on);--ink-2:var(--t-on2);padding-left:720px}
+[data-theme=ticket] .num{--p:154px;position:absolute;left:var(--pad-x);top:240px;width:500px;height:600px;margin:0;padding-top:170px;display:grid;place-items:center;border-radius:36px;background:var(--accent);color:var(--on-accent);font-size:290px}
+[data-theme=ticket] .num::before{content:"GATE";position:absolute;left:48px;top:46px;font:700 92px/1 var(--t-mono);letter-spacing:0}
+[data-theme=ticket] .layout-section h2{padding:0;margin:0;font-size:96px}
+[data-theme=ticket] .layout-section .se-deco i:nth-child(5){right:-140px;top:-260px;width:600px;height:600px;rotate:230deg;border-radius:50%;border:4px dashed color-mix(in srgb,var(--t-on) 34%,#0000)}
+[data-theme=ticket] .layout-section .se-deco i:nth-child(5)::before,[data-theme=ticket] .layout-section .se-deco i:nth-child(5)::after{content:"";position:absolute;left:calc(50% - 48px);top:-50px;width:96px;height:96px;background:var(--accent);-webkit-mask:var(--t-pl);mask:var(--t-pl)}
+[data-theme=ticket] .layout-section .se-deco i:nth-child(5)::after{top:546px;rotate:180deg}
+[data-theme=ticket] .layout-section .se-deco i:nth-child(4){left:34%}
+[data-theme=ticket] .slide.layout-section>h2::after,[data-theme=ticket] .layout-section>h2::before,[data-theme=ticket] :is(.layout-section,.layout-split) .se-deco i:is(:nth-child(1),:nth-child(3),:nth-child(6)),[data-theme=ticket] :is(.layout-quote,.layout-question) .se-deco i:nth-child(3){display:none}
+
+/* 한 문장: 입장권 */
+[data-theme=ticket] .layout-statement{--in:170px 100px;padding-top:var(--pad-y);--ink:var(--t-on);--ink-2:var(--t-on2)}
+[data-theme=ticket] .layout-statement .big{max-width:min(1240px,calc(var(--se-w) - 600px))}
+[data-theme=ticket] .layout-statement .se-deco i:nth-child(3){inset:180px 90px;border-radius:36px;background:linear-gradient(90deg,var(--accent) 170px,var(--t-band) 0 calc(100% - 170px),var(--accent) 0)}
+[data-theme=ticket] .layout-statement .se-deco i:nth-child(3)::before{--m:var(--t-bar);inset:320px auto auto -235px;width:640px;height:80px;rotate:90deg}
+[data-theme=ticket] .layout-statement .se-deco i:nth-child(n+5){--m:none;zoom:2;inset:90px auto 90px 114px;color:var(--t-back)}
+[data-theme=ticket] .layout-statement .se-deco i:nth-child(6){inset:90px 114px 90px auto}
+[data-theme=ticket] .layout-statement .se-deco i:nth-child(4){right:123px;top:488px;width:104px;height:104px;rotate:-90deg;background:var(--on-accent)}
+
+/* 질문: 오른쪽을 뜯는 표 · 인용 · 다음 시간 */
+[data-theme=ticket] .layout-question{padding-right:680px}
+[data-theme=ticket] .layout-question::after{right:0;top:0;translate:none;width:560px;height:100%;font-size:680px;line-height:1080px;background:radial-gradient(circle at 0,var(--bg) 14px,#0000 15px) 0/100% 54px,var(--accent);color:var(--on-accent)}
+[data-theme=ticket] :is(.layout-question,.layout-quote) .se-deco i:nth-child(1){left:var(--pad-x);top:90px;width:300px;background:var(--ink)}
+[data-theme=ticket] .layout-question .se-deco i:nth-child(4){left:46%}
+[data-theme=ticket] .layout-question .se-deco i:nth-child(6){right:640px;top:0}
+[data-theme=ticket] .layout-quote .se-deco i:nth-child(6){top:0}
+[data-theme=ticket] :is(.layout-quote blockquote,.layout-next>p){--p:224px;width:100%;max-width:none;padding:100px 110px 96px 330px;border:0;border-radius:36px;background:var(--t-band);color:var(--t-on)}
+[data-theme=ticket] .layout-quote cite{color:var(--t-on2)}
+
+/* 표 조각: 왼쪽 딱지, 위쪽 딱지 */
+[data-theme=ticket] :is(.points,.stat,.shot,.vocab,.refs>li,.goals>li,.agenda>li,.quiz .opts>li){border:0;border-radius:24px;background:var(--surface)}
+[data-theme=ticket] :is(.goals>li,.agenda>li,.opts>li,.layout-quote blockquote,.layout-next>p)::before{content:"";position:absolute;left:0!important;top:0;translate:none;display:grid;place-items:center;width:calc(var(--p) + 16px)!important;height:100%!important;border-radius:24px 0 0 24px;background:var(--c);color:var(--k);font:700 60px/1 var(--t-mono)}
+[data-theme=ticket] .layout-quote blockquote::before{content:"\201C";padding-top:120px;font:900 300px/1 Georgia,serif}
+[data-theme=ticket] .layout-next>p::before{content:"NEXT"}
+[data-theme=ticket] :is(.goals,.agenda)>li{--p:140px;padding:44px 210px 44px 204px}
+[data-theme=ticket] .goals>li{background:var(--t-bar) right 48px center/116px 62px no-repeat,var(--surface)}
+[data-theme=ticket] .goals>li::before{content:counter(g)}
+[data-theme=ticket] .agenda{display:grid;gap:18px;border:0}
+[data-theme=ticket] .agenda>li{padding-block:32px}
+[data-theme=ticket] .agenda>li::before{content:counter(a,decimal-leading-zero)}
+[data-theme=ticket] .agenda>li[aria-current]{background:var(--t-band);color:var(--t-on)}
+[data-theme=ticket] .agenda>li[aria-current]::before,[data-theme=ticket] .agenda>li[aria-current]::after,[data-theme=ticket] .col:last-child h3,[data-theme=ticket] .quiz .is-right{background:var(--accent);color:var(--on-accent)}
+[data-theme=ticket] .agenda>li[aria-current]::after{right:40px;padding:8px 24px}
+[data-theme=ticket] .quiz .opts>li{--p:84px;padding:26px 32px 26px 140px!important}
+[data-theme=ticket] .quiz .opts>li::before{content:counter(o);font-size:40px}
+[data-theme=ticket] .quiz .opts>li.is-right{background:var(--accent);color:var(--on-accent)}
+[data-theme=ticket] .quiz .opts>li.is-right::before{content:"\2713";font-size:52px}
+[data-theme=ticket] :is(.card,.activity>*)::before{position:absolute;inset:0 0 auto;height:calc(var(--p) + 16px);border-radius:24px 24px 0 0;background:var(--c);color:var(--k)}
+[data-theme=ticket] .cards{counter-reset:tk}
+[data-theme=ticket] .card{--p:132px;counter-increment:tk;padding-top:196px}
+[data-theme=ticket] .card::before{content:"No." counter(tk,decimal-leading-zero);padding:0 36px;text-align:right;font:700 40px/148px var(--t-mono)}
+[data-theme=ticket] .card .ico{position:absolute;left:36px;top:32px;width:84px;height:84px;margin:0;padding:0;--k:inherit;color:var(--k)}
+[data-theme=ticket] .activity>*{--p:72px;padding-top:130px}
+[data-theme=ticket] .activity>*::before{margin:0;padding:0 var(--box);border:0;font:900 34px/88px var(--se-head)}
+[data-theme=ticket] .col{padding-top:0}
+[data-theme=ticket] .col h3{margin:0 calc(var(--box)*-1) var(--box);padding:28px var(--box) 26px;border:0;border-radius:24px 24px 0 0;background:var(--t-band);color:var(--t-on)}
+[data-theme=ticket] .cols>.vs{display:grid;place-items:center;width:104px;height:104px;border-radius:50%;background:var(--t-back);color:var(--t-on3)}
+[data-theme=ticket] .points>li{border:0;padding:40px 64px 40px 156px}
+[data-theme=ticket] .points>li::before{content:"\2713";left:64px;top:50%;translate:0 -50%;width:58px;height:58px;border-radius:50%;display:grid;place-items:center;font:900 32px/1 var(--se-font);color:var(--on-accent)}
+[data-theme=ticket] .points>li::after{z-index:1}
+[data-theme=ticket] .refs>li{padding:28px 44px}
+[data-theme=ticket] .refs>li::before{display:none}
+[data-theme=ticket] .stats{gap:44px}
+[data-theme=ticket] .stat>span{padding:44px 44px 36px}
+[data-theme=ticket] .stat .label{--p:-16px;max-width:none!important;margin:0;padding:42px 44px 40px;border:0}
+[data-theme=ticket] .shot{--t-ns:none}
+[data-theme=ticket] .shot .img-slot{margin:20px 20px 0;border-radius:12px}
+[data-theme=ticket] .gallery>.shot>p{--p:-14px;padding:20px 20px 30px}
+[data-theme=ticket] .layout-vocab>h2{margin-bottom:auto}
+[data-theme=ticket] .vocab{padding:0 48px 0 0;margin-bottom:36px}
+[data-theme=ticket] .vocab:not(:has(~.vocab)){margin-bottom:auto}
+[data-theme=ticket] .vocab .term{align-self:stretch;display:grid;place-items:center;padding:56px;border-radius:24px 0 0 24px;background:var(--c);color:var(--k)}
+[data-theme=ticket] .vocab+.vocab .term{--c:var(--accent);--k:var(--on-accent)}
+[data-theme=ticket] .vocab .meaning{padding-top:32px}
+[data-theme=ticket] .vocab .example{padding-bottom:32px}
+
+/* 단계·연표: 경유지를 잇는 항로 */
+[data-theme=ticket] .steps>li{padding:42px 30px 36px;border-top:126px solid #0000;border-radius:24px/150px 150px 24px 24px;background:radial-gradient(circle at 46px 0,#0000 18px,var(--surface) 19px) padding-box}
+[data-theme=ticket] .steps>li::before{top:-126px;border:0;background:var(--c)!important;color:var(--k)!important;font:700 44px/1 var(--t-mono)}
+[data-theme=ticket] .steps>li:not(:last-child)::after{--m:var(--t-pl),var(--t-ds) 0/calc(50% - 32px) 5px no-repeat,var(--t-ds) 100%/calc(50% - 32px) 5px no-repeat;left:110px;top:-102px;height:44px;border-radius:0;background:var(--t-fly);-webkit-mask:var(--m);mask:var(--m)}
+[data-theme=ticket] .timeline::before{background:var(--t-ds)}
+[data-theme=ticket] .timeline>li::before{left:24px;border:7px solid var(--t-fly);background:var(--bg)}
+[data-theme=ticket] :is(.timeline time,.se-ini,.se-p-num,.timer .se-t-time){width:max-content;padding:0 .5em;border-radius:.24em;color:var(--t-on);background:linear-gradient(#0000 calc(50% - 1px),#0007 0 calc(50% + 2px),#0000 0),var(--t-band)}
+[data-theme=ticket] :is(.timeline time,.se-p-num,.timer .se-t-time){font-family:var(--t-mono)}
+[data-theme=ticket] .slide .quiz .se-ini{padding-top:.12em}
+[data-theme=ticket] .quiz.initials.is-done .se-ini{color:var(--t-on2)}
+
+/* 표는 출발 안내 전광판 · 사진 */
+[data-theme=ticket] table{border-collapse:separate;border-spacing:0;border-radius:24px;overflow:hidden;background:var(--t-band);color:var(--t-on)}
+[data-theme=ticket] thead th{border:0;background:var(--accent);color:var(--on-accent);box-shadow:3px 0 var(--accent)}
+[data-theme=ticket] tbody tr>*{border-bottom:2px solid color-mix(in srgb,var(--t-on) 18%,#0000)}
+[data-theme=ticket] tr>:first-child{padding-left:48px}
+[data-theme=ticket] :is(.img-slot:not(.bg),.map>.center,.map>.branch,.se-ox button){-webkit-mask:var(--t-ns);mask:var(--t-ns)}
+[data-theme=ticket] .layout-split{padding-top:var(--pad-y);gap:176px;background:linear-gradient(90deg,var(--t-band) 50%,var(--bg) 0)}
+[data-theme=ticket] .layout-split[data-side="right"]{background:linear-gradient(90deg,var(--bg) 50%,var(--t-band) 0)}
+[data-theme=ticket] .layout-split .se-deco i:nth-child(5){zoom:2;left:calc(50% - 16px);color:var(--t-back)}
+[data-theme=ticket] .layout-fullbleed>.img-slot~.overlay{left:90px;right:auto;bottom:90px;width:max-content;max-width:min(1500px,calc(var(--se-w) - 180px));padding:52px 80px 48px 220px;border-radius:32px;background:linear-gradient(90deg,var(--accent) 160px,var(--t-band) 0);color:var(--t-on)}
+[data-theme=ticket] .overlay::before{left:32px;top:calc(50% - 48px);width:96px;height:96px;rotate:-45deg;background:var(--on-accent)}
+[data-theme=ticket] .layout-fullbleed .overlay h2{font-size:72px}
+
+/* 그래프·개념도·원문 */
+[data-theme=ticket] .chart .bar .se-bf,[data-theme=ticket] .se-pc,[data-theme=ticket] .se-ty-t i{background:var(--t-back)}
+[data-theme=ticket] .chart .bar.hl .se-bf,[data-theme=ticket] .se-pc.hl{background:var(--accent)}
+[data-theme=ticket] .map>:is(.center,.branch){border:0;border-radius:20px;width:max-content;background:var(--c);color:var(--k);padding:28px 52px}
+[data-theme=ticket] .map>.center{padding:48px 76px}
+[data-theme=ticket] .map :is(line,ellipse){stroke:var(--t-back);stroke-width:6}
+[data-theme=ticket] .quiz .se-ox button{border:0;background:var(--surface)}
+/* 문제가 하나면 화면 가운데에 */
+[data-theme=ticket] .layout-exit:not(:has(.quiz~.quiz)){flex-direction:column;flex-wrap:nowrap}
+[data-theme=ticket] .layout-exit:not(:has(.quiz~.quiz))>h2{flex:none}
+[data-theme=ticket] .layout-exit:not(:has(.quiz~.quiz)) .quiz{flex:none;width:100%}
+[data-theme=ticket] .layout-exit:not(:has(.quiz~.quiz)) .opts>li{padding-block:32px!important;font-size:calc(var(--fs) + 8px)}
+[data-theme=ticket] .layout-exit:not(:has(.quiz~.quiz)) .quiz:not(.short) .q{font-size:calc(var(--fs) + 16px)}
+[data-theme=ticket] .slide blockquote.source{padding:72px 80px 64px;border:0;border-radius:0;box-shadow:none;background:radial-gradient(circle at top,var(--bg) 10px,#0000 11px) 0/44px,radial-gradient(circle at bottom,var(--bg) 10px,#0000 11px) 0/44px,var(--surface)}
+
+/* 4:3 화면 */
+[data-theme=ticket][data-ratio="4:3"] .layout-question{padding-right:470px}
+[data-theme=ticket][data-ratio="4:3"] .layout-question .q{font-size:70px}
+[data-theme=ticket][data-ratio="4:3"] .layout-question::after{width:400px;font-size:520px}
+[data-theme=ticket][data-ratio="4:3"] .layout-question .se-deco i:nth-child(6){right:470px}
+[data-theme=ticket][data-ratio="4:3"] .layout-section h2{font-size:72px}
+[data-theme=ticket][data-ratio="4:3"] .layout-split>.text>h2{font-size:50px}
+[data-theme=ticket][data-ratio="4:3"] .slide.layout-exit .quiz .se-ini{font-size:168px}
+
+/* 움직임: 바코드와 항로가 그어지고, 비행기가 날아들어 떠 있고, 짐표가 흔들린다 */
+@keyframes tk-fly{from{translate:-360px 0;opacity:0}}
+@keyframes tk-flat{from{rotate:0deg}}
+@keyframes tk-rock{to{rotate:-1.5deg}}
+@keyframes tk-drop{from{translate:0 -280px}}
+@keyframes tk-orbit{to{rotate:590deg}}
+@keyframes tk-tear{from{scale:1 0}}
+.se-m[data-theme=ticket] .slide.is-active .se-deco i:nth-child(-n+2),.se-m[data-theme=ticket] .slide.is-active .se-deco i:nth-child(3)::after,.se-m[data-theme=ticket] .slide.is-active:not(.layout-section)>h2::after{transform-origin:0 50%;animation:se-line calc(.8s*var(--se-k)) var(--se-ease) .25s both}
+.se-m[data-theme=ticket] .slide.is-active .se-deco i:nth-child(3){animation:se-pop calc(.5s*var(--se-k)) cubic-bezier(.3,1.6,.4,1) .1s both}
+.se-m[data-theme=ticket] .slide.is-active .se-deco i:nth-child(4),.se-m[data-theme=ticket] .slide.is-active.layout-cover .se-deco i:nth-child(3)::before{--mx:46px;--my:0px;animation:tk-fly calc(1.1s*var(--se-k)) var(--se-ease) .3s both,se-i-float 6s ease-in-out 1.5s infinite alternate}
+.se-m[data-theme=ticket] .slide.is-active.layout-cover .se-deco i:nth-child(3)::before{--mx:18px;--my:-18px}
+.se-m[data-theme=ticket] .slide.is-active.layout-statement .se-deco i:nth-child(4){--mx:0px;--my:-46px}
+.se-m[data-theme=ticket] .slide.is-active .se-deco i:nth-child(6){--mr:5deg;animation:tk-drop calc(.7s*var(--se-k)) var(--se-ease) .4s both,se-i-sway 5s ease-in-out 1.2s infinite alternate}
+.se-m[data-theme=ticket] .slide.is-active .se-deco i:nth-child(5){animation:tk-tear calc(.8s*var(--se-k)) var(--se-ease) .3s both}
+.se-m[data-theme=ticket] .slide.is-active.layout-section .se-deco i:nth-child(5){animation:se-fade .8s both,tk-orbit 48s linear infinite}
+.se-m[data-theme=ticket] .slide.is-active:is(.layout-cover,.layout-statement) .se-deco i:nth-child(1){transform-origin:50%;animation:tk-flat calc(.9s*var(--se-k)) var(--se-ease) .15s both,tk-rock 7s ease-in-out 1.2s infinite alternate}
+.se-m[data-theme=ticket] .slide.is-active:is(.layout-cover,.layout-statement) .se-deco i:is(:nth-child(2),:nth-child(3)){animation:none}
+.se-m[data-theme=ticket] .slide.is-active.layout-cover .se-deco i:nth-child(n+5){animation:se-up calc(.6s*var(--se-k)) var(--se-ease) .7s both}
+.se-m[data-theme=ticket] .slide.is-active.layout-statement .se-deco i:nth-child(6){animation:tk-tear calc(.8s*var(--se-k)) var(--se-ease) .3s both}
+.se-m[data-theme=ticket] .slide.is-active .overlay::before{animation:se-pop calc(.6s*var(--se-k)) cubic-bezier(.3,1.6,.4,1) .5s both}
+
+/* 색 버전: 크라프트 · 민트 · 로즈 */
+:root:where(:has(.deck[data-theme=ticket][data-tone=kraft])){--bg:#EBDDBF;--surface:#F9F1DF;--ink:#2B2320;--ink-2:#5C4C3B;--accent:#D23A26;--accent-ink:#A32817;--accent-2:#2F6E74;--on-accent:#FFFFFF}
+[data-theme=ticket][data-tone=kraft]{--t-band:#2B2320;--t-on:#FBF3E2;--t-on2:#D9C7A4;--t-back:#C9A876;--t-on3:#2B2320}
+:root:where(:has(.deck[data-theme=ticket][data-tone=mint])){--bg:#E1F5EB;--surface:#FFFFFF;--ink:#0F3B36;--ink-2:#47655F;--accent:#FFC83D;--accent-ink:#855600;--accent-2:#1FA389;--on-accent:#0F3B36}
+[data-theme=ticket][data-tone=mint]{--t-band:#0F4A42;--t-on2:#A9DCCB;--t-back:#8FD8C1;--t-on3:#0F3B36;--t-fly:#138468}
+:root:where(:has(.deck[data-theme=ticket][data-tone=rose])){--bg:#FFF4F4;--surface:#FFE1E5;--ink:#4A1830;--ink-2:#7A4E60;--accent:#F25C78;--accent-ink:#AF2146;--accent-2:#E9A13B;--on-accent:#3A0A1E}
+[data-theme=ticket][data-tone=rose]{--t-band:#5A1230;--t-on2:#F3C3CF;--t-back:#F9B9C5;--t-on3:#4A1830}

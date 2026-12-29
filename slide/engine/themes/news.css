@@ -1,0 +1,149 @@
+/*! Slide Engine theme · news (신문) | 신문 1면처럼, 제호와 이중 괘선, 명조 헤드라인, 흐르는 망점, 인쇄 맞춤표 | MIT */
+@import url("https://fonts.googleapis.com/css2?display=swap&family=Noto+Serif+KR:wght@500;700;900");
+:root{
+  --bg:#F2EFE6;--surface:#E7E2D4;--ink:#16140F;--ink-2:#4F4A40;
+  --accent:#1F3A5F;--accent-ink:#1F3A5F;--accent-2:#B3261E;--on-accent:#F2EFE6;--radius:0px;
+}
+[data-theme=news]{--t-name:news;--t-title:blur;--t-transition:wipe;--t-particles:none;
+  --se-head:"Noto Serif KR","Nanum Myeongjo",Batang,serif;--se-head-w:900;
+  --se-line:color-mix(in srgb,var(--ink) 30%,var(--bg));--se-tint:var(--surface);
+  --t-ht:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='240'%3E%3Cg transform='translate(12)'%3E%3Ccircle cy='228' r='10'/%3E%3Ccircle cy='204' r='9'/%3E%3Ccircle cy='180' r='8'/%3E%3Ccircle cy='156' r='7'/%3E%3Ccircle cy='132' r='6'/%3E%3Ccircle cy='108' r='5'/%3E%3Ccircle cy='84' r='4'/%3E%3Ccircle cy='60' r='3'/%3E%3Ccircle cy='36' r='2'/%3E%3Ccircle cy='12' r='1.2'/%3E%3C/g%3E%3C/svg%3E");
+  --t-mask:var(--t-ht) 0 100%/36px 360px repeat-x,var(--t-ht) 18px calc(100% - 18px)/36px 360px repeat-x}
+[data-theme=news]:not([data-enter]){--se-enter:se-fade;--se-dur:calc(.5s*var(--se-k))}
+
+/* 본문 장: 위쪽 이중 괘선, 아래 괘선, 쪽 번호 「N면」과 옆의 화살표, 오른쪽 위 여백의 맞춤표, 왼쪽 아래의 잉크 점 셋 */
+[data-theme=news] .se-deco i:nth-child(1){left:var(--pad-x);right:var(--pad-x);top:52px;height:12px;border-top:6px solid var(--ink);border-bottom:2px solid var(--ink);transform-origin:0 50%}
+[data-theme=news] .se-deco i:nth-child(2){left:var(--pad-x);right:var(--pad-x);bottom:72px;height:2px;background:var(--ink)}
+[data-theme=news] .se-deco i:nth-child(2)::after{content:"";position:absolute;left:100%;top:24px;width:15px;height:18px;margin-left:14px;background:var(--accent);clip-path:polygon(0 0,100% 50%,0 100%)}
+[data-theme=news] .se-deco i:nth-child(3){right:calc(var(--pad-x)/2 - 26px);top:32px;width:52px;height:52px;border:2px solid var(--ink);border-radius:50%;background:radial-gradient(circle,var(--ink) 9px,#0000 9.7px)}
+[data-theme=news] .se-deco i:nth-child(3)::before,[data-theme=news] .se-deco i:nth-child(3)::after{content:"";position:absolute;left:-14px;right:-14px;top:23px;height:2px;background:var(--ink)}
+[data-theme=news] .se-deco i:nth-child(3)::after{rotate:90deg}
+[data-theme=news] .se-deco i:nth-child(n+4){left:var(--pad-x);bottom:32px;width:18px;height:18px;border-radius:50%;background:var(--accent)}
+[data-theme=news] .se-deco i:nth-child(5){margin-left:30px;background:var(--accent-2)}
+[data-theme=news] .se-deco i:nth-child(6){margin-left:60px;background:var(--ink)}
+[data-theme=news] :is(.slide>h2,.layout-split>.text>h2){max-width:none;font-size:64px;letter-spacing:-.04em}
+[data-theme=news] .se-foot{bottom:28px;font-family:var(--se-head);font-size:26px;font-weight:900;color:var(--ink)}
+[data-theme=news] .se-foot::after{content:"면"}
+[data-theme=news] .se-stagebar{top:36px;gap:0;padding-right:14px;background:var(--bg)}
+[data-theme=news] .se-stagebar span{border-radius:0;border-color:var(--ink)}
+[data-theme=news] .se-stagebar span+span{margin-left:-2px}
+[data-theme=news] .layout-cover .se-stagebar{top:18px}
+
+/* 표지: 제호와 옆의 해, 날짜 줄의 점과 화살표, 큰 헤드라인, 흐르는 망점 띠(장식 칸을 글 아래 줄로 내려 쓴다) */
+[data-theme=news] .layout-cover{justify-content:flex-start;padding:72px var(--pad-x) 96px}
+[data-theme=news] .layout-cover .se-deco{position:relative;inset:auto;order:1;flex:1;min-height:0;margin-top:40px}
+[data-theme=news] .layout-cover .se-deco i:nth-child(1){inset:0 0 0 -36px;height:auto;border:0;background:var(--accent);-webkit-mask:var(--t-mask);mask:var(--t-mask)}
+[data-theme=news] .layout-cover .se-deco i:nth-child(n+2){display:none}
+[data-theme=news] .layout-cover :is(.kicker,.meta){position:relative}
+[data-theme=news] .layout-cover .kicker::after{content:"";position:absolute;right:20px;bottom:15px;width:60px;height:60px;border-radius:50%;background:radial-gradient(circle,var(--accent) 12px,var(--bg) 13px 18px,#0000 19px),repeating-conic-gradient(from -8deg,var(--accent) 0 16deg,#0000 0 45deg)}
+[data-theme=news] .layout-cover .meta::before{content:"";position:absolute;left:20px;top:50%;width:66px;height:14px;margin-top:-7px;background:radial-gradient(circle,var(--ink) 6px,#0000 7px) 0 0/22px 14px}
+[data-theme=news] .layout-cover .meta::after{content:"";position:absolute;right:42px;top:50%;width:15px;height:18px;margin-top:-9px;background:var(--ink);clip-path:polygon(0 0,100% 50%,0 100%)}
+[data-theme=news] .layout-cover :is(.kicker,.meta){max-width:none;margin:0;color:var(--ink);text-align:center}
+[data-theme=news] .layout-cover .kicker{order:-2;padding-bottom:18px;border-top:8px solid var(--ink);font-family:var(--se-head);font-size:46px;font-weight:900;line-height:1.2;letter-spacing:.16em}
+[data-theme=news] .kicker::before{display:block;width:auto;height:2px;margin:6px 0 20px;border-radius:0;background:var(--ink)}
+[data-theme=news] .layout-cover .meta{order:-1;padding:10px 0;border-block:2px solid var(--ink);font-size:26px;letter-spacing:.04em}
+[data-theme=news] .layout-cover h1{max-width:none;margin-top:52px;font-size:128px;line-height:1.14;letter-spacing:-.045em}
+/* 두 낱말 이하의 짧은 제목은 더 크게 (엔진이 낱말마다 번호 --se-c 를 붙인다) */
+[data-theme=news] .layout-cover h1:has([style*="--se-c: 0"]):not(:has([style*="--se-c: 2"])){font-size:176px;letter-spacing:-.055em}
+[data-theme=news] .layout-cover .sub{max-width:none;margin-top:28px;font-size:40px;font-weight:600;color:var(--ink)}
+[data-theme=news] .layout-cover .sub::before{content:"";display:inline-block;width:64px;height:8px;margin:0 24px .2em 0;background:var(--accent)}
+[data-theme=news] .layout-cover>.img-slot{position:relative;inset:auto;order:1;flex:1;width:auto;min-height:0;margin-top:40px}
+[data-theme=news] .layout-cover:has(>.img-slot) .se-deco{display:none}
+[data-theme=news] .layout-cover:has(>.img-slot)>:is(h1,p){max-width:none}
+[data-theme=news] .layout-cover:has(>.img-slot) h1{font-size:104px}
+[data-theme=news][data-ratio="4:3"] .layout-cover:has(>.img-slot)>:is(h1,p){max-width:none}
+[data-theme=news][data-ratio="4:3"] .layout-cover:has(>.img-slot) h1{font-size:96px}
+[data-theme=news][data-ratio="4:3"] .layout-cover>.img-slot{max-width:none}
+
+/* 섹션: 강조색 전면, 아래 망점 */
+[data-theme=news] .layout-section{--bg:var(--accent);--ink:var(--on-accent);--ink-2:var(--on-accent);--accent-ink:var(--on-accent)}
+[data-theme=news] .layout-section::after{content:"";position:absolute;inset:auto 0 0 -36px;height:340px;z-index:-1;background:var(--ink);opacity:.2;-webkit-mask:var(--t-mask);mask:var(--t-mask)}
+[data-theme=news] .layout-section .se-deco i:is(:nth-child(2),:nth-child(n+4)){display:none}
+[data-theme=news] .layout-section .num{font-size:120px;margin-bottom:28px}
+[data-theme=news] .slide.layout-section>h2{font-size:112px;line-height:1.16;letter-spacing:-.045em}
+
+/* 한 문장은 발췌문 · 질문은 망점 물음표 · 인용 */
+[data-theme=news] .layout-statement .big{align-self:stretch;max-width:none;padding:44px 0 56px;border-top:6px solid var(--ink);border-bottom:2px solid var(--ink);font-size:84px;line-height:1.3}
+[data-theme=news] .layout-statement .big::before{content:"\201C";display:block;height:114px;font-size:200px;line-height:1;color:var(--accent)}
+[data-theme=news] .layout-statement .by{margin-top:32px;font-weight:600;color:var(--ink)}
+[data-theme=news] .layout-question .q{max-width:1200px;font-size:92px;line-height:1.25;letter-spacing:-.04em}
+[data-theme=news] .layout-question::after{right:60px;color:transparent;background:radial-gradient(circle,var(--accent) 36%,transparent 38%) 0 0/20px 20px;-webkit-background-clip:text;background-clip:text;transform-origin:50% 90%}
+[data-theme=news][data-ratio="4:3"] .layout-question::after{right:-60px;scale:.6}
+[data-theme=news][data-ratio="4:3"] .layout-question :is(.q,.hint){max-width:940px}
+[data-theme=news] :is(.layout-question .hint,.layout-quote cite){margin-top:40px;padding-top:24px;border-top:2px solid var(--ink);color:var(--ink)}
+[data-theme=news] .layout-quote blockquote{max-width:none}
+[data-theme=news] .layout-quote blockquote::before{font-family:var(--se-head);font-weight:900}
+[data-theme=news] .layout-quote blockquote p{font-size:68px;line-height:1.42}
+
+/* 목록 */
+[data-theme=news] :is(.goals,.agenda,.points,.refs,.quiz,table){margin-block:0 auto}
+[data-theme=news] :is(.goals,.agenda,.points){gap:0;border-top:6px solid var(--ink)}
+[data-theme=news] .slide>:is(.goals,.agenda,.points){display:grid;grid-auto-rows:minmax(min-content,170px);flex:0 1 680px;min-height:0}
+[data-theme=news] :is(.goals,.agenda,.points)>li{align-content:center}
+[data-theme=news] .goals>li{padding:30px 0 30px 124px;font-size:calc(var(--fs) + 10px);border-radius:0;border-bottom:1px solid var(--se-line);background:none}
+[data-theme=news] .goals>li::before{left:0;width:auto;height:auto;border-radius:0;background:none;color:var(--accent-ink);font-size:76px}
+[data-theme=news] .agenda>li::before{top:50%;translate:0 -50%;color:var(--accent-ink);font-size:1.2em}
+[data-theme=news] .points>li::before{top:50%;margin-top:-8px;width:16px;height:16px;border-radius:0;background:var(--ink)}
+
+/* 단: 굵은 윗괘선 아래 세로 괘선으로 나눈다 */
+[data-theme=news] :is(.cards:has(>.card),.steps:has(>li),.stats,.activity,.cols){gap:0;margin-block:0 auto;border-top:6px solid var(--ink)}
+[data-theme=news] .slide>:is(.cards,.steps,.stats,.activity,.cols){flex:0 1 560px}
+[data-theme=news] :is(.card,.steps>li,.stat,.activity>*,.col,.cols .vs){padding:36px 40px 8px;border-radius:0;border-left:1px solid var(--ink);background:none}
+[data-theme=news] :is(.card,.steps>li,.stat,.activity>*,.col):first-child{padding-left:0;border-left:0}
+[data-theme=news] :is(.card,.steps>li,.stat,.activity>*,.col):last-child{padding-right:0}
+[data-theme=news] .card{gap:14px}
+[data-theme=news] .card .ico{width:76px;height:auto;margin-bottom:12px;padding:0}
+[data-theme=news] .card h3{font-size:46px;font-weight:900;letter-spacing:-.04em}
+[data-theme=news] .col h3{border-bottom:2px solid var(--ink);font-size:48px;font-weight:900}
+[data-theme=news] .col:last-child h3{border-color:var(--ink)}
+[data-theme=news] .cols .vs{align-self:stretch;display:grid;place-items:center;padding-inline:28px;font-style:italic}
+[data-theme=news] .steps>li::before{position:static;display:block;width:auto;height:auto;margin-bottom:20px;border:0;border-radius:0;background:none;color:var(--accent-ink);font-size:108px;line-height:1}
+[data-theme=news] .steps>li::after{display:none}
+[data-theme=news] .steps h3{font-weight:900}
+[data-theme=news] .stat .label{border-top:2px solid var(--ink)}
+[data-theme=news] .activity>*::before{border-bottom:1px solid var(--ink);font-family:var(--se-head);font-size:34px;font-weight:900}
+
+/* 연표 · 표 · 그래프 · 퀴즈 */
+[data-theme=news] .timeline::before{top:102px;height:2px;border-radius:0}
+[data-theme=news] .timeline>li::before{top:92px;width:22px;height:22px;border:0;border-radius:0;background:var(--ink)}
+[data-theme=news] .timeline>li time{font-size:54px;color:var(--ink)}
+[data-theme=news] thead th{border-top:6px solid var(--ink);border-bottom-width:2px}
+[data-theme=news] :is(th,td)+:is(th,td){border-left:1px solid var(--se-line)}
+[data-theme=news] tbody tr:last-child>*{border-bottom:2px solid var(--ink)}
+[data-theme=news] .chart .se-bf{background:radial-gradient(circle,var(--ink) 34%,transparent 36%) 0 0/12px 12px;box-shadow:inset 0 0 0 2px var(--ink)}
+[data-theme=news] .quiz .q{font-family:var(--se-head);font-size:48px;font-weight:900;letter-spacing:-.035em}
+[data-theme=news] .quiz .opts>li{border:2px solid var(--ink)}
+[data-theme=news] .quiz .opts>li::before{border-radius:0;background:var(--ink);color:var(--bg);font-family:var(--se-head)}
+
+/* 그 밖 */
+[data-theme=news] .layout-next>p{max-width:none;padding:44px 0;border-left:0;border-top:6px solid var(--ink);border-bottom:2px solid var(--ink);font-family:var(--se-head);font-size:64px;font-weight:900}
+[data-theme=news] .layout-vocab{justify-content:flex-start}
+[data-theme=news] h2+.vocab{border-top:6px solid var(--ink)}
+[data-theme=news] .map>:is(.center,.branch){border-radius:0}
+[data-theme=news] .map>.branch{border-width:2px;background:var(--bg)}
+[data-theme=news] .venn::before,[data-theme=news] .venn::after{border-width:2px}
+[data-theme=news] .slide :is(pre.code,blockquote.source){border:0;border-top:6px solid var(--ink);border-bottom:2px solid var(--ink);box-shadow:none;background:var(--surface)}
+[data-theme=news] .img-slot:not(.bg){border:2px solid var(--ink)}
+[data-theme=news] .img-slot:not(.bg)>.se-slot-credit{width:100%;padding:10px 16px;border-top:2px solid var(--ink);border-radius:0;background:var(--bg);color:var(--ink);font-size:24px}
+
+/* 모션: 괘선이 그어진 뒤 망점이 한 칸(36px)씩 끊김 없이 흐르고, 맞춤표가 돌고, 잉크 점이 차례로 옅어진다 */
+@keyframes nw-x{from{transform:scaleX(0)}}
+@keyframes nw-up{from{opacity:0;transform:translateY(48px)}}
+@keyframes nw-in{from{transform:scale(0)}}
+.se-m[data-theme=news] .slide.is-active .se-deco i:nth-child(1){animation:nw-x calc(.9s*var(--se-k)) cubic-bezier(.7,0,.2,1) both}
+.se-m[data-theme=news] .slide.is-active.layout-cover .se-deco{animation:nw-up calc(1s*var(--se-k)) var(--se-ease) .25s both}
+.se-m[data-theme=news] .slide.is-active.layout-cover .se-deco i:nth-child(1){--mx:36px;--my:0px;animation:se-i-float 5s linear infinite}
+.se-m[data-theme=news] .slide.is-active.layout-section::after{--mx:36px;--my:0px;animation:nw-up calc(1s*var(--se-k)) var(--se-ease) .25s both,se-i-float 5s linear infinite}
+.se-m[data-theme=news] .slide.is-active .se-deco i:nth-child(3){animation:nw-in calc(.6s*var(--se-k)) var(--se-ease) .5s both,se-i-spin 24s linear infinite}
+.se-m[data-theme=news] .slide.is-active .se-deco i:nth-child(2)::after,.se-m[data-theme=news] .slide.is-active.layout-cover .meta::after{--mx:18px;--my:0px;animation:se-i-float 4s ease-in-out 1s infinite alternate}
+.se-m[data-theme=news] .slide.is-active .se-deco i:nth-child(n+4){--mo:.3;animation:nw-in calc(.4s*var(--se-k)) var(--se-ease) .7s both,se-i-twinkle 2.6s ease-in-out var(--w,1.2s) infinite alternate}
+.se-m[data-theme=news] .slide.is-active .se-deco i:nth-child(5){--w:2.1s}
+.se-m[data-theme=news] .slide.is-active .se-deco i:nth-child(6){--w:3s}
+.se-m[data-theme=news] .slide.is-active.layout-cover .kicker::after{animation:se-i-spin 30s linear infinite}
+.se-m[data-theme=news] .slide.is-active.layout-cover .meta::before{--mo:.3;animation:se-i-twinkle 3s ease-in-out 1s infinite alternate}
+.se-m[data-theme=news] .slide.is-active.layout-question::after{animation:se-i-sway 8s ease-in-out -4s infinite alternate}
+
+/* ── 색 버전 (data-tone): 구성은 그대로 두고 색만 바꾼다 ── */
+:root:where(:has(.deck[data-theme=news][data-tone=white])){--bg:#FFFFFF;--surface:#F1F0EC;--ink:#111111;--ink-2:#4A4A4A;--accent:#D0201C;--accent-ink:#B5140F;--accent-2:#111111;--on-accent:#FFFFFF}
+:root:where(:has(.deck[data-theme=news][data-tone=dark])){--bg:#23221F;--surface:#31302B;--ink:#EFEADB;--ink-2:#BDB6A4;--accent:#E3C56B;--accent-ink:#E3C56B;--accent-2:#D9584A;--on-accent:#23221F}
+:root:where(:has(.deck[data-theme=news][data-tone=salmon])){--bg:#F7D8C3;--surface:#EFC7AD;--ink:#2A1710;--ink-2:#5E4033;--accent:#0B5560;--accent-ink:#0B5560;--accent-2:#9E1F3B;--on-accent:#FFF3EA}

@@ -139,3 +139,36 @@
 
 - 웹앱의 '권장 모델'을 이에 맞춰 바꿨다: ChatGPT = 유료 계정의 GPT-6 · 생각 수준 High, Gemini = 유료 계정의 4 Neon 이상. **둘 다 그 모델로 슬라이드를 만들어 보지 않은 권장이다**(Claude만 실제로 만들어 확인).
 - 재확인 필요: 유료 ChatGPT 화면의 생각 수준 한국어 이름, 유료 Gemini 화면의 모드 한국어 이름, 교육용 Gemini(4 Hydrogen Thinking·3.1 Pro)로 실제로 만든 슬라이드의 움직임, ChatGPT의 Canva·MiriCanvas 플러그인이 템플릿 주소를 읽는지(설치해 봐야 안다), 캔바 도움말 원문(https://www.canva.com/help/connect-chatgpt-to-canva/ 는 자동 읽기가 막혀 검색 요약으로만 봄: 무료·유료 개인 계정에서 쓸 수 있다고 함), 무료 Claude 계정의 모델 목록.
+
+## 2026-12-29 전체 리뉴얼 때 다시 확인한 것 (공식 도움말)
+
+| 사실 | 근거 | 출처 |
+|---|---|---|
+| Claude: 「플러그인 → 추가 → 플러그인 업로드」 길로 스킬 ZIP을 올린다. 코드 실행(파일 만들기)을 켜야 한다 | 공식 | https://support.claude.com/ko/articles/12512180-use-skills-in-claude |
+| ChatGPT 스킬은 Business·Enterprise·Healthcare·Edu 계정에서 쓸 수 있다고 적혀 있다 (Plus·Pro는 적혀 있지 않음) | 공식 | https://help.openai.com/en/articles/20001066-skills-in-chatgpt |
+| ChatGPT 플러그인 안내 | 공식 | https://help.openai.com/en/articles/20001256-plugins-in-chatgpt |
+| Gemini 스킬: 웹에서 메뉴 → 맞춤설정 → 스킬 탭 → 만들기 → 업로드. 웹 화면에서만 올린다 | 공식 | https://support.google.com/gemini/answer/18977944?hl=ko · https://support.google.com/gemini/answer/17094296?hl=ko |
+
+- 실제 화면으로 보지 못한 것: 새 「플러그인 업로드」 화면에서 우리 ZIP을 올리는 것, ChatGPT 유료 계정의 스킬 탭, Gemini의 스킬 올리기 전체, 교육용 Gemini 계정에서 스킬이 되는지. 웹앱의 안내 창에도 그렇게 적어 두었다.
+- 템플릿의 웹 글꼴은 모두 Google Fonts에서 부른다. 글꼴 이름과 굵기는 테마 파일 맨 위 `@import` 줄에 있다.
+
+## 미리보기 예시 수업에 쓴 사실 (2026-12-29, 웹 검색으로 확인)
+
+진열대의 미리보기는 디자인마다 짧은 예시 수업 하나다. 교과서 수준의 사실만 쓰고, 지어낸 숫자에는 「수업용 예시 자료」라고 적었다.
+
+| 수업 | 쓴 사실 | 출처 |
+|---|---|---|
+| 따오기 (`ibis`) | 2008년 한 쌍으로 복원 시작, 2019-05-22 첫 방사 40마리 | seoul.co.kr (2019-05-22 기사), korea.kr 보도자료 |
+| 따오기 (`ibis`) | 2021년 4월 야생에서 첫 부화 | asiae.co.kr (2021-04-29 기사) |
+| 조선왕조실록 (`sillok`) | 25대 472년, 1,893권 888책, 전주 사고본이 임진왜란 때 남음 | theme.archives.go.kr, mediahub.seoul.go.kr |
+| 신호의 역사 (`signal`) | 봉수 1~5개, 전신 개통 1885-09-28, 휴대전화 1988-07-01 | encykorea.aks.ac.kr, busan.com, inews24.com |
+| 지진 (`quake`) | 흔들릴 때 행동 요령 | news.seoul.go.kr |
+| 지진 (`quake`) | 2016-09-12 경주 규모 5.8, 2017-11-15 포항 규모 5.4 | weather.go.kr 지진 목록 |
+| 헌법 (`law`) | 1948-07-17 공포, 1960년 의원 내각제, 1987년까지 9번 고침, 본문 130개 조 | theme.archives.go.kr, encykorea.aks.ac.kr |
+| 몬드리안 (`mondrian`) | 1872~1944(네덜란드 아머르스포르트 → 뉴욕), 잡지 『데 스테일』 1917년, 1930년의 색면 구성 | artsandculture.google.com, krollermuller.nl, moma.org |
+| 산과 염기 | 자주색 양배추 지시약: 산성 붉은색 계열, 염기성 푸른색(강하면 노란색) 계열 | yugacrew.com, edu.rsc.org |
+| 수국 (`hydrangea`) | 산성 흙에서 알루미늄을 빨아들이면 파란색, 염기성 흙에서는 분홍색. 꽃잎처럼 보이는 것은 꽃받침 | sgsg.hankyung.com, americanscientist.org |
+| 무지개 (`rainbow`) | 해를 등지고 물방울 쪽을 볼 때 보인다. 바깥쪽이 빨강, 안쪽이 보라 | weather.gov/fgz/Rainbow, weather.metoffice.gov.uk (rainbows), yugacrew.com |
+| 겨울나기 (`winter`) | 겨울잠을 자는 동물: 곰·다람쥐·개구리·고슴도치. 토끼는 겨울잠 대신 털이 두꺼워진다 | sciencetimes.co.kr, scottishspca.org |
+
+- 나머지는 교과서 수준의 상식으로 썼고 하나씩 찾아보지는 않았다(예: 펭귄이 모여 추위를 견딘다). 틀린 곳이 보이면 `samples/showcase.html`의 그 수업을 고치고 `shoot.mjs sprite`로 다시 찍는다.

@@ -1,0 +1,142 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<title>해 보기 · 슬라이드 뚝딱</title>
+<!--
+  웹앱의 「어느 템플릿에나 들어 있어요」가 안에 띄우는 작은 덱 (5장).
+    try.html?t=테마 이름&tone=색 이름
+  웹앱이 postMessage({ ttukttak: '기능 이름' })을 보내면 그 기능을 켜 보인다.
+    motion · edit · media · pen · spotlight · overview · notes · quiz
+  그래프의 값은 예시다.
+-->
+<link rel="stylesheet" href="../engine/slide-engine.css">
+<script>
+var Q = new URLSearchParams(location.search);
+function arg(k, d) { return (Q.get(k) || d || '').replace(/[^A-Za-z0-9-]/g, ''); }
+var T = arg('t', 'studio');
+document.write('<link rel="stylesheet" href="../engine/themes/' + T + '.css">');
+addEventListener('beforeunload', function (e) { e.stopImmediatePropagation(); }, true);   // 해 보는 자리라서 저장하라고 묻지 않는다
+</script>
+</head>
+<body>
+<main class="deck" id="deck" data-ratio="16:9" data-size="l" data-space="loose" data-icon="line" data-motion="subtle" data-footer="page" data-features="stagger draw pen spotlight zoom edit overview help presenter progress">
+
+  <section class="slide layout-chart">
+    <h2>비는 7월에 가장 많이 내린다</h2>
+    <div class="chart" data-type="column" data-unit="mm">
+      <div class="bar" data-value="20" data-label="1월"></div>
+      <div class="bar" data-value="35" data-label="3월"></div>
+      <div class="bar" data-value="100" data-label="5월"></div>
+      <div class="bar hl" data-value="390" data-label="7월"></div>
+      <div class="bar" data-value="170" data-label="9월"></div>
+      <div class="bar" data-value="50" data-label="11월"></div>
+    </div>
+    <small class="credit">예시 자료</small>
+    <aside class="notes"><p>막대를 보기 전에 “비가 가장 많이 오는 달은 언제일까?” 하고 먼저 묻습니다. 짝과 30초 이야기한 뒤 그래프를 봅니다.</p></aside>
+  </section>
+
+  <section class="slide layout-cover">
+    <p class="kicker">과학 · 물의 여행</p>
+    <h1>물은 어디에서 와서 어디로 갈까?</h1>
+    <p class="sub">글자를 눌러 마음대로 고쳐 보세요</p>
+  </section>
+
+  <section class="slide layout-split" data-side="left">
+    <div class="media"><figure class="img-slot" data-hint="구름과 바다, clouds over the sea"><img alt=""></figure></div>
+    <div class="text"><h2>여기에 사진이나 영상을 넣어요</h2><p>내 파일을 왼쪽 칸에 끌어다 놓거나, 칸 안의 버튼을 눌러 보세요.</p></div>
+  </section>
+
+  <section class="slide layout-mindmap">
+    <h2>물은 돌고 돈다</h2>
+    <div class="map cycle"><div class="center">물의 순환</div><div class="branch">증발</div><div class="branch">응결</div><div class="branch">강수</div><div class="branch">이동</div></div>
+  </section>
+
+  <section class="slide layout-exit">
+    <h2>확인 문제</h2>
+    <div class="quiz" data-answer="2">
+      <p class="q">수증기가 물방울로 변하는 것은?</p>
+      <ol class="opts"><li>증발</li><li>응결</li><li>강수</li></ol>
+      <p class="why">기체인 수증기가 액체인 물방울로 변하는 것이 응결이다.</p>
+    </div>
+  </section>
+
+</main>
+<script>
+(function () {
+  var deck = document.getElementById('deck'), tone = arg('tone');
+  deck.setAttribute('data-theme', T);
+  if (tone) deck.setAttribute('data-tone', tone);
+})();
+</script>
+<script src="../engine/slide-engine.js"></script>
+<script>
+(function () {
+  var D = document, W = window, timers = [], up = W.parent !== W ? W.parent : null;
+  function $(s) { return D.querySelector(s); }
+  function wait(ms, f) { timers.push(setTimeout(f, ms)); }
+  function escape() { D.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', code: 'Escape', bubbles: true, cancelable: true })); }
+  function point(el, type, x, y) { el.dispatchEvent(new PointerEvent(type, { bubbles: true, cancelable: true, pointerId: 77, pointerType: 'mouse', clientX: x, clientY: y })); }
+  function mid(el) { var r = el.getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2, w: r.width, h: r.height }; }
+
+  function reset() {                                    // 켜 둔 것을 모두 끈다 (고친 글과 넣은 사진은 그대로 둔다)
+    timers.splice(0).forEach(clearTimeout);
+    var pen = $('.se-pen.on');
+    if (pen) point(pen, 'pointercancel', 0, 0);
+    if ($('.deck.se-editing')) W.SlideEngine.toggle('edit');
+    for (var i = 0; i < 6 && $('.se-ov,.se-blank,.se-pen.on,.se-spot,.se-notes'); i++) escape();
+  }
+  function show(n) { if (W.SlideEngine.index !== n) W.SlideEngine.go(n); }
+
+  function ring() {                                     // 판서 펜으로 낱말에 동그라미를 그린다
+    var c = $('.se-pen.on'), t = D.querySelectorAll('.slide.is-active .branch')[1];
+    if (!c || !t) return;
+    var cs = D.querySelectorAll('.se-penbar button[data-c]'), ws = D.querySelectorAll('.se-penbar button[data-w]');
+    if (cs[2]) cs[2].click();
+    if (ws[1]) ws[1].click();
+    var m = mid(t), n = 46, i = 0;
+    function ev(type) {
+      var a = -Math.PI * 0.62 + i / n * Math.PI * 2.14, k = 1 + 0.045 * Math.sin(a * 1.7) + i / n * 0.05;
+      point(c, type, m.x + Math.cos(a) * m.w * 0.66 * k, m.y + Math.sin(a) * m.h * 0.86 * k);
+    }
+    ev('pointerdown');
+    var iv = setInterval(function () { i++; ev('pointermove'); if (i >= n) { clearInterval(iv); ev('pointerup'); } }, 18);
+    timers.push(iv);
+  }
+
+  var RUN = {
+    motion: function () { if (W.SlideEngine.index === 1) W.SlideEngine.go(2); W.SlideEngine.go(1); },
+    edit: function () {
+      show(2);
+      wait(700, function () {
+        W.SlideEngine.toggle('edit');
+        var h = $('.slide.is-active h1');
+        if (h) { try { W.getSelection().selectAllChildren(h); } catch (e) {} }
+      });
+    },
+    media: function () { show(3); },
+    pen: function () {
+      show(4);
+      wait(1500, function () { W.SlideEngine.toggle('pen'); var c = $('.se-pen.on'); if (c) { D.dispatchEvent(new KeyboardEvent('keydown', { key: 'c', code: 'KeyC', bubbles: true, cancelable: true })); ring(); } });
+    },
+    spotlight: function () {
+      show(4);
+      wait(1200, function () { W.SlideEngine.toggle('spotlight'); var t = D.querySelectorAll('.slide.is-active .branch')[1]; if (t) { var m = mid(t); point($('.deck'), 'pointermove', m.x, m.y); } });
+    },
+    overview: function () { wait(60, function () { W.SlideEngine.toggle('overview'); }); },
+    notes: function () { show(1); wait(500, function () { W.SlideEngine.toggle('notes'); }); },
+    quiz: function () { show(5); }
+  };
+  W.addEventListener('message', function (e) {
+    var k = e.source === up && e.data && e.data.ttukttak;
+    if (!k || !RUN.hasOwnProperty(k) || !W.SlideEngine) return;
+    reset(); RUN[k]();
+  });
+  function ready() { W.SlideEngine.go(1); if (up) up.postMessage({ ttukttak: 'ready' }, '*'); }
+  if (W.SlideEngine) ready(); else D.addEventListener('se:ready', ready, { once: true });
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,898 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>템플릿 미리보기</title>
+<!--
+  템플릿 미리보기 덱: 웹앱의 템플릿 갤러리가 이 파일을 불러 실제 엔진으로 보여 준다.
+  주소 인자
+    t=테마 이름(studio …)   tone=색 이름(없으면 기본 색)   topic=예시 수업(water …)
+    size=m|l|xl   space=loose|normal|tight   ratio=16:9|4:3
+    still=1  움직임과 엔진 단추를 끄고 멈춘 화면만 (갤러리의 작은 그림을 찍을 때)
+    topic=qa  모든 장 형식과 위젯을 한 번씩 담은 검수용 덱 (새 테마를 만들면 이것으로 빠진 곳을 본다)
+    topic=max 글을 한도까지 채운 시험용 덱 (자료가 길어도 깨지지 않는지 본다)
+    only=n 그 장만 진짜로 넣는다   pic=1 표지에 사진 칸을 넣는다   done=1 정답을 연 모습   hc=1 고대비   long=1 표지에 긴 제목(16자)   (모두 검수용)
+  예시 수업의 내용은 널리 알려진 사실만 썼다. 사진 칸의 그림은 이 파일 안에서 그린 것이다.
+-->
+<link rel="stylesheet" href="../engine/slide-engine.css">
+<script>
+var Q = new URLSearchParams(location.search);
+function arg(k, d) { return (Q.get(k) || d || '').replace(/[^A-Za-z0-9:_-]/g, ''); }
+var T = arg('t', 'studio'), TONE = arg('tone'), STILL = Q.get('still') === '1';
+document.write('<link rel="stylesheet" href="../engine/themes/' + T + '.css">');
+if (window.parent !== window) addEventListener('beforeunload', function (e) { e.stopImmediatePropagation(); }, true);   // 웹앱의 미리보기 안에서는 저장하라고 묻지 않는다
+</script>
+<style>
+html.still .se-bar, html.still .se-progress, html.still .se-slot-btn, html.still .se-slot-tools, html.still .se-toast { display: none !important; }
+</style>
+</head>
+<body>
+<main class="deck" id="deck"></main>
+<script>
+(function () {
+/* ── 사진 칸에 넣는 그림 (이 파일에서 그린 것) ── */
+var SVG = "<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 800 600' preserveAspectRatio='xMidYMid slice'>";
+/* 수국 한 송이: 작은 꽃 열아홉 개를 모은다 */
+function puff(x, y, k, c) {
+  var s = "<g transform='translate(" + x + ' ' + y + ') scale(' + k + ")' stroke='" + c[0] + "' stroke-width='2.5'><circle r='108' fill='" + c[0] + "'/>", n = 0;
+  [[92, 12, 15], [48, 6, 0], [0, 1, 0]].forEach(function (r) {
+    for (var i = 0; i < r[1]; i++, n++) {
+      var a = (i * 360 / r[1] + r[2]) * Math.PI / 180;
+      s += "<use href='#f' x='" + Math.round(r[0] * Math.cos(a)) + "' y='" + Math.round(r[0] * Math.sin(a)) + "' fill='" + c[1 + n % 3] + "'/>";
+    }
+  });
+  return s + '</g>';
+}
+var ART = {
+  sea: SVG + "<defs><linearGradient id='a' x1='0' y1='0' x2='0' y2='1'><stop offset='0' stop-color='#8EC5E8'/><stop offset='1' stop-color='#EAF4F8'/></linearGradient></defs><rect width='800' height='600' fill='url(#a)'/><circle cx='612' cy='150' r='62' fill='#FFE08A'/><g fill='#fff'><ellipse cx='210' cy='142' rx='112' ry='34'/><ellipse cx='272' cy='112' rx='72' ry='36'/><ellipse cx='500' cy='262' rx='92' ry='24'/></g><path d='M0 400 180 250 330 380 470 230 640 370 800 280V600H0z' fill='#7FA6A0'/><path d='M0 432 140 340 300 440 520 330 800 430V600H0z' fill='#4F7F7B'/><rect y='442' width='800' height='158' fill='#2F6F9A'/><path d='M0 474q50-16 100 0t100 0 100 0 100 0 100 0 100 0 100 0 100 0M0 524q50-16 100 0t100 0 100 0 100 0 100 0 100 0 100 0 100 0' fill='none' stroke='#fff' stroke-opacity='.35' stroke-width='5'/></svg>",
+  space: SVG + "<defs><radialGradient id='a' cx='.3' cy='.3' r='.8'><stop offset='0' stop-color='#FFD98A'/><stop offset='1' stop-color='#E08A3C'/></radialGradient><radialGradient id='b' cx='.3' cy='.3' r='.8'><stop offset='0' stop-color='#8FD3F4'/><stop offset='1' stop-color='#2D6FB7'/></radialGradient></defs><rect width='800' height='600' fill='#0E1638'/><g fill='#fff'><circle cx='80' cy='70' r='2.5'/><circle cx='190' cy='210' r='1.8'/><circle cx='310' cy='60' r='2'/><circle cx='460' cy='130' r='1.6'/><circle cx='700' cy='80' r='2.6'/><circle cx='740' cy='300' r='1.8'/><circle cx='120' cy='420' r='2'/><circle cx='60' cy='300' r='1.5'/><circle cx='560' cy='520' r='2.2'/><circle cx='380' cy='470' r='1.6'/><circle cx='650' cy='210' r='1.4'/><circle cx='260' cy='330' r='1.5'/></g><ellipse cx='520' cy='350' rx='230' ry='46' fill='none' stroke='#F3D9A8' stroke-width='10' transform='rotate(-18 520 350)'/><circle cx='520' cy='350' r='128' fill='url(#a)'/><path d='M303 420a230 46 -18 0 0 434-140' fill='none' stroke='#F3D9A8' stroke-width='10'/><circle cx='190' cy='470' r='54' fill='url(#b)'/><circle cx='250' cy='150' r='20' fill='#E66A4E'/></svg>",
+  leaf: SVG + "<defs><linearGradient id='a' x1='0' y1='0' x2='1' y2='1'><stop offset='0' stop-color='#DDF0C4'/><stop offset='1' stop-color='#A9D48A'/></linearGradient></defs><rect width='800' height='600' fill='url(#a)'/><circle cx='660' cy='110' r='150' fill='#fff' fill-opacity='.35'/><path d='M150 520C150 260 330 90 660 90 660 380 470 540 150 520z' fill='#3E8E41'/><path d='M150 520C300 380 450 240 660 90' fill='none' stroke='#DDF0C4' stroke-width='9' stroke-linecap='round'/><g fill='none' stroke='#DDF0C4' stroke-width='5' stroke-linecap='round' stroke-opacity='.8'><path d='M262 420c-8-70 0-130 26-176M262 420c62 12 130 6 196-22M372 318c-6-60 4-110 30-150M372 318c56 10 116 2 172-24M478 222c-2-40 6-74 24-100M478 222c40 6 80 0 118-18'/></g><circle cx='120' cy='130' r='10' fill='#fff' fill-opacity='.7'/><circle cx='210' cy='70' r='6' fill='#fff' fill-opacity='.7'/></svg>",
+  field: SVG + "<defs><linearGradient id='a' x1='0' y1='0' x2='0' y2='1'><stop offset='0' stop-color='#BFE3F5'/><stop offset='1' stop-color='#F4FAFD'/></linearGradient></defs><rect width='800' height='600' fill='url(#a)'/><circle cx='130' cy='120' r='56' fill='#FFE08A'/><path d='M0 420Q200 300 420 400T800 360V600H0z' fill='#B6DB8A'/><path d='M0 480Q240 380 480 470T800 440V600H0z' fill='#8CC56A'/><rect x='598' y='250' width='20' height='190' rx='8' fill='#8A5A3C'/><g fill='#F7B5C8'><circle cx='608' cy='220' r='76'/><circle cx='540' cy='262' r='52'/><circle cx='676' cy='262' r='54'/></g><g fill='#FBD3DE'><circle cx='580' cy='200' r='22'/><circle cx='650' cy='230' r='18'/><circle cx='540' cy='270' r='14'/></g><g fill='#FFD23F'><circle cx='120' cy='500' r='9'/><circle cx='220' cy='540' r='9'/><circle cx='330' cy='505' r='9'/><circle cx='450' cy='548' r='9'/><circle cx='720' cy='520' r='9'/></g><g fill='#fff'><circle cx='170' cy='546' r='8'/><circle cx='280' cy='500' r='8'/><circle cx='400' cy='520' r='8'/><circle cx='560' cy='530' r='8'/></g></svg>",
+  night: SVG + "<rect width='800' height='600' fill='#1B3A73'/><g fill='none' stroke-linecap='round'><g stroke='#6FA0DC' stroke-width='16'><path d='M-20 250C140 170 240 300 380 240S560 130 640 210 560 330 480 280 500 200 560 222'/><path d='M-20 305C160 235 250 355 400 305S640 245 820 305'/></g><g stroke='#A9CBEE' stroke-width='8'><path d='M-20 276C150 200 245 328 390 272'/><path d='M450 352C560 390 700 330 820 350'/><path d='M-20 160C120 100 260 200 420 140S700 60 820 130'/></g></g><g fill='#F6D671' fill-opacity='.35'><circle cx='664' cy='106' r='86'/><circle cx='150' cy='86' r='46'/><circle cx='330' cy='64' r='36'/><circle cx='476' cy='96' r='30'/></g><g fill='#F9E08D'><circle cx='664' cy='106' r='48'/><circle cx='150' cy='86' r='19'/><circle cx='330' cy='64' r='14'/><circle cx='476' cy='96' r='12'/></g><path d='M0 440Q180 360 380 430T800 400V600H0z' fill='#16305E'/><path d='M0 500Q240 450 460 500T800 480V600H0z' fill='#0E2142'/><g fill='#2B4B86'><path d='M330 520v-44l34-26 34 26v44zM420 530v-36l28-22 28 22v36zM500 516v-48l30-24 30 24v48zM590 528v-34l26-20 26 20v34z'/><path d='M456 494v-70l10-34 10 34v70z'/></g><g fill='#F9E08D'><path d='M356 488h16v18h-16zM442 504h13v14h-13zM522 484h16v18h-16zM610 502h12v14h-12z'/></g><path d='M92 600C70 470 96 330 128 196c20 130 62 250 44 404z' fill='#0A1730'/></svg>",
+  tower: SVG + "<defs><linearGradient id='a' x1='0' y1='0' x2='0' y2='1'><stop offset='0' stop-color='#2B3F73'/><stop offset='.7' stop-color='#C98A7A'/><stop offset='1' stop-color='#F2BE84'/></linearGradient></defs><rect width='800' height='600' fill='url(#a)'/><g fill='#FFF3CF'><circle cx='120' cy='90' r='5'/><circle cx='230' cy='150' r='4'/><circle cx='610' cy='80' r='6'/><circle cx='700' cy='170' r='4'/><circle cx='520' cy='140' r='4'/><circle cx='80' cy='210' r='4'/></g><path d='M0 480Q200 440 420 476T800 460V600H0z' fill='#6E8A54'/><path d='M0 520Q260 492 520 520T800 512V600H0z' fill='#566F41'/><path d='M288 520C290 420 326 340 334 250H466C474 340 510 420 512 520z' fill='#D3C2A4'/><g stroke='#A8957A' stroke-width='4' fill='none'><path d='M331 284h138M326 318h148M319 352h162M311 386h178M304 420h192M297 454h206M291 488h218'/></g><path d='M318 222h164v28H318zM330 196h140v26H330z' fill='#E3D5BA'/><path d='M378 352h44v44h-44z' fill='#4A3B2A'/><path d='M268 520h264v26H268z' fill='#BFAD8E'/></svg>",
+  moon: SVG + "<rect width='800' height='600' fill='#22315F'/><circle cx='500' cy='220' r='190' fill='#FFE9A8' fill-opacity='.12'/><circle cx='500' cy='220' r='150' fill='#FFE9A8' fill-opacity='.18'/><circle cx='500' cy='220' r='116' fill='#FFEDB5'/><g fill='#F2D98A'><circle cx='462' cy='190' r='18'/><circle cx='530' cy='250' r='26'/><circle cx='536' cy='172' r='11'/></g><g fill='#fff' fill-opacity='.85'><circle cx='120' cy='90' r='4'/><circle cx='230' cy='160' r='3'/><circle cx='320' cy='70' r='4'/><circle cx='690' cy='90' r='4'/><circle cx='740' cy='230' r='3'/><circle cx='90' cy='260' r='3'/></g><g fill='#4A5C93'><ellipse cx='300' cy='300' rx='120' ry='20'/><ellipse cx='680' cy='330' rx='110' ry='18'/></g><path d='M0 430Q150 330 320 420T620 390 800 430V600H0z' fill='#2F5147'/><path d='M0 510Q220 450 440 510T800 490V600H0z' fill='#1E382F'/><g stroke='#E8D9A6' stroke-width='5' stroke-linecap='round' fill='none'><path d='M120 600Q130 500 170 440M150 600Q170 520 220 470M90 600Q86 510 100 450'/></g><g fill='#F1E6BF'><ellipse cx='174' cy='430' rx='9' ry='30' transform='rotate(22 174 430)'/><ellipse cx='226' cy='460' rx='9' ry='28' transform='rotate(34 226 460)'/><ellipse cx='101' cy='438' rx='9' ry='30' transform='rotate(6 101 438)'/></g></svg>",
+  bowl: SVG + "<rect width='800' height='600' fill='#F5E4C9'/><circle cx='400' cy='306' r='262' fill='#EAD3AE'/><circle cx='400' cy='306' r='222' fill='#3E3835'/><circle cx='400' cy='306' r='192' fill='#FBF6EA'/><path d='M400 306L400 126A180 180 0 0 1 571 250z' fill='#4F8A3C'/><path d='M400 306L571 250A180 180 0 0 1 506 452z' fill='#E8833A'/><path d='M400 306L506 452A180 180 0 0 1 294 452z' fill='#8A5236'/><path d='M400 306L294 452A180 180 0 0 1 229 250z' fill='#F2DE94'/><path d='M400 306L229 250A180 180 0 0 1 400 126z' fill='#7FB069'/><g stroke-linecap='round' stroke-width='7' fill='none'><path d='M440 170l30 40M480 176l26 46M452 232l44 12' stroke='#3A6E2B'/><path d='M500 300l44-8M496 340l48 12M480 372l40 28' stroke='#F6A45E'/><path d='M270 300l44 10M262 340l50-6M290 386l34-30' stroke='#FBF2CC'/><path d='M360 420l20 24M400 408l6 40M436 416l-10 30' stroke='#B06A47'/></g><path d='M330 300C322 250 370 226 408 236s88 22 78 78-62 66-98 58-54-30-58-72z' fill='#fff'/><circle cx='406' cy='304' r='38' fill='#F9B92E'/><circle cx='394' cy='292' r='10' fill='#fff' fill-opacity='.6'/></svg>",
+  bulb: SVG + "<rect width='800' height='600' fill='#FFF1CE'/><g stroke='#F4B63F' stroke-width='12' stroke-linecap='round'><path d='M400 34v40M236 98l28 28M564 98l-28 28M168 236h42M590 236h42M250 380l26-24M550 380l-26-24'/></g><circle cx='400' cy='226' r='122' fill='#FFDB5C'/><circle cx='400' cy='226' r='122' fill='#fff' fill-opacity='.18'/><path d='M352 238l24-34 24 34 24-34 24 34' fill='none' stroke='#B9681C' stroke-width='9' stroke-linecap='round' stroke-linejoin='round'/><path d='M376 238l8 100M424 238l-8 100' stroke='#B9681C' stroke-width='7'/><path d='M346 330h108v26H346z' fill='#8C96A3'/><path d='M354 356h92v22h-92z' fill='#AEB7C2'/><path d='M362 378h76v18h-76z' fill='#7C8693'/><g fill='none' stroke-width='11' stroke-linejoin='round'><path d='M372 396v40H150v84h110' stroke='#C8402F'/><path d='M428 396v40h222v84H540' stroke='#2F4C7A'/></g><path d='M260 478h250v84H260z' fill='#2F7FBF'/><path d='M430 478h80v84h-80z' fill='#1E2F47'/><path d='M510 500h22v40h-22z' fill='#9AA3AE'/><path d='M300 520h36M318 502v36M456 520h28' stroke='#fff' stroke-width='9' stroke-linecap='round'/></svg>",
+  piano: SVG + "<rect width='800' height='600' fill='#F3E2CC'/><g fill='none' stroke='#7A5C46' stroke-width='4'><path d='M-20 130C180 60 420 220 820 110M-20 160C180 90 420 250 820 140M-20 190C180 120 420 280 820 170M-20 220C180 150 420 310 820 200M-20 250C180 180 420 340 820 230'/></g><g fill='#C8402F'><ellipse cx='160' cy='150' rx='22' ry='16' transform='rotate(-20 160 150)'/><ellipse cx='330' cy='196' rx='22' ry='16' transform='rotate(-20 330 196)'/><ellipse cx='410' cy='212' rx='22' ry='16' transform='rotate(-20 410 212)'/><ellipse cx='620' cy='216' rx='22' ry='16' transform='rotate(-20 620 216)'/><path d='M177 144V58h7v86zM347 190V96h84v110h-7V116h-70v74zM637 210v-92h7v92z'/><path d='M644 118c6 26 30 26 28 58-6-14-16-20-28-24z'/></g><path d='M0 340h800v260H0z' fill='#2B211C'/><g fill='#FFFDF8'><path d='M6 352h92v248H6zM106 352h92v248h-92zM206 352h92v248h-92zM306 352h92v248h-92zM406 352h92v248h-92zM506 352h92v248h-92zM606 352h92v248h-92zM706 352h92v248h-92z'/></g><g fill='#2B211C'><path d='M74 352h56v150H74zM174 352h56v150h-56zM374 352h56v150h-56zM474 352h56v150h-56zM574 352h56v150h-56z'/></g><path d='M306 520h92v80h-92z' fill='#F2B84B' fill-opacity='.55'/></svg>",
+  track: SVG + "<rect width='800' height='600' fill='#9ED0EA'/><path d='M0 150h800v90H0z' fill='#6FA75A'/><g fill='#4E8A45'><circle cx='90' cy='140' r='50'/><circle cx='190' cy='128' r='64'/><circle cx='640' cy='134' r='60'/><circle cx='740' cy='122' r='70'/></g><path d='M0 220h800v380H0z' fill='#D2643F'/><g fill='none' stroke='#fff' stroke-width='9'><path d='M-20 270C240 240 560 240 820 270M-20 350C240 300 560 300 820 350M-20 450C240 380 560 380 820 450M-20 570C240 480 560 480 820 570'/></g><g transform='rotate(-24 420 380)'><rect x='250' y='348' width='340' height='62' rx='31' fill='#FFD84D'/><rect x='250' y='348' width='96' height='62' rx='31' fill='#2F4C9A'/><path d='M316 348h30v62h-30z' fill='#2F4C9A'/><rect x='286' y='360' width='280' height='12' rx='6' fill='#fff' fill-opacity='.55'/></g></svg>",
+  cacao: SVG + "<rect width='800' height='600' fill='#F3DFC1'/><circle cx='400' cy='300' r='270' fill='#EBCFA4'/><path d='M90 130C200 40 340 70 420 176 300 226 160 214 90 130z' fill='#4F8A4B'/><path d='M90 130C210 134 320 150 420 176' stroke='#A9D08E' stroke-width='7' fill='none' stroke-linecap='round'/><g transform='rotate(-20 330 320)'><ellipse cx='330' cy='320' rx='242' ry='126' fill='#B85C26'/><ellipse cx='330' cy='320' rx='206' ry='94' fill='#F8EBD0'/><g fill='#8A4B2A'><ellipse cx='176' cy='320' rx='30' ry='25'/><ellipse cx='236' cy='286' rx='32' ry='25'/><ellipse cx='236' cy='354' rx='32' ry='25'/><ellipse cx='306' cy='278' rx='32' ry='25'/><ellipse cx='306' cy='362' rx='32' ry='25'/><ellipse cx='376' cy='280' rx='32' ry='25'/><ellipse cx='376' cy='360' rx='32' ry='25'/><ellipse cx='444' cy='300' rx='30' ry='24'/><ellipse cx='448' cy='348' rx='28' ry='22'/></g><g fill='#B07450'><ellipse cx='226' cy='279' rx='12' ry='6'/><ellipse cx='296' cy='271' rx='12' ry='6'/><ellipse cx='366' cy='273' rx='12' ry='6'/><ellipse cx='434' cy='293' rx='11' ry='6'/></g></g><g transform='rotate(11 600 440)'><rect x='476' y='350' width='250' height='178' rx='14' fill='#4A2817'/><g fill='#6E3F25'><rect x='490' y='364' width='68' height='69' rx='7'/><rect x='567' y='364' width='68' height='69' rx='7'/><rect x='644' y='364' width='68' height='69' rx='7'/><rect x='490' y='445' width='68' height='69' rx='7'/><rect x='567' y='445' width='68' height='69' rx='7'/><rect x='644' y='445' width='68' height='69' rx='7'/></g></g></svg>",
+  desk: SVG + "<rect width='800' height='600' fill='#CDE6EE'/><rect x='84' y='56' width='190' height='140' rx='8' fill='#fff'/><path d='M96 68h78v116H96zM184 68h78v116h-78z' fill='#9CCDE2'/><rect x='470' y='52' width='250' height='120' rx='8' fill='#3E6B57'/><path d='M500 92h110M500 122h70' stroke='#fff' stroke-width='7' stroke-linecap='round'/><path d='M0 446h800v154H0z' fill='#E6CDA4'/><g fill='#8C5A32'><rect x='176' y='270' width='30' height='262' rx='6'/><rect x='594' y='270' width='30' height='262' rx='6'/></g><rect x='140' y='234' width='520' height='46' rx='12' fill='#C48650'/><path d='M300 532c-10-96 30-138 100-138s112 44 100 138z' fill='#2F6FB0'/><path d='M306 532c4-46 34-62 94-62s92 16 96 62z' fill='#32405E'/><circle cx='396' cy='366' r='62' fill='#F6CFA8'/><path d='M332 366c-4-52 28-76 66-76s70 26 62 78c-14-30-34-40-62-40s-52 10-66 38z' fill='#3A2B22'/><g fill='#3A2B22'><circle cx='376' cy='376' r='7'/><circle cx='418' cy='376' r='7'/></g><path d='M384 402q13-10 26 0' stroke='#3A2B22' stroke-width='5' fill='none' stroke-linecap='round'/><path d='M470 452C520 446 560 430 604 402' stroke='#F6CFA8' stroke-width='28' fill='none' stroke-linecap='round'/><g fill='none' stroke='#E4572E' stroke-width='12' stroke-linecap='round' stroke-linejoin='round'><path d='M96 226l-26 24 30 20-26 26M704 226l26 24-30 20 26 26'/></g><rect x='300' y='176' width='92' height='66' rx='6' transform='rotate(-14 346 209)' fill='#E4572E'/><rect x='420' y='184' width='76' height='54' rx='6' transform='rotate(16 458 211)' fill='#F4B63F'/></svg>",
+  beacon: SVG + "<defs><linearGradient id='a' x1='0' y1='0' x2='0' y2='1'><stop offset='0' stop-color='#2E3C6B'/><stop offset='.62' stop-color='#B9738A'/><stop offset='1' stop-color='#F4B27A'/></linearGradient></defs><rect width='800' height='600' fill='url(#a)'/><g fill='#FFF3CF'><circle cx='90' cy='70' r='4'/><circle cx='220' cy='120' r='3'/><circle cx='560' cy='60' r='4'/><circle cx='710' cy='130' r='3'/><circle cx='420' cy='50' r='3'/></g><path d='M0 430L150 300 300 420 470 290 640 410 800 310V600H0z' fill='#6B5F86'/><path d='M0 520Q200 400 400 430T800 490V600H0z' fill='#3F4A4A'/><path d='M150 470h500l34 90H116z' fill='#A79C8D'/><path d='M150 470h500v18H150z' fill='#C6BBA9'/><g stroke='#82786B' stroke-width='4'><path d='M136 516h530M126 540h550M220 488v28M340 488v28M460 488v28M580 488v28M280 516v24M400 516v24M520 516v24'/></g><g fill='#8F8475'><path d='M164 470l16-92h52l16 92zM260 470l16-92h52l16 92zM356 470l16-92h52l16 92zM452 470l16-92h52l16 92zM548 470l16-92h52l16 92z'/></g><g fill='#6F665A'><rect x='174' y='368' width='64' height='16' rx='5'/><rect x='270' y='368' width='64' height='16' rx='5'/><rect x='366' y='368' width='64' height='16' rx='5'/><rect x='462' y='368' width='64' height='16' rx='5'/><rect x='558' y='368' width='64' height='16' rx='5'/></g><path d='M206 330C178 270 248 240 214 180S258 90 224 20' stroke='#fff' stroke-opacity='.38' stroke-width='38' fill='none' stroke-linecap='round'/><g fill='#FF7A3D'><path d='M172 370c-8-54 28-62 30-112 34 34 44 74 36 112zM268 370c-8-54 28-62 30-112 34 34 44 74 36 112z'/></g><g fill='#FFD166'><path d='M188 370c-4-30 14-38 18-64 16 22 22 42 16 64zM284 370c-4-30 14-38 18-64 16 22 22 42 16 64z'/></g></svg>",
+  maple: SVG + "<defs><linearGradient id='a' x1='0' y1='0' x2='0' y2='1'><stop offset='0' stop-color='#CFE4EC'/><stop offset='1' stop-color='#FBEFD8'/></linearGradient></defs><rect width='800' height='600' fill='url(#a)'/><path d='M0 330L130 210 260 320 400 180 560 320 690 220 800 300V600H0z' fill='#D98A5B'/><path d='M0 400Q180 300 380 390T800 360V600H0z' fill='#C9543A'/><g fill='#E9A23B'><circle cx='70' cy='420' r='62'/><circle cx='176' cy='442' r='54'/><circle cx='690' cy='420' r='70'/></g><g fill='#D7492F'><circle cx='780' cy='452' r='62'/><circle cx='268' cy='462' r='44'/></g><path d='M0 480Q240 430 460 474T800 460V600H0z' fill='#8FA25C'/><path d='M452 520c10-90 4-150-16-210h38c4 40 10 70 14 100 8-36 24-60 48-84l18 14c-34 44-44 104-40 180z' fill='#6B4630'/><g fill='#E4572E'><circle cx='456' cy='210' r='104'/><circle cx='370' cy='270' r='66'/></g><g fill='#F08A3C'><circle cx='560' cy='232' r='88'/><circle cx='500' cy='142' r='70'/></g><g fill='#F6C04D'><circle cx='420' cy='160' r='46'/><circle cx='596' cy='290' r='46'/><circle cx='520' cy='250' r='40'/></g><g fill='#E4572E'><path d='M170 330l8-22 10 16 20-10-6 20 20 6-18 12 8 18-20-6-4 24-8-22-20 8 6-20-20-4 18-10z'/><path d='M300 540l7-20 9 14 18-9-5 18 18 6-16 10 7 16-18-5-4 22-7-20-18 7 5-18-18-4 16-9z'/></g><path d='M640 540l7-20 9 14 18-9-5 18 18 6-16 10 7 16-18-5-4 22-7-20-18 7 5-18-18-4 16-9z' fill='#F6C04D'/></svg>",
+  map: SVG + "<rect width='800' height='600' fill='#EFE9D0'/><g fill='#D5E3B4'><path d='M0 0h250v170H0zM330 0h210v150H330zM0 250h180v180H0zM560 430h240v170H560z'/></g><path d='M-20 520C120 470 190 520 290 440S430 250 560 250 720 180 820 90' stroke='#8CC3DD' stroke-width='64' fill='none'/><g fill='none' stroke='#fff' stroke-width='30'><path d='M-20 210H820M290-20V620M-20 470H820M570-20V620'/></g><g fill='none' stroke='#D8CDA8' stroke-width='3'><path d='M-20 194H820M-20 226H820M274-20V620M306-20V620M554-20V620M586-20V620M-20 454H820M-20 486H820'/></g><g fill='none' stroke='#A98B5A' stroke-width='5'><path d='M630 300c44-34 110-22 124 20s-20 82-76 78-92-64-48-98z'/><path d='M652 318c28-22 72-14 80 12s-14 48-48 46-60-38-32-58z'/><path d='M676 334c12-10 32-6 36 6s-8 20-22 18-26-16-14-24z' fill='#A98B5A'/></g><g><path d='M88 90h104v62H88z' fill='#E4572E'/><path d='M76 92l64-46 64 46z' fill='#B53D1C'/><path d='M128 116h24v36h-24z' fill='#fff'/><path d='M140 46V16h34v16h-34' fill='#2F6FB0'/></g><g><rect x='384' y='50' width='92' height='82' rx='8' fill='#fff'/><path d='M420 64h20v18h18v20h-18v18h-20v-18h-18V82h18z' fill='#2F8F83'/></g><g fill='#7DAA63'><circle cx='60' cy='320' r='26'/><circle cx='112' cy='344' r='30'/><circle cx='74' cy='384' r='26'/></g><path d='M430 470c-54-66-72-94-72-128a72 72 0 0 1 144 0c0 34-18 62-72 128z' fill='#D9362B'/><circle cx='430' cy='342' r='28' fill='#fff'/><g transform='translate(690 530)'><circle r='48' fill='#fff'/><path d='M0-40L14 0 0 40-14 0z' fill='#C9BFA0'/><path d='M0-40L14 0h-28z' fill='#D9362B'/></g></svg>",
+  butterfly: SVG + "<rect width='800' height='600' fill='#D8EDC9'/><g fill='#fff' fill-opacity='.4'><circle cx='130' cy='130' r='90'/><circle cx='690' cy='110' r='70'/><circle cx='660' cy='470' r='110'/></g><path d='M250 620C262 520 300 470 330 430M330 620c-6-80-2-130 0-190' stroke='#4E8A45' stroke-width='14' fill='none' stroke-linecap='round'/><path d='M262 540c-70-10-110-50-120-100 64 0 110 34 120 100zM330 520c52-10 84-40 96-84-52 0-90 28-96 84z' fill='#6FAE5B'/><g fill='#F6C945'><ellipse cx='330' cy='362' rx='34' ry='50'/><ellipse cx='330' cy='462' rx='34' ry='46'/><ellipse cx='278' cy='412' rx='50' ry='33'/><ellipse cx='382' cy='412' rx='50' ry='33'/></g><circle cx='330' cy='412' r='22' fill='#E58E2C'/><g fill='#F6C945'><ellipse cx='160' cy='330' rx='18' ry='28'/><ellipse cx='160' cy='386' rx='18' ry='26'/><ellipse cx='132' cy='358' rx='28' ry='18'/><ellipse cx='188' cy='358' rx='28' ry='18'/></g><circle cx='160' cy='358' r='12' fill='#E58E2C'/><g transform='rotate(18 470 260)'><path d='M468 262C420 130 300 90 262 140s40 150 206 130z' fill='#fff'/><path d='M472 262C520 130 640 90 678 140s-40 150-206 130z' fill='#fff'/><path d='M466 272c-90-10-160 30-150 84s110 40 154-66z' fill='#F7F3DF'/><path d='M474 272c90-10 160 30 150 84s-110 40-154-66z' fill='#F7F3DF'/><g fill='#44504A'><path d='M262 140c10-26 44-34 82-22-30 6-56 20-70 48-12-8-14-18-12-26zM678 140c-10-26-44-34-82-22 30 6 56 20 70 48 12-8 14-18 12-26z'/><circle cx='366' cy='206' r='13'/><circle cx='574' cy='206' r='13'/></g><rect x='460' y='220' width='20' height='132' rx='10' fill='#44504A'/><path d='M466 224c-8-40-26-62-50-72M474 224c8-40 26-62 50-72' stroke='#44504A' stroke-width='6' fill='none' stroke-linecap='round'/><circle cx='414' cy='150' r='8' fill='#44504A'/><circle cx='526' cy='150' r='8' fill='#44504A'/></g></svg>",
+  hydrangea: SVG + "<defs><linearGradient id='a' x1='0' y1='0' x2='0' y2='1'><stop offset='0' stop-color='#D6E8F3'/><stop offset='1' stop-color='#FAF3EC'/></linearGradient><g id='f'><circle cx='-13' r='15'/><circle cx='13' r='15'/><circle cy='-13' r='15'/><circle cy='13' r='15'/><circle r='5.5' fill='#FFF4CF' stroke='none'/></g><g id='l'><path d='M0 0C50-66 140-70 196-8 146 52 56 60 0 0z' fill='#5F9C62'/><path d='M8 0C70-10 130-12 188-8M58-6l26-30M58-4l28 26M104-10l26-26M104-8l28 22' stroke='#A9D49A' stroke-width='5' fill='none' stroke-linecap='round'/></g></defs><rect width='800' height='600' fill='url(#a)'/><g fill='#fff' fill-opacity='.55'><circle cx='70' cy='70' r='44'/><circle cx='520' cy='52' r='26'/><circle cx='742' cy='96' r='54'/></g><path d='M0 500Q210 452 420 486T800 470V600H0z' fill='#9C7A5E'/><path d='M0 536Q240 496 450 526T800 510V600H0z' fill='#83634B'/><g stroke='#4E8A55' stroke-width='14' fill='none' stroke-linecap='round'><path d='M172 330C176 400 168 450 172 500M404 330C400 400 408 450 402 500M640 330C634 400 644 450 638 494'/></g><use href='#l' transform='translate(176 420) rotate(-22) scale(.95)'/><use href='#l' transform='translate(168 440) rotate(204) scale(.8)'/><use href='#l' transform='translate(406 424) rotate(-14)'/><use href='#l' transform='translate(398 440) rotate(196) scale(.95)'/><use href='#l' transform='translate(644 424) rotate(-20) scale(.9)'/><use href='#l' transform='translate(634 440) rotate(200) scale(.9)'/>" + puff(172, 238, 1.12, ['#5C86C4', '#8DB4E8', '#A9C8F0', '#7AA3DD']) + puff(640, 242, 1.12, ['#CF7494', '#F0A3BC', '#F7BFD0', '#E88BAA']) + puff(404, 234, 1.2, ['#8A74BE', '#B7A2E0', '#CBBBEC', '#A68FD6']) + "</svg>",
+  gear: SVG + "<rect width='800' height='600' fill='#E3EDF4'/><g fill='none' stroke='#C2D3E0'><circle cx='580' cy='310' r='262' stroke-width='28'/><circle cx='580' cy='310' r='234' stroke-width='6'/><path d='M580 74V546M344 310H816M413 143L747 477M747 143L413 477M462 106L698 514M698 106L462 514M376 192L784 428M784 192L376 428' stroke-width='4'/></g><circle cx='300' cy='310' r='130' fill='none' stroke='#7F95A8' stroke-width='28'/><circle cx='300' cy='310' r='148' fill='none' stroke='#7F95A8' stroke-width='18' pathLength='88' stroke-dasharray='1 1'/><path d='M300 310V186M300 310L418 272M300 310L373 410M300 310L227 410M300 310L182 272' stroke='#7F95A8' stroke-width='26' stroke-linecap='round'/><circle cx='580' cy='310' r='58' fill='#A9BAC8'/><circle cx='580' cy='310' r='66' fill='none' stroke='#7F95A8' stroke-width='18' pathLength='44' stroke-dasharray='1 1'/><g fill='#E3EDF4'><circle cx='580' cy='276' r='9'/><circle cx='580' cy='344' r='9'/><circle cx='546' cy='310' r='9'/><circle cx='614' cy='310' r='9'/></g><circle cx='580' cy='310' r='17' fill='#22344F'/><path d='M344.5 164.7L600.5 243.1A70 70 0 0 1 600.5 376.9L344.5 455.3A152 152 0 1 1 344.5 164.7Z' fill='none' stroke='#22344F' stroke-width='20' stroke-linejoin='round'/><path d='M344.5 164.7L600.5 243.1A70 70 0 0 1 600.5 376.9L344.5 455.3A152 152 0 1 1 344.5 164.7Z' fill='none' stroke='#DCE7EF' stroke-width='7' stroke-linecap='round' stroke-dasharray='0 21'/><path d='M300 310L232 484' stroke='#EE7B3B' stroke-width='34' stroke-linecap='round'/><rect x='170' y='470' width='124' height='30' rx='9' fill='#22344F'/><circle cx='300' cy='310' r='30' fill='#22344F'/><circle cx='300' cy='310' r='11' fill='#E3EDF4'/></svg>",
+  rainbow: SVG + "<defs><linearGradient id='a' x1='0' y1='0' x2='0' y2='1'><stop offset='0' stop-color='#9FD6F2'/><stop offset='1' stop-color='#E9F7FC'/></linearGradient></defs><rect width='800' height='600' fill='url(#a)'/><circle cx='676' cy='92' r='78' fill='#FFE08A' fill-opacity='.55'/><circle cx='676' cy='92' r='52' fill='#FFCF45'/><g fill='none' stroke-width='25'><path d='M70 470A330 330 0 0 1 730 470' stroke='#E8503A'/><path d='M94 470A306 306 0 0 1 706 470' stroke='#F58A2E'/><path d='M118 470A282 282 0 0 1 682 470' stroke='#FFCB3D'/><path d='M142 470A258 258 0 0 1 658 470' stroke='#5DB75A'/><path d='M166 470A234 234 0 0 1 634 470' stroke='#3C9BDC'/><path d='M190 470A210 210 0 0 1 610 470' stroke='#3F62B5'/><path d='M214 470A186 186 0 0 1 586 470' stroke='#8A5BB5'/></g><g transform='translate(120 170) scale(1.05)' fill='#FFFFFF'><circle cx='-62' cy='6' r='40'/><circle cx='-14' cy='-22' r='54'/><circle cx='48' cy='-2' r='44'/><rect x='-102' y='4' width='194' height='44' rx='22'/></g><g transform='translate(560 60) scale(0.7)' fill='#FFFFFF'><circle cx='-62' cy='6' r='40'/><circle cx='-14' cy='-22' r='54'/><circle cx='48' cy='-2' r='44'/><rect x='-102' y='4' width='194' height='44' rx='22'/></g><g fill='#5DB1E4'><path d='M92 250c10 15 13 21 13 27a13 13 0 0 1-26 0c0-6 3-12 13-27z'/><path d='M132 300c10 15 13 21 13 27a13 13 0 0 1-26 0c0-6 3-12 13-27z'/><path d='M70 330c10 15 13 21 13 27a13 13 0 0 1-26 0c0-6 3-12 13-27z'/><path d='M168 238c10 15 13 21 13 27a13 13 0 0 1-26 0c0-6 3-12 13-27z'/><path d='M704 262c10 15 13 21 13 27a13 13 0 0 1-26 0c0-6 3-12 13-27z'/><path d='M742 312c10 15 13 21 13 27a13 13 0 0 1-26 0c0-6 3-12 13-27z'/><path d='M664 318c10 15 13 21 13 27a13 13 0 0 1-26 0c0-6 3-12 13-27z'/></g><path d='M0 448Q190 372 400 440T800 420V600H0z' fill='#9BD27A'/><path d='M0 520Q230 456 470 520T800 500V600H0z' fill='#6DB85A'/><g fill='#8FD3F4'><ellipse cx='300' cy='560' rx='92' ry='17'/></g><path d='M262 560q38 -9 76 0' stroke='#fff' stroke-width='5' stroke-linecap='round' fill='none'/><g transform='translate(110 520)'><path d='M0 0V44' stroke='#3E8E46' stroke-width='6' stroke-linecap='round'/><ellipse cy='-14' rx='8' ry='13' fill='#FF8FA8' transform='rotate(0)'/><ellipse cy='-14' rx='8' ry='13' fill='#FF8FA8' transform='rotate(72)'/><ellipse cy='-14' rx='8' ry='13' fill='#FF8FA8' transform='rotate(144)'/><ellipse cy='-14' rx='8' ry='13' fill='#FF8FA8' transform='rotate(216)'/><ellipse cy='-14' rx='8' ry='13' fill='#FF8FA8' transform='rotate(288)'/><circle r='8' fill='#FFD75E'/></g><g transform='translate(560 528)'><path d='M0 0V44' stroke='#3E8E46' stroke-width='6' stroke-linecap='round'/><ellipse cy='-14' rx='8' ry='13' fill='#FFFFFF' transform='rotate(0)'/><ellipse cy='-14' rx='8' ry='13' fill='#FFFFFF' transform='rotate(72)'/><ellipse cy='-14' rx='8' ry='13' fill='#FFFFFF' transform='rotate(144)'/><ellipse cy='-14' rx='8' ry='13' fill='#FFFFFF' transform='rotate(216)'/><ellipse cy='-14' rx='8' ry='13' fill='#FFFFFF' transform='rotate(288)'/><circle r='8' fill='#FFD75E'/></g><g transform='translate(650 512)'><path d='M0 0V44' stroke='#3E8E46' stroke-width='6' stroke-linecap='round'/><ellipse cy='-14' rx='8' ry='13' fill='#FF8FA8' transform='rotate(0)'/><ellipse cy='-14' rx='8' ry='13' fill='#FF8FA8' transform='rotate(72)'/><ellipse cy='-14' rx='8' ry='13' fill='#FF8FA8' transform='rotate(144)'/><ellipse cy='-14' rx='8' ry='13' fill='#FF8FA8' transform='rotate(216)'/><ellipse cy='-14' rx='8' ry='13' fill='#FF8FA8' transform='rotate(288)'/><circle r='8' fill='#FFD75E'/></g><g transform='translate(724 540)'><path d='M0 0V44' stroke='#3E8E46' stroke-width='6' stroke-linecap='round'/><ellipse cy='-14' rx='8' ry='13' fill='#FFB55C' transform='rotate(0)'/><ellipse cy='-14' rx='8' ry='13' fill='#FFB55C' transform='rotate(72)'/><ellipse cy='-14' rx='8' ry='13' fill='#FFB55C' transform='rotate(144)'/><ellipse cy='-14' rx='8' ry='13' fill='#FFB55C' transform='rotate(216)'/><ellipse cy='-14' rx='8' ry='13' fill='#FFB55C' transform='rotate(288)'/><circle r='8' fill='#FFD75E'/></g></svg>",
+  den: SVG + "<defs><linearGradient id='a' x1='0' y1='0' x2='0' y2='1'><stop offset='0' stop-color='#9FC4DE'/><stop offset='1' stop-color='#E4F0F6'/></linearGradient></defs><rect width='800' height='600' fill='url(#a)'/><path d='M0 350Q150 250 320 330T640 290 800 330V600H0z' fill='#CBE0EB'/><g stroke='#7B5A44' stroke-linecap='round' fill='none'><path d='M92 560V300' stroke-width='22'/><path d='M92 400L40 330M92 360L146 286M92 320L70 250' stroke-width='12'/></g><path d='M60 566C84 290 226 156 408 156S732 290 756 566z' fill='#F8FCFE'/><path d='M560 200C690 262 744 400 756 566H648C660 420 634 292 560 200z' fill='#DCEAF2'/><path d='M206 552C206 386 288 286 406 286S606 386 606 552z' fill='#6B4C3A'/><path d='M240 552C240 412 308 326 406 326S572 412 572 552z' fill='#4A3327'/><path d='M0 540Q210 516 400 534T800 524V600H0z' fill='#F8FCFE'/><g fill='#D89A45'><ellipse cx='300' cy='540' rx='66' ry='13'/><ellipse cx='420' cy='544' rx='86' ry='14'/><ellipse cx='520' cy='538' rx='54' ry='12'/></g><circle cx='548' cy='496' r='17' fill='#A66F3D'/><path d='M268 536C258 444 326 392 420 396S560 452 550 536z' fill='#A66F3D'/><g fill='#A66F3D'><circle cx='286' cy='424' r='24'/><circle cx='372' cy='418' r='24'/></g><g fill='#E2B283'><circle cx='286' cy='424' r='12'/><circle cx='372' cy='418' r='12'/></g><circle cx='328' cy='474' r='68' fill='#BC824C'/><ellipse cx='322' cy='502' rx='36' ry='26' fill='#F0D6B2'/><ellipse cx='320' cy='488' rx='13' ry='9' fill='#3A2620'/><path d='M282 466q13 11 26 0M340 466q13 11 26 0M320 497v9' stroke='#3A2620' stroke-width='5' fill='none' stroke-linecap='round'/><g fill='#F0957A' fill-opacity='.6'><circle cx='276' cy='488' r='11'/><circle cx='374' cy='488' r='11'/></g><ellipse cx='424' cy='524' rx='46' ry='19' fill='#BC824C'/><path d='M398 396h20l-20 24h20M428 356h26l-26 30h26M458 318h26l-26 30h26' stroke='#FFE2A6' stroke-width='7' fill='none' stroke-linecap='round' stroke-linejoin='round'/><g fill='#fff'><circle cx='150' cy='90' r='9'/><circle cx='260' cy='130' r='7'/><circle cx='380' cy='70' r='10'/><circle cx='520' cy='110' r='7'/><circle cx='640' cy='70' r='9'/><circle cx='720' cy='190' r='8'/><circle cx='190' cy='210' r='7'/><circle cx='40' cy='170' r='8'/></g></svg>",
+  heart: SVG + "<rect width='800' height='600' fill='#FFD873'/><rect x='148' y='48' width='504' height='504' fill='#25262E'/>" + ['01010', '11111', '11111', '01110', '00100'].map(function (r, y) { return r.split('').map(function (c, x) { return "<rect x='" + (160 + x * 97) + "' y='" + (60 + y * 97) + "' width='92' height='92' fill='" + (c === '1' ? '#E5383B' : '#FFFBEF') + "'/><text x='" + (206 + x * 97) + "' y='" + (125 + y * 97) + "' text-anchor='middle' font-family='Consolas,Menlo,monospace' font-weight='700' font-size='56' fill='" + (c === '1' ? '#fff' : '#8B8674') + "'>" + c + '</text>'; }).join(''); }).join('') + '</svg>',
+  fossil: SVG + "<rect width='800' height='600' fill='#BFE0EC'/><path d='M0 110Q200 70 400 104T800 90V600H0z' fill='#7FAE62'/><path d='M0 150Q200 112 400 146T800 130V600H0z' fill='#E2C391'/><path d='M0 240Q220 200 420 236T800 214V600H0z' fill='#CFA36B'/><path d='M0 340Q200 306 410 342T800 316V600H0z' fill='#B5824F'/><path d='M0 450Q220 414 430 452T800 424V600H0z' fill='#946540'/><path d='M0 540Q220 512 430 542T800 520V600H0z' fill='#744C31'/><g fill='#B58A57'><circle cx='90' cy='196' r='9'/><circle cx='160' cy='180' r='6'/><circle cx='600' cy='176' r='8'/><circle cx='710' cy='182' r='6'/><circle cx='520' cy='190' r='6'/></g><g transform='translate(400 372)'><circle r='104' fill='#EAD9B8'/><path d='M0 0c0-14 20-14 20 4 0 26-44 26-44-6 0-40 72-42 74 6 2 56-108 58-110-4-2-76 146-78 148 2' fill='none' stroke='#8A6238' stroke-width='13' stroke-linecap='round'/><g stroke='#8A6238' stroke-width='5' stroke-linecap='round'><path d='M-96-30l22 8M-84-62l20 16M-54-88l12 22M-14-102l4 24M30-98l-6 24M66-78l-14 20M92-46l-22 12M-102 6h24M-92 46l24-8M-66 80l16-20M-30 98l8-24M12 102l-2-24M52 88l-12-22M84 58l-20-14'/></g></g><g transform='translate(130 392) rotate(-16)'><path d='M0-46C40-46 62-10 62 26H-62C-62-10-40-46 0-46z' fill='#EAD9B8'/><path d='M0-44V26M-24-38L-34 26M24-38L34 26M-46-20L-56 26M46-20L56 26' stroke='#8A6238' stroke-width='5' fill='none' stroke-linecap='round'/></g><g transform='translate(670 400) rotate(24)' fill='none' stroke='#EAD9B8' stroke-width='9' stroke-linecap='round'><path d='M0 74V-74M0-50l-26-20M0-50l26-20M0-18l-38-24M0-18l38-24M0 16l-42-24M0 16l42-24M0 48l-34-20M0 48l34-20'/></g></svg>",
+  lake: SVG + "<defs><linearGradient id='a' x1='0' y1='0' x2='0' y2='1'><stop offset='0' stop-color='#C9DCE4'/><stop offset='1' stop-color='#F6E9DC'/></linearGradient></defs><rect width='800' height='600' fill='url(#a)'/><circle cx='400' cy='196' r='74' fill='#FFF6E3'/><path d='M0 330Q130 220 270 300T540 270 800 320V380H0z' fill='#A8C0C6'/><path d='M0 350Q180 290 330 340T640 316 800 350V390H0z' fill='#7F9FA8'/><rect y='372' width='800' height='228' fill='#B9D2D9'/><ellipse cx='400' cy='420' rx='70' ry='16' fill='#FFF6E3' fill-opacity='.8'/><g fill='none' stroke='#fff' stroke-width='5' stroke-linecap='round' stroke-opacity='.75'><path d='M250 440h120M430 452h140M200 480h70M330 500h210M600 500h90M130 540h150M400 556h170'/></g><path d='M316 470h168c-12 34-38 46-84 46s-72-12-84-46z' fill='#6B4F3C'/><path d='M396 470V372M396 376c44 20 62 52 62 84h-62z' stroke='#6B4F3C' stroke-width='6' fill='#F3EADB'/></svg>",
+  plane: SVG + "<rect width='800' height='600' fill='#F6F3EA'/><path d='M260 0h540v330H260z' fill='#C9301F'/><path d='M0 430h170v170H0z' fill='#1F4E9C'/><path d='M640 490h160v110H640z' fill='#F0C52E'/><path d='M0 0h170v120H0z' fill='#E4E1D6'/><g fill='#17171A'><path d='M242 0h22v600h-22zM0 326h800v22H0zM156 326h18v274h-18zM0 120h244v18H0zM626 348h22v252h-22zM648 474h152v18H648zM400 348h16v252h-16z'/></g></svg>",
+  ibis: SVG + "<defs><linearGradient id='a' x1='0' y1='0' x2='0' y2='1'><stop offset='0' stop-color='#F9D9B8'/><stop offset='1' stop-color='#FDF1DF'/></linearGradient></defs><rect width='800' height='600' fill='url(#a)'/><circle cx='180' cy='160' r='70' fill='#F49A5C'/><path d='M0 400Q160 340 330 384T800 360V470H0z' fill='#A9BC94'/><rect y='436' width='800' height='164' fill='#8DB8BE'/><path d='M60 480h180M330 500h220M620 474h140M140 548h210M470 560h200' stroke='#D6E8E6' stroke-width='6' stroke-linecap='round'/><g stroke='#5E7A4C' stroke-width='9' fill='none' stroke-linecap='round'><path d='M40 600C46 520 40 470 22 420M84 600c0-70 8-120 26-170M720 600c4-80-4-130-22-186M764 600c-2-60 8-110 28-150M680 600c0-50-10-90-26-120'/></g><g fill='#8A6238'><rect x='12' y='384' width='16' height='52' rx='8' transform='rotate(-12 20 410)'/><rect x='104' y='394' width='16' height='52' rx='8' transform='rotate(12 112 420)'/><rect x='688' y='376' width='16' height='52' rx='8' transform='rotate(-10 696 402)'/></g><path d='M392 268C420 150 520 80 640 70c-20 40-10 60-46 84 10 10-16 40-50 46 4 20-40 60-90 80z' fill='#FBE3DA'/><path d='M640 70c-20 40-10 60-46 84 10 10-16 40-50 46 2 14-20 38-50 58 20-70 60-130 146-188z' fill='#F0926E'/><path d='M560 290C480 240 380 236 300 262c-30 10-50 30-50 46 90 40 220 36 310-18z' fill='#fff'/><path d='M560 290l96 6-88 30z' fill='#FBE3DA'/><path d='M380 280C330 330 250 372 170 380c26-28 24-44 50-58-6-14 20-32 48-36z' fill='#F6B79C'/><path d='M306 262c-40-20-66-14-92 12l12 22c26-14 50-12 76 0z' fill='#fff'/><circle cx='214' cy='286' r='23' fill='#D9362B'/><path d='M200 296C160 312 134 344 126 388' stroke='#2B2B30' stroke-width='10' fill='none' stroke-linecap='round'/><circle cx='210' cy='281' r='5' fill='#2B2B30'/></svg>",
+  palette: SVG + "<rect width='800' height='600' fill='#EFE7F4'/><g fill-opacity='.55'><circle cx='90' cy='100' r='70' fill='#F6C945'/><circle cx='720' cy='500' r='90' fill='#6FB6D9'/><circle cx='710' cy='90' r='50' fill='#F08A7A'/></g><path d='M400 92c186 0 300 98 300 218 0 92-70 122-140 112-58-8-88 12-74 56 14 46-20 74-86 74C214 552 100 446 100 320S214 92 400 92z' fill='#D9A76A'/><path d='M400 92c186 0 300 98 300 218 0 14-2 26-5 38C680 236 566 128 400 128S116 220 102 346c-1-8-2-17-2-26C100 194 214 92 400 92z' fill='#E9C08A'/><ellipse cx='420' cy='470' rx='40' ry='30' fill='#EFE7F4'/><path d='M190 268c10-44 66-54 88-20s-4 82-44 78-52-26-44-58z' fill='#D9362B'/><path d='M306 178c16-34 72-36 86-2s-14 68-50 64-50-32-36-62z' fill='#F08A3C'/><path d='M452 170c24-28 76-20 82 14s-26 58-58 48-44-38-24-62z' fill='#F6C945'/><path d='M570 246c30-18 72 4 68 38s-44 44-68 22-26-46 0-60z' fill='#5FA85A'/><path d='M168 392c16-32 68-30 78 2s-18 60-50 54-40-30-28-56z' fill='#2F6FB0'/><path d='M282 466c20-24 62-16 66 12s-24 44-48 36-34-28-18-48z' fill='#7C5BA6'/><g transform='rotate(38 560 330)'><rect x='546' y='330' width='28' height='250' rx='13' fill='#8C5A32'/><rect x='542' y='282' width='36' height='58' fill='#B9C2CC'/><path d='M542 286c-8-50 6-82 18-108 12 26 26 58 18 108z' fill='#2F6FB0'/></g></svg>",
+  globe: SVG + "<rect width='800' height='600' fill='#CFE8F3'/><g fill='#fff'><ellipse cx='130' cy='140' rx='84' ry='26'/><ellipse cx='176' cy='116' rx='52' ry='28'/><ellipse cx='680' cy='470' rx='80' ry='24'/><ellipse cx='640' cy='450' rx='48' ry='26'/></g><circle cx='400' cy='310' r='206' fill='#3E8FC4'/><path d='M400 104a206 206 0 0 1 0 412c70-50 110-124 110-206S470 154 400 104z' fill='#2F78A8'/><g fill='#7DB765'><path d='M250 200c50-60 130-84 178-70 14 36-30 44-38 74s-54 18-60 50-54 50-86 30-20-54 6-84z'/><path d='M330 330c44-18 96 4 104 46s-30 50-40 92-46 30-52-18-60-90-12-120z'/><path d='M500 210c40-20 78 8 92 50 10 34 0 60-26 60s-22-34-52-40-46-52-14-70z'/><path d='M540 380c26-10 44 0 40 24s-34 44-48 26-14-42 8-50z'/></g><path d='M120 420C200 560 520 600 690 330' stroke='#E4572E' stroke-width='7' stroke-dasharray='4 22' fill='none' stroke-linecap='round'/><g transform='translate(694 306) rotate(-32)'><path d='M-70-10H40c26 0 40 8 40 14S66 18 40 18H-70l-26-40h22z' fill='#fff'/><path d='M-10 8l-40 66h24L34 8zM-6-8l-26-40h18L28-8z' fill='#E4572E'/></g><g><path d='M96 250h150a16 16 0 0 1 16 16v56a16 16 0 0 1-16 16h-40l-20 30-10-30H96a16 16 0 0 1-16-16v-56a16 16 0 0 1 16-16z' fill='#fff'/><path d='M112 282h112M112 306h70' stroke='#1E2A4A' stroke-width='9' stroke-linecap='round'/><path d='M470 60h140a16 16 0 0 1 16 16v50a16 16 0 0 1-16 16h-80l-28 28 4-28h-36a16 16 0 0 1-16-16V76a16 16 0 0 1 16-16z' fill='#F6C945'/><path d='M486 90h100M486 112h60' stroke='#1E2A4A' stroke-width='9' stroke-linecap='round'/></g></svg>",
+  cafe: SVG + "<rect width='800' height='600' fill='#D9A574'/><g stroke='#C9925F' stroke-width='6'><path d='M0 120h800M0 260h800M0 400h800M0 540h800'/></g><rect x='60' y='120' width='330' height='400' rx='18' fill='#F6EFE2' transform='rotate(-6 225 320)'/><circle cx='330' cy='330' r='210' fill='#fff'/><circle cx='330' cy='330' r='168' fill='#EEF1F2'/><path d='M190 400L330 180l150 220z' fill='#F1CF94'/><path d='M190 400h290l-14 26H206z' fill='#C98A4B'/><path d='M206 392q18-22 36 0t36 0 36 0 36 0 36 0 36 0 36 0l4 14H204z' fill='#7DB765'/><path d='M218 376h226l10 16H206z' fill='#E4572E'/><path d='M232 356h196l12 20H220z' fill='#F6C945'/><path d='M330 180l122 180H214z' fill='#F7DDAE'/><path d='M330 210l88 132H246z' fill='#FBE9C8'/><g><path d='M570 180h150l-18 290c-1 14-10 20-22 20h-70c-12 0-21-6-22-20z' fill='#fff' fill-opacity='.75'/><path d='M577 260h136l-13 200c-1 12-8 18-20 18h-70c-12 0-19-6-20-18z' fill='#F49A2E'/><path d='M577 260h136l-2 24H579z' fill='#F7B650'/><path d='M664 300l40-190 40-14' stroke='#E4572E' stroke-width='13' fill='none' stroke-linecap='round' stroke-linejoin='round'/><circle cx='590' cy='196' r='44' fill='#F6B13C'/><circle cx='590' cy='196' r='34' fill='#FCD98A'/><path d='M590 164v64M560 182l60 28M560 210l60-28' stroke='#F6B13C' stroke-width='5'/></g></svg>"
+};
+function art(k) { return 'data:image/svg+xml,' + encodeURIComponent(ART[k]); }
+
+/* ── 장 만들기 ── */
+function li(a, tag) { return a.map(function (x) { return '<' + (tag || 'li') + '>' + x + '</' + (tag || 'li') + '>'; }).join(''); }
+function sec(cls, body, attr) { return '<section class="slide ' + cls + '"' + (attr || '') + '>' + body + '</section>'; }
+function slot(k, hint, alt, cls) { return '<figure class="img-slot' + (cls || '') + '" data-hint="' + hint + '"><img alt="' + alt + '"' + (k ? ' src="' + art(k) + '"' : '') + '></figure>'; }
+var B = {
+  cover: function (k, t, s, m) { if (arg('long')) t = '지진은 왜 특정한 곳에서 자주 일어날까'; return sec('layout-cover', '<p class="kicker">' + k + '</p><h1>' + t + '</h1><p class="sub">' + s + '</p>' + (m ? '<p class="meta">' + m + '</p>' : '') + (arg('pic') ? '<figure class="img-slot" data-hint="표지 사진"></figure>' : '')); },
+  goals: function (t, a) { return sec('layout-goals', '<h2>' + t + '</h2><ol class="goals">' + li(a) + '</ol>'); },
+  part: function (n, t, s) { return sec('layout-section', '<p class="num">' + n + '</p><h2>' + t + '</h2><p class="sub">' + s + '</p>'); },
+  big: function (t, by) { return sec('layout-statement', '<p class="big">' + t + '</p>' + (by ? '<p class="by">' + by + '</p>' : '')); },
+  ask: function (t, h) { return sec('layout-question', '<p class="q">' + t + '</p>' + (h ? '<p class="hint">' + h + '</p>' : '')); },
+  cards: function (t, a) { return sec('layout-cards', '<h2>' + t + '</h2><div class="cards">' + a.map(function (c) { return '<div class="card">' + (c[0] ? '<i class="ico" data-i="' + c[0] + '"></i>' : '') + '<h3>' + c[1] + '</h3><p>' + c[2] + '</p></div>'; }).join('') + '</div>'); },
+  cmp: function (t, x, y, vs) { function col(c) { return '<div class="col"><h3>' + c[0] + '</h3><ul>' + li(c[1]) + '</ul></div>'; } return sec('layout-compare', '<h2>' + t + '</h2><div class="cols">' + col(x) + (vs ? '<div class="vs">' + vs + '</div>' : '') + col(y) + '</div>'); },
+  steps: function (t, a) { return sec('layout-steps', '<h2>' + t + '</h2><ol class="steps">' + a.map(function (s) { return '<li><h3>' + s[0] + '</h3><p>' + s[1] + '</p></li>'; }).join('') + '</ol>'); },
+  line: function (t, a) { return sec('layout-timeline', '<h2>' + t + '</h2><ol class="timeline">' + a.map(function (s) { return '<li><time>' + s[0] + '</time><h3>' + s[1] + '</h3><p>' + s[2] + '</p></li>'; }).join('') + '</ol>'); },
+  table: function (t, h, r) { return sec('layout-table', '<h2>' + t + '</h2><table><thead><tr>' + li(h, 'th') + '</tr></thead><tbody>' + r.map(function (x) { return '<tr>' + li(x, 'td') + '</tr>'; }).join('') + '</tbody></table>'); },
+  split: function (t, p, k, hint, alt, side) { return sec('layout-split', '<div class="media">' + slot(k, hint, alt) + '</div><div class="text"><h2>' + t + '</h2><p>' + p + '</p></div>', ' data-side="' + (side || 'right') + '"'); },
+  full: function (t, p, k, hint, alt) { return sec('layout-fullbleed', slot(k, hint, alt, ' bg') + '<div class="overlay"><h2>' + t + '</h2><p>' + p + '</p></div>'); },
+  nums: function (t, a, c) { return sec('layout-number', '<h2>' + t + '</h2><div class="stats">' + a.map(function (s) { return '<div class="stat"><span class="count" data-to="' + s[0] + '" data-unit="' + s[1] + '">' + s[0] + '</span><p class="label">' + s[2] + '</p></div>'; }).join('') + '</div>' + (c ? '<small class="credit">' + c + '</small>' : '')); },
+  chart: function (t, type, unit, a, c) { return sec('layout-chart', '<h2>' + t + '</h2><div class="chart" data-type="' + type + '" data-unit="' + unit + '">' + a.map(function (b) { return '<div class="bar' + (b[2] ? ' hl' : '') + '" data-value="' + b[0] + '" data-label="' + b[1] + '"></div>'; }).join('') + '</div>' + (c ? '<small class="credit">' + c + '</small>' : '')); },
+  quote: function (t, c) { return sec('layout-quote', '<blockquote><p>' + t + '</p><cite>' + c + '</cite></blockquote>'); },
+  vocab: function (t, a) { return sec('layout-vocab', '<h2>' + t + '</h2>' + a.map(function (v) { return '<div class="vocab"><div class="term">' + v[0] + '</div><div class="meaning">' + v[1] + '</div><div class="example">' + v[2] + '</div></div>'; }).join('')); },
+  map: function (t, c, a) { return sec('layout-mindmap', '<h2>' + t + '</h2><div class="map"><div class="center">' + c + '</div>' + a.map(function (x) { return '<div class="branch">' + x + '</div>'; }).join('') + '</div>'); },
+  quiz: function (t, q, o, n, why) { return sec('layout-exit', '<h2>' + t + '</h2><div class="quiz" data-answer="' + n + '"><p class="q">' + q + '</p><ol class="opts">' + li(o) + '</ol><p class="why">' + why + '</p></div>'); },
+  sum: function (t, a) { return sec('layout-summary', '<h2>' + t + '</h2><ul class="points">' + li(a) + '</ul>'); },
+  code: function (t, lang, c) { return sec('', '<h2>' + t + '</h2><pre class="code" data-lang="' + lang + '">' + c + '</pre>'); },
+  src: function (t, x, c) { return sec('', '<h2>' + t + '</h2><blockquote class="source">' + x + '<cite>' + c + '</cite></blockquote>'); },
+  act: function (t, r, m, o) { return sec('layout-activity', '<h2>' + t + '</h2><div class="activity"><div class="role">' + r + '</div><div class="time">' + m + '</div><div class="output">' + o + '</div></div>'); },
+  gal: function (t, a) { return sec('layout-gallery', '<h2>' + t + '</h2><div class="gallery">' + a.map(function (x) { return '<div class="shot">' + slot(x[0], x[1], x[1]) + '<p>' + x[1] + '</p></div>'; }).join('') + '</div>'); },
+  tally: function (t, o) { return sec('', '<h2>' + t + '</h2><div class="tally" data-options="' + o + '"></div>'); },
+  multi: function (t, type, unit, names, a, c) { return sec('layout-chart', '<h2>' + t + '</h2><div class="chart" data-type="' + type + '" data-unit="' + unit + '" data-series="' + names + '">' + a.map(function (b) { return '<div class="bar' + (b[2] ? ' hl' : '') + '" data-value="' + b[0] + '" data-label="' + b[1] + '"></div>'; }).join('') + '</div>' + (c ? '<small class="credit">' + c + '</small>' : '')); },
+  cyc: function (t, c, a) { return sec('layout-mindmap', '<h2>' + t + '</h2><div class="map cycle"><div class="center">' + c + '</div>' + a.map(function (x) { return '<div class="branch">' + x + '</div>'; }).join('') + '</div>'); },
+  venn: function (t, a, m, b) { function p(k, v) { return '<div class="' + k + '"><h3>' + v[0] + '</h3><ul>' + li(v[1]) + '</ul></div>'; } return sec('layout-venn', '<h2>' + t + '</h2><div class="venn">' + p('set a', a) + p('overlap', m) + p('set b', b) + '</div>'); },
+  ox: function (t, q, n, why) { return sec('layout-exit', '<h2>' + t + '</h2><div class="quiz ox" data-answer="' + n + '"><p class="q">' + q + '</p><p class="why">' + why + '</p></div>'); },
+  short: function (t, q, why) { return sec('layout-exit', '<h2>' + t + '</h2><div class="quiz short"><p class="q">' + q + '</p><p class="why">' + why + '</p></div>'); }
+};
+
+/* ── 예시 수업 (글이 적은 것 → 많은 것) ── */
+var TOPICS = {
+  /* 그래프·사진 모음이 든 수업 */
+  rain: function () { return [
+    B.cover('사회 · 세계의 기후', '서울에는 언제 비가 많이 올까', '기후 그래프를 읽고 까닭 찾기', '중학교 1학년 사회'),
+    B.goals('오늘의 학습목표', ['기후 그래프에서 강수량과 기온을 읽을 수 있다', '여름에 비가 많이 오는 까닭을 말할 수 있다']),
+    B.chart('서울의 달별 강수량', 'column', 'mm', [[17, '1월'], [37, '3월'], [104, '5월'], [414, '7월', 1], [142, '9월'], [51, '11월']], '출처: 기상청 기후평년값(1991~2020년)'),
+    B.chart('서울의 달별 평균 기온', 'line', '℃', [[-2, '1월'], [6.1, '3월'], [18.2, '5월'], [25.3, '7월', 1], [21.6, '9월'], [7.5, '11월']], '출처: 기상청 기후평년값(1991~2020년)'),
+    B.big('한 해 비의 절반 이상이 <mark>여름</mark>에 내린다', '6~8월 약 892mm, 한 해 약 1,418mm'),
+    B.steps('여름에 비가 많이 오는 까닭', [['여름 계절풍', '남쪽 바다에서 습한 바람이 분다'], ['장마 전선', '성질이 다른 공기가 만나 머문다'], ['태풍', '늦여름에 큰비를 몰고 온다']]),
+    B.cmp('여름과 겨울', ['여름', ['바다에서 바람이 분다', '덥고 습하다', '비가 많이 온다']], ['겨울', ['대륙에서 바람이 분다', '춥고 건조하다', '비가 적게 온다']]),
+    B.quiz('확인 문제', '서울에서 강수량이 가장 많은 달은?', ['5월', '7월', '11월'], 2, '7월 강수량은 약 414mm로 한 해 가운데 가장 많다.'),
+    B.sum('오늘 배운 것', ['막대는 강수량, 꺾은선은 기온을 나타낸다', '서울은 여름에 비가 집중된다', '계절풍, 장마 전선, 태풍이 큰비를 부른다'])
+  ]; },
+  survey: function () { return [
+    B.cover('수학 · 6학년', '우리 반이 좋아하는 계절', '표를 원그래프와 띠그래프로 나타내기', '6학년 수학'),
+    B.goals('오늘의 학습목표', ['자료를 백분율로 바꿀 수 있다', '원그래프와 띠그래프로 나타낼 수 있다']),
+    B.table('조사한 결과', ['계절', '학생 수', '백분율'], [['봄', '7명', '28%'], ['여름', '5명', '20%'], ['가을', '9명', '36%'], ['겨울', '4명', '16%']]),
+    B.chart('원그래프로 나타내기', 'pie', '%', [[28, '봄'], [20, '여름'], [36, '가을', 1], [16, '겨울']], '예시 자료: 학생 25명'),
+    B.chart('띠그래프로 나타내기', 'ratio', '%', [[36, '가을'], [28, '봄'], [20, '여름'], [16, '겨울']], '예시 자료: 학생 25명'),
+    B.steps('백분율 구하기', [['전체 세기', '조사한 학생은 모두 25명이다'], ['나누기', '가을을 고른 9명을 25로 나눈다'], ['100 곱하기', '0.36 × 100 = 36%']]),
+    B.ask('가장 많은 학생이 고른 계절은 무엇일까요?', '그래프에서 가장 넓은 칸을 찾아봅시다'),
+    B.quiz('확인 문제', '원그래프의 백분율을 모두 더하면?', ['50%', '100%', '200%'], 2, '전체가 100%이므로 모두 더하면 100%이다.'),
+    B.sum('오늘 배운 것', ['전체를 100%로 보고 비율을 나타낸다', '칸의 넓이로 비율을 비교한다', '모두 더하면 100%가 된다'])
+  ]; },
+  symphony: function () { return [
+    B.cover('음악 · 감상', '네 음으로 시작하는 교향곡', '베토벤 교향곡 5번 듣기', '중학교 음악'),
+    B.goals('오늘의 학습목표', ['되풀이되는 주제 선율을 듣고 찾을 수 있다', '악장마다 달라지는 느낌을 말할 수 있다']),
+    B.big('따따따 <mark>따안</mark>', '1악장을 여는 네 음'),
+    B.line('베토벤의 삶', [['1770', '태어남', '독일 본'], ['1792', '빈으로 감', '하이든에게 배움'], ['1808', '교향곡 5번 초연', '오스트리아 빈'], ['1827', '세상을 떠남', '빈']]),
+    B.cards('악장마다 다른 느낌', [['fire', '1악장', '빠르고 힘차다'], ['heart', '2악장', '느리고 노래하는 듯하다'], ['star', '3·4악장', '쉬지 않고 이어져 밝게 끝난다']]),
+    B.split('건반으로 눌러 보기', '솔을 세 번 짧게, 미플랫을 한 번 길게 누르면 첫 네 음이 된다.', 'piano', '피아노 건반 / piano keys', '오선 위의 음표와 피아노 건반 그림'),
+    B.ask('첫 네 음을 들으면 어떤 장면이 떠오르나요?', '떠오르는 낱말 세 가지를 적어 봅시다'),
+    B.quiz('확인 문제', '이 교향곡이 처음 연주된 도시는?', ['빈', '파리', '런던'], 1, '1808년 오스트리아 빈에서 처음 연주되었다.'),
+    B.sum('오늘 배운 것', ['네 음으로 된 주제가 곡 전체에 되풀이된다', '다단조로 시작해 다장조로 끝난다', '1808년 빈에서 처음 연주되었다'])
+  ]; },
+  starry: function () { return [
+    B.cover('미술 · 감상', '별이 빛나는 밤', '빈센트 반 고흐의 그림 읽기', '중학교 미술'),
+    B.full('소용돌이치는 하늘, 고요한 마을', '먼저 1분 동안 말없이 바라봅시다.', 'night', '별이 빛나는 밤 / starry night painting', '소용돌이 구름과 별이 있는 밤하늘 그림'),
+    B.goals('오늘의 학습목표', ['붓 자국과 색이 주는 느낌을 말할 수 있다', '화가의 삶과 그림을 이어서 설명할 수 있다']),
+    B.nums('그림의 크기', [[74, 'cm', '세로'], [92, 'cm', '가로']], '1889년 · 캔버스에 유채 · 뉴욕 현대 미술관'),
+    B.cards('눈여겨볼 것', [['pencil', '붓 자국', '짧고 굵은 선이 하늘을 돈다'], ['sun', '색', '파랑과 노랑이 서로를 돋보이게 한다'], ['home', '마을', '낮은 집들이 조용히 잠들어 있다']]),
+    B.line('화가의 마지막 몇 해', [['1886', '파리', '밝은 색을 쓰기 시작한다'], ['1888', '아를', '「해바라기」를 그린다'], ['1889', '생레미', '「별이 빛나는 밤」을 그린다'], ['1890', '오베르', '세상을 떠난다']]),
+    B.cmp('하늘과 마을', ['하늘', ['굽은 선', '움직이는 느낌', '밝은 별과 달']], ['마을', ['곧은 선', '멈춘 느낌', '어두운 지붕']]),
+    B.quiz('확인 문제', '「별이 빛나는 밤」을 그린 해는?', ['1853년', '1889년', '1890년'], 2, '1889년 생레미의 요양원에 머물 때 그렸다.'),
+    B.sum('오늘 배운 것', ['굽은 붓 자국이 하늘을 움직이게 한다', '파랑과 노랑의 대비가 별빛을 살린다', '화가의 마음이 붓 자국에 담겼다'])
+  ]; },
+  relay: function () { return [
+    B.cover('체육 · 5학년', '배턴을 이어라', '이어달리기에서 배턴 주고받기', '5학년 체육'),
+    B.goals('오늘 배울 것', ['배턴을 안전하게 주고받을 수 있다', '친구와 속도를 맞추어 달릴 수 있다']),
+    B.steps('배턴 주고받기', [['준비', '뒤를 보며 기다린다'], ['출발', '친구가 다가오면 먼저 달린다'], ['받기', '손바닥을 펴서 뒤로 내민다'], ['달리기', '꼭 쥐고 힘껏 달린다']]),
+    B.big('배턴을 넘길 때까지 <mark>속도를 줄이지 않는다</mark>'),
+    B.cmp('두 사람이 할 일', ['주는 사람', ['끝까지 힘껏 달린다', '손바닥에 정확히 놓는다', '넘긴 뒤 자기 길로 멈춘다']], ['받는 사람', ['미리 달리기 시작한다', '손을 흔들지 않는다', '받으면 앞만 보고 달린다']]),
+    B.split('운동장을 이렇게 써요', '흰 선 안쪽 길로만 달리고, 배턴은 정해진 곳에서 넘긴다.', 'track', '달리기 트랙과 배턴 / relay baton track', '달리기 트랙 위에 놓인 배턴 그림'),
+    B.act('모둠 연습', '네 명이 달리는 차례를 정한다', '걷기에서 뛰기로 10분 연습한다', '떨어뜨리지 않고 세 번 잇기'),
+    B.quiz('확인 문제', '배턴을 떨어뜨리면 누가 주워야 할까?', ['떨어뜨린 사람', '다음 사람', '심판'], 1, '떨어뜨린 사람이 주워서 이어 달린다.'),
+    B.sum('오늘 배운 것', ['받는 사람이 먼저 달려 나간다', '손바닥을 펴서 정확히 넘긴다', '넘긴 뒤에는 자기 길에서 멈춘다'])
+  ]; },
+  trip: function () { return [
+    B.cover('현장 체험학습', '천 년의 도시 경주로', '일정과 준비물, 우리의 약속', '5학년 창의적 체험활동'),
+    B.goals('오늘 알아볼 것', ['경주에서 볼 문화유산', '일정과 준비물', '함께 지킬 안전 약속']),
+    B.split('별을 살피던 첨성대', '신라 선덕여왕 때 세운 것으로 전해지는 건축물이다.', 'tower', '경주 첨성대 / Cheomseongdae', '노을 진 하늘 아래 첨성대 그림'),
+    B.cards('꼭 볼 세 곳', [['home', '불국사', '다보탑과 석가탑이 마주 선 절'], ['star', '첨성대', '별을 살피던 신라의 건축물'], ['water', '동궁과 월지', '신라 왕궁의 별궁과 연못']]),
+    B.line('첫째 날 일정 (예시)', [['09:00', '출발', '학교 운동장에 모인다'], ['12:00', '점심', '모둠끼리 앉는다'], ['14:00', '불국사', '해설을 들으며 걷는다'], ['19:00', '동궁과 월지', '밤 풍경을 본다']]),
+    B.gal('사진으로 먼저 보기', [['tower', '첨성대'], ['moon', '달 뜬 월지'], ['field', '봄 들판']]),
+    B.table('준비물', ['꼭 가져올 것', '집에 두고 올 것'], [['모자와 물', '비싼 물건'], ['편한 신발', '게임기'], ['필기도구', '너무 많은 용돈']]),
+    B.quiz('확인 문제', '1995년에 유네스코 세계유산이 된 곳은?', ['불국사와 석굴암', '경복궁', '수원 화성'], 1, '불국사와 석굴암은 1995년에, 수원 화성은 1997년에 등재되었다.'),
+    B.sum('떠나기 전 확인', ['9시까지 운동장에 모인다', '모둠 친구와 떨어지지 않는다', '다녀와서 한 줄 느낌을 남긴다'])
+  ]; },
+  rainbow: function () { return [
+    B.cover('통합교과 · 1학년', '무지개가 떴어요', '비 갠 하늘에서 색 찾기', '1학년 통합교과'),
+    B.goals('오늘 배울 것', ['무지개가 언제 뜨는지 말할 수 있다', '무지개 색을 차례대로 말할 수 있다']),
+    B.split('비가 그치고 해가 나면', '하늘에 무지개가 떠요.', 'rainbow', '비 갠 뒤 무지개 / rainbow after rain', '비 갠 들판 위에 뜬 무지개 그림', 'left'),
+    B.big('빨주노초<mark>파남보</mark>', '일곱 가지 색을 차례로 불러요'),
+    B.cards('무지개를 만나는 곳', [['cloud', '비 갠 하늘', '해를 등지고 서서 찾아요'], ['water', '분수 옆', '물방울이 흩어질 때 보여요'], ['leaf', '물 주는 꽃밭', '햇빛이 물에 닿아 생겨요']]),
+    B.steps('무지개 그리기', [['빨강부터', '바깥쪽에 크게 그려요'], ['차례대로', '안쪽으로 색을 이어요'], ['보라까지', '맨 안쪽에 작게 그려요']]),
+    B.ask('무지개를 보면 누구에게 알려 주고 싶나요?', '한 문장으로 말해 봅시다'),
+    B.quiz('확인 문제', '무지개의 맨 바깥쪽 색은?', ['보라', '빨강', '초록'], 2, '바깥쪽은 빨강, 안쪽은 보라예요.'),
+    B.sum('오늘 배운 것', ['비가 갠 뒤 해가 나면 무지개가 뜬다', '해를 등지고 서면 찾을 수 있다', '바깥쪽은 빨강, 안쪽은 보라이다'])
+  ]; },
+  chuseok: function () { return [
+    B.cover('통합교과 · 2학년', '둥근 달이 떴어요', '추석에 하는 일 알아보기', '2학년 통합교과'),
+    B.goals('오늘 배울 것', ['추석이 어떤 날인지 말할 수 있다', '추석에 하는 일과 놀이를 찾을 수 있다']),
+    B.big('추석은 <mark>음력 8월 15일</mark>', '한가위라고도 불러요'),
+    B.split('달을 보며 소원을 빌어요', '밝고 둥근 보름달이 떠요.', 'moon', '보름달 / full moon', '산 위에 뜬 보름달과 억새 그림', 'left'),
+    B.cards('추석에 하는 일', [['home', '차례', '햇곡식으로 상을 차려요'], ['heart', '송편', '온 가족이 함께 빚어요'], ['users', '강강술래', '손을 잡고 둥글게 돌아요']]),
+    B.cmp('설날과 추석', ['설날', ['음력 1월 1일', '떡국을 먹어요', '세배를 해요']], ['추석', ['음력 8월 15일', '송편을 먹어요', '달맞이를 해요']]),
+    B.ask('보름달을 보면 어떤 소원을 빌고 싶나요?', '한 문장으로 말해 봅시다'),
+    B.quiz('확인 문제', '추석에 먹는 음식은?', ['송편', '떡국', '팥죽'], 1, '떡국은 설날에, 팥죽은 동지에 먹어요.'),
+    B.sum('오늘 배운 것', ['추석은 음력 8월 15일이다', '송편을 빚고 차례를 지낸다', '보름달을 보며 소원을 빈다'])
+  ]; },
+  spelling: function () { return [
+    B.cover('국어 · 맞춤법 퀴즈', '며칠일까, 몇일일까', '헷갈리는 낱말 바로 쓰기', '5학년 국어'),
+    B.quiz('첫째 문제', '바르게 쓴 것은?', ['오늘이 몇일이지?', '오늘이 며칠이지?'], 2, '며칠만 맞다. 몇일로 적지 않는다.'),
+    B.quiz('둘째 문제', '바르게 쓴 것은?', ['왠지 기분이 좋다', '웬지 기분이 좋다'], 1, '왜인지가 줄어든 말이라 왠지로 쓴다.'),
+    B.cmp('왠지와 웬', ['왠지', ['왜인지가 줄어든 말', '왠은 왠지에만 쓴다']], ['웬', ['어찌 된, 어떠한이라는 뜻', '웬일, 웬만큼']]),
+    B.table('한눈에 보기', ['틀린 표기', '바른 표기'], [['금새', '금세'], ['설겆이', '설거지'], ['어의없다', '어이없다'], ['오랫만에', '오랜만에']]),
+    B.big('되어로 바꿔 말이 되면 <mark>돼</mark>', '안 되어요 → 안 돼요'),
+    B.act('모둠 퀴즈 내기', '한 사람이 내고 나머지가 푼다', '5분 동안 돌아가며 낸다', '헷갈리는 낱말 문제 카드 3장'),
+    B.tally('가장 헷갈리는 낱말은?', '며칠,왠지,돼'),
+    B.sum('오늘 배운 것', ['몇일은 없고 며칠만 있다', '왠지는 왜인지의 준말이다', '되어로 바꿔 보고 돼를 쓴다'])
+  ]; },
+  march: function () { return [
+    B.cover('한국사 · 1919년', '만세 소리가 퍼지다', '3·1 운동의 전개와 뜻', '고등학교 한국사'),
+    B.goals('오늘의 학습목표', ['3·1 운동이 일어난 배경을 설명할 수 있다', '만세 시위가 퍼져 나간 과정을 말할 수 있다', '3·1 운동이 남긴 것을 평가할 수 있다']),
+    B.src('독립 선언서의 첫 문장', '우리는 이에 우리 조선이 독립한 나라임과 조선 사람이 자주적인 민족임을 선언한다.', '「기미 독립 선언서」 (현대어 풀이)'),
+    B.line('1919년의 흐름', [['2월 8일', '2·8 독립 선언', '도쿄의 유학생들'], ['3월 1일', '만세 시위 시작', '서울 탑골 공원'], ['3~4월', '전국으로 번짐', '농촌과 나라 밖까지'], ['4월 11일', '임시 정부 수립', '중국 상하이']]),
+    B.cards('시위가 퍼진 까닭', [['globe', '민족 자결주의', '식민지 사람들에게 기대를 주었다'], ['users', '학생과 종교계', '선언서를 찍고 시위를 이끌었다'], ['map', '장날', '사람이 모이는 장터에서 번졌다']]),
+    B.cmp('무엇이 달라졌나', ['일제의 통치', ['무단 통치를 문화 통치로 바꾸었다', '겉모습만 바뀌었다는 평가를 받는다']], ['독립운동', ['대한민국 임시 정부가 세워졌다', '나라 안팎에서 더 활발해졌다']]),
+    B.big('우리 헌법은 <mark>3·1 운동으로 건립된</mark> 임시 정부의 법통을 잇는다', '대한민국 헌법 전문'),
+    B.quiz('확인 문제', '3·1 운동 뒤 상하이에 세워진 것은?', ['독립 협회', '대한민국 임시 정부', '신간회'], 2, '1919년 4월 11일에 대한민국 임시 정부가 세워졌다.'),
+    B.sum('오늘 배운 것', ['학생과 종교계가 시위를 준비했다', '시위는 장터를 따라 전국으로 퍼졌다', '임시 정부 수립으로 이어졌다'])
+  ]; },
+  food: function () { return [
+    B.cover('실과 · 5학년', '골고루 먹는 한 끼', '여섯 가지 식품군으로 식단 짜기', '5학년 실과'),
+    B.goals('오늘 배울 것', ['식품군 여섯 가지를 말할 수 있다', '골고루 든 한 끼 식단을 짤 수 있다']),
+    B.map('여섯 가지 식품군', '골고루 먹기', ['곡류', '고기·생선·콩류', '채소류', '과일류', '우유류', '유지·당류']),
+    B.split('한 그릇에 담긴 식품군', '비빔밥에는 밥, 나물, 달걀, 고기가 함께 들어 있다.', 'bowl', '비빔밥 / bibimbap', '나물과 달걀을 얹은 비빔밥 그림'),
+    B.cards('몸에서 하는 일', [['fire', '곡류', '힘을 내는 데 쓰인다'], ['heart', '고기·생선·콩', '몸을 만든다'], ['leaf', '채소와 과일', '몸이 잘 움직이게 돕는다']]),
+    B.steps('한 끼 식단 짜기', [['밥 정하기', '쌀밥이나 잡곡밥을 고른다'], ['반찬 더하기', '고기나 생선, 채소를 넣는다'], ['빠진 것 찾기', '없는 식품군을 채운다']]),
+    B.ask('오늘 급식에는 어떤 식품군이 있었나요?', '반찬을 하나씩 떠올려 봅시다'),
+    B.quiz('확인 문제', '몸을 만드는 단백질이 많은 것은?', ['두부', '쌀밥', '사과'], 1, '두부는 콩으로 만들어 단백질이 많다.'),
+    B.sum('오늘 배운 것', ['식품군은 여섯 가지이다', '식품군마다 몸에서 하는 일이 다르다', '빠진 식품군을 채우면 골고루 먹을 수 있다'])
+  ]; },
+  circuit: function () { return [
+    B.cover('과학 · 6학년 2학기', '전구에 불을 켜려면', '전기 회로와 전구의 밝기', '6학년 과학'),
+    B.goals('오늘의 학습목표', ['전구에 불이 켜지는 조건을 말할 수 있다', '전구의 연결 방법에 따른 밝기를 비교할 수 있다']),
+    B.split('끊긴 곳 없이 잇기', '전지, 전선, 전구를 하나로 이으면 전기가 흐르고 불이 켜진다.', 'bulb', '전구와 전지 / light bulb battery', '전지와 전구를 전선으로 이은 그림'),
+    B.steps('전기 회로 만들기', [['전지 끼우기', '두 극의 방향을 확인한다'], ['전선 잇기', '전지의 두 극에 연결한다'], ['전구 연결', '전선 사이에 전구를 넣는다'], ['스위치 닫기', '길이 이어져 불이 켜진다']]),
+    B.cmp('전구 두 개를 연결하면', ['직렬연결', ['한 길에 나란히 잇는다', '병렬보다 어둡다', '하나를 빼면 모두 꺼진다']], ['병렬연결', ['길을 나누어 잇는다', '직렬보다 밝다', '하나를 빼도 나머지는 켜진다']]),
+    B.big('전기가 흐르는 길이 <mark>끊기면</mark> 불이 꺼진다'),
+    B.cards('전기를 안전하게', [['alert', '젖은 손', '물 묻은 손으로 만지지 않는다'], ['key', '플러그', '머리 부분을 잡고 뽑는다'], ['home', '멀티탭', '한꺼번에 많이 꽂지 않는다']]),
+    B.quiz('확인 문제', '전구 두 개가 더 밝은 연결은?', ['직렬연결', '병렬연결'], 2, '전구를 병렬로 연결하면 직렬로 연결할 때보다 밝다.'),
+    B.sum('오늘 배운 것', ['회로가 이어져야 전기가 흐른다', '병렬로 연결한 전구가 더 밝다', '젖은 손으로 전기 기구를 만지지 않는다'])
+  ]; },
+  pythagoras: function () { return [
+    B.cover('수학 · 도형의 성질', '빗변의 비밀', '피타고라스 정리', '중학교 2학년 수학'),
+    B.goals('오늘의 학습목표', ['직각삼각형 세 변의 관계를 설명할 수 있다', '두 변의 길이로 나머지 한 변을 구할 수 있다']),
+    B.big('a² + b² = <mark>c²</mark>', 'c는 빗변의 길이'),
+    B.table('세 변의 길이', ['a', 'b', 'c', '확인'], [['3', '4', '5', '9 + 16 = 25'], ['5', '12', '13', '25 + 144 = 169'], ['8', '15', '17', '64 + 225 = 289']]),
+    B.steps('빗변 구하기', [['제곱하기', '3² = 9, 4² = 16'], ['더하기', '9 + 16 = 25'], ['제곱근', '25의 양의 제곱근은 5']]),
+    B.cmp('맞는 풀이와 틀린 풀이', ['맞는 풀이', ['6² + 8² = 100', '빗변은 10이다']], ['틀린 풀이', ['6 + 8 = 14', '변의 길이를 그냥 더했다']]),
+    B.ask('가로 8m, 세로 6m인 교실의 대각선은 몇 m일까?', '8² + 6²을 먼저 구해 봅시다'),
+    B.quiz('확인 문제', '두 변이 5와 12인 직각삼각형의 빗변은?', ['13', '17', '60'], 1, '25 + 144 = 169이고, 169는 13의 제곱이다.'),
+    B.sum('오늘 배운 것', ['빗변의 제곱은 다른 두 변의 제곱의 합이다', '제곱하고, 더하고, 제곱근을 구한다', '직각삼각형에서만 성립한다'])
+  ]; },
+  letter: function () { return [
+    B.cover('국어 · 3학년', '마음을 전하는 편지', '고마운 마음을 글로 쓰기', '3학년 국어'),
+    B.goals('오늘의 학습목표', ['편지의 형식에 맞게 쓸 수 있다', '마음이 잘 드러나게 표현할 수 있다']),
+    B.quote('할머니, 지난 주말에 끓여 주신<br>미역국이 자꾸 생각나요.', '학생 편지 (예시)'),
+    B.steps('편지의 차례', [['받을 사람', '누구에게 쓰는지 적는다'], ['첫인사', '안부를 묻는다'], ['하고 싶은 말', '있었던 일과 마음을 쓴다'], ['끝인사', '날짜와 이름을 적는다']]),
+    B.cards('마음을 나타내는 말', [['heart', '고마움', '덕분에 힘이 났어요'], ['cloud', '미안함', '내 말에 속상했지?'], ['star', '축하', '정말 잘됐다!']]),
+    B.cmp('고쳐 쓰기', ['처음 쓴 글', ['고맙습니다.', '재미있었습니다.']], ['고친 글', ['짐을 들어 주셔서 고맙습니다.', '함께 웃어서 더 재미있었습니다.']]),
+    B.ask('오늘 고마움을 전하고 싶은 사람은 누구인가요?', '그 사람과 있었던 일을 떠올려 봅시다'),
+    B.act('편지 쓰기', '혼자 쓰고 짝과 바꾸어 읽는다', '15분 동안 쓴다', '마음이 드러난 편지 한 통'),
+    B.sum('오늘 배운 것', ['편지는 정해진 차례로 쓴다', '있었던 일을 함께 쓰면 마음이 잘 전해진다', '읽는 사람을 생각하며 쓴다'])
+  ]; },
+  space: function () { return [
+    B.cover('과학 · 태양계와 별', '태양계 여행을 떠나요', '여덟 행성을 차례로 만나기', '6학년 과학'),
+    B.goals('오늘의 학습목표', ['태양계 행성의 이름을 순서대로 말할 수 있다', '행성을 두 무리로 나누어 비교할 수 있다']),
+    B.nums('태양계의 식구', [[8, '개', '태양 둘레를 도는 행성'], [1, '개', '스스로 빛나는 별, 태양']]),
+    B.big('가장 큰 행성은 <mark>목성</mark>', '지름이 지구의 약 11배'),
+    B.cards('행성 한눈에 보기', [['fire', '금성', '가장 뜨거운 행성'], ['globe', '지구', '생물이 사는 행성'], ['star', '토성', '큰 고리가 있는 행성']]),
+    B.split('지구는 세 번째 행성', '태양에서 알맞게 떨어져 있어 물이 액체로 있다.', 'space', '태양계 행성 / solar system planets', '고리가 있는 행성과 푸른 행성 그림'),
+    B.cmp('행성을 두 무리로 나누면', ['암석 행성', ['수성 · 금성 · 지구 · 화성', '작고 단단하다', '고리가 없다']], ['기체 행성', ['목성 · 토성 · 천왕성 · 해왕성', '크고 가볍다', '고리가 있다']]),
+    B.quiz('확인 문제', '태양에서 가장 가까운 행성은?', ['수성', '금성', '지구'], 1, '수성, 금성, 지구의 순서로 태양에 가깝다.'),
+    B.sum('오늘 배운 것', ['태양계에는 행성이 여덟 개 있다', '암석 행성과 기체 행성으로 나눈다', '가장 큰 행성은 목성이다'])
+  ]; },
+  feelings: function () { return [
+    B.cover('영어 · Lesson 3', 'How are you today?', '기분을 묻고 답하기', '3학년 영어'),
+    B.goals('오늘의 학습목표', ['기분을 묻는 말을 듣고 이해할 수 있다', 'I\'m ___. 으로 내 기분을 말할 수 있다']),
+    B.vocab('오늘의 낱말', [['happy', '행복한', 'I\'m happy.'], ['sad', '슬픈', 'I\'m sad.'], ['angry', '화난', 'I\'m angry.']]),
+    B.big('How are you <mark>today</mark>?', '오늘 기분이 어때요?'),
+    B.cards('이렇게 대답해요', [['heart', 'I\'m happy.', '기분이 좋아요'], ['cloud', 'I\'m sad.', '슬퍼요'], ['sun', 'I\'m great.', '아주 좋아요']]),
+    B.steps('짝과 말해 보기', [['묻기', 'How are you today?'], ['답하기', 'I\'m happy.'], ['바꾸기', '역할을 바꿔 다시 말한다']]),
+    B.ask('지금 내 기분은 어떤 낱말일까요?', 'happy · sad · angry 가운데 골라 봅시다'),
+    B.quiz('확인 문제', '\'슬픈\'을 뜻하는 낱말은?', ['happy', 'sad', 'angry'], 2, 'sad는 슬픈, happy는 행복한, angry는 화난이라는 뜻이다.'),
+    B.sum('오늘 배운 것', ['How are you today? 로 기분을 묻는다', 'I\'m ___. 으로 대답한다', 'happy · sad · angry'])
+  ]; },
+  spring: function () { return [
+    B.cover('봄 · 1학년', '봄이 왔어요', '우리 둘레에서 봄 찾기', '1학년 통합교과'),
+    B.goals('오늘 배울 것', ['봄에 볼 수 있는 것을 찾을 수 있다', '봄 날씨에 맞는 옷차림을 말할 수 있다']),
+    B.cards('봄에 만나는 친구들', [['leaf', '새싹', '땅에서 쏙 올라와요'], ['sun', '햇살', '날이 따뜻해져요'], ['water', '봄비', '촉촉하게 내려요']]),
+    B.big('봄에는 <mark>새싹</mark>이 돋아요'),
+    B.split('봄꽃을 찾아보아요', '개나리, 진달래, 벚꽃이 차례로 피어요.', 'field', '봄꽃 들판 / spring flowers', '꽃이 핀 봄 들판과 벚나무 그림', 'left'),
+    B.cmp('겨울과 봄', ['겨울', ['날씨가 춥다', '두꺼운 옷을 입는다', '눈이 온다']], ['봄', ['날씨가 따뜻하다', '얇은 겉옷을 입는다', '꽃이 핀다']]),
+    B.ask('학교 오는 길에 본 봄은 무엇인가요?', '본 것을 한 가지씩 말해 봅시다'),
+    B.quiz('확인 문제', '봄에 피는 꽃은?', ['개나리', '코스모스', '국화'], 1, '개나리는 봄에, 코스모스와 국화는 가을에 핀다.'),
+    B.sum('오늘 배운 것', ['봄에는 날씨가 따뜻해진다', '새싹이 돋고 꽃이 핀다', '얇은 겉옷을 입는다'])
+  ]; },
+  poem: function () { return [
+    B.cover('국어 · 시 감상', '서시', '윤동주의 시 함께 읽기', '중학교 국어'),
+    B.quote('죽는 날까지 하늘을 우러러<br>한 점 부끄럼이 없기를,', '윤동주, 「서시」(1941)'),
+    B.goals('오늘의 학습목표', ['화자가 다짐하는 삶의 태도를 설명할 수 있다', '시어 \'바람\'과 \'별\'의 뜻을 해석할 수 있다']),
+    B.line('시인 윤동주', [['1917', '태어남', '북간도 명동촌'], ['1941', '「서시」를 씀', '연희전문학교 졸업 무렵'], ['1945', '세상을 떠남', '후쿠오카 형무소'], ['1948', '시집 출간', '『하늘과 바람과 별과 시』']]),
+    B.cards('시어 살펴보기', [['sun', '하늘', '부끄럼 없는 삶의 기준'], ['cloud', '바람', '화자를 흔드는 시련'], ['star', '별', '지키고 싶은 순수한 것']]),
+    B.big('<mark>별을 노래하는 마음</mark>으로<br>모든 죽어 가는 것을 사랑해야지'),
+    B.ask('나에게 \'한 점 부끄럼 없는\' 하루란 어떤 날일까?', '떠오르는 장면을 한 문장으로 써 봅시다'),
+    B.quiz('확인 문제', '이 시에서 화자를 흔드는 시련을 뜻하는 시어는?', ['하늘', '바람', '별'], 2, '\'잎새에 이는 바람에도 나는 괴로워했다\'에서 바람은 시련을 뜻한다.'),
+    B.sum('오늘 배운 것', ['화자는 부끄럼 없는 삶을 다짐한다', '바람은 시련, 별은 지키려는 가치이다', '어두운 시대에도 자신의 길을 걷겠다고 말한다'])
+  ]; },
+  water: function () { return [
+    B.cover('과학 · 5학년 2학기', '물은 어디에서 와서 어디로 갈까?', '증발에서 강수까지, 물의 순환 따라가기', '5학년 과학'),
+    B.goals('오늘의 학습목표', ['물의 순환 과정을 순서대로 설명할 수 있다', '증발·응결·강수의 뜻을 말할 수 있다', '물의 순환이 생활에 주는 영향을 찾을 수 있다']),
+    B.nums('지구의 물은 대부분 바다에 있다', [[97, '%', '바닷물'], [3, '%', '빙하·지하수·강 같은 민물']], '교과서에서 쓰는 어림값'),
+    B.big('물은 <mark>모습을 바꾸며</mark> 끝없이 돌고 돈다'),
+    B.steps('물이 순환하는 네 단계', [['증발', '햇빛을 받아 수증기가 된다'], ['응결', '높이 올라가 식어 구름이 된다'], ['강수', '비나 눈이 되어 내린다'], ['흐름', '강과 지하수로 바다에 돌아간다']]),
+    B.split('구름은 어떻게 생길까', '수증기가 높이 올라가 차가워지면 작은 물방울로 바뀐다. 이 물방울이 모인 것이 구름이다.', 'sea', '바다 위 구름 / clouds over sea', '바다와 산 위에 구름이 떠 있는 그림'),
+    B.cmp('증발과 응결', ['증발', ['액체가 기체로 바뀐다', '열을 얻을 때 일어난다', '젖은 빨래가 마른다']], ['응결', ['기체가 액체로 바뀐다', '열을 잃을 때 일어난다', '찬 컵에 물방울이 맺힌다']], '↔'),
+    B.quiz('확인 문제', '수증기가 식어서 작은 물방울이 되는 현상은?', ['증발', '응결', '강수'], 2, '기체인 수증기가 액체인 물방울로 바뀌는 것이 응결이다.'),
+    B.sum('오늘 배운 것', ['물은 증발, 응결, 강수, 흐름을 되풀이한다', '태양 에너지가 물을 움직인다', '물의 순환 덕분에 육지에 민물이 생긴다'])
+  ]; },
+  fraction: function () { return [
+    B.cover('수학 · 4학년 2학기', '분수의 덧셈', '분모가 같은 분수끼리 더하기', '4학년 수학'),
+    B.goals('오늘의 학습목표', ['분모가 같은 분수의 덧셈 원리를 설명할 수 있다', '분모가 같은 진분수의 합을 구할 수 있다']),
+    B.ask('피자 8조각 가운데 3조각과 2조각을 먹으면 모두 얼마일까?', '전체를 8로 나눈 것 가운데 몇 조각인지 세어 봅시다'),
+    B.big('분모는 그대로, <mark>분자끼리</mark> 더한다'),
+    B.steps('3/8 + 2/8 계산하기', [['분모 확인', '두 분수의 분모가 8로 같다'], ['분자 더하기', '3 + 2 = 5'], ['답 쓰기', '분모 8은 그대로 두고 5/8']]),
+    B.cmp('맞는 풀이와 틀린 풀이', ['맞는 풀이', ['3/8 + 2/8 = 5/8', '분자만 더했다']], ['틀린 풀이', ['3/8 + 2/8 = 5/16', '분모까지 더했다']]),
+    B.table('연습 문제', ['식', '분자의 합', '답'], [['1/5 + 2/5', '1 + 2 = 3', '3/5'], ['2/7 + 3/7', '2 + 3 = 5', '5/7'], ['4/9 + 1/9', '4 + 1 = 5', '5/9']]),
+    B.quiz('확인 문제', '2/6 + 3/6 의 값은?', ['5/6', '5/12', '6/6'], 1, '분모 6은 그대로 두고 분자 2와 3을 더한다.'),
+    B.sum('오늘 배운 것', ['분모가 같으면 분자끼리 더한다', '분모는 바뀌지 않는다', '3/8 + 2/8 = 5/8'])
+  ]; },
+  photo: function () { return [
+    B.cover('과학 · 식물과 에너지', '식물은 어떻게 양분을 만들까?', '광합성에 필요한 것과 만들어지는 것', '중학교 2학년 과학'),
+    B.goals('오늘의 학습목표', ['광합성에 필요한 물질과 생성물을 설명할 수 있다', '광합성이 일어나는 장소를 말할 수 있다', '광합성과 호흡의 차이를 비교할 수 있다']),
+    B.big('광합성은 빛에너지로 <mark>양분을 만드는</mark> 과정이다'),
+    B.cards('광합성에 필요한 것', [['sun', '빛', '엽록체의 엽록소가 흡수한다'], ['water', '물', '뿌리에서 흡수해 물관으로 이동한다'], ['cloud', '이산화 탄소', '잎의 기공으로 들어온다']]),
+    B.steps('광합성의 흐름', [['재료', '물과 이산화 탄소를 흡수한다'], ['에너지', '엽록체가 빛에너지를 흡수한다'], ['생성', '포도당과 산소가 만들어진다'], ['저장', '포도당이 녹말로 바뀌어 저장된다']]),
+    B.split('엽록체에서 일어난다', '잎의 세포에 들어 있는 초록색 알갱이가 엽록체이다. 엽록소가 있어 초록색으로 보인다.', 'leaf', '잎 확대 / leaf close up', '잎맥이 보이는 초록 잎 그림', 'left'),
+    B.cmp('광합성과 호흡', ['광합성', ['엽록체에서 일어난다', '빛이 있을 때 일어난다', '이산화 탄소를 흡수하고 산소를 내보낸다']], ['호흡', ['살아 있는 모든 세포에서 일어난다', '항상 일어난다', '산소를 흡수하고 이산화 탄소를 내보낸다']]),
+    B.quiz('확인 문제', '광합성으로 만들어지는 기체는?', ['산소', '이산화 탄소', '질소'], 1, '광합성은 이산화 탄소를 흡수하고 산소를 내보낸다.'),
+    B.sum('오늘 배운 것', ['광합성은 엽록체에서 일어난다', '물과 이산화 탄소로 포도당과 산소를 만든다', '호흡은 모든 세포에서 항상 일어난다'])
+  ]; },
+  hangul: function () { return [
+    B.cover('역사 · 조선 전기의 문화', '훈민정음, 백성을 위한 글자', '만든 까닭과 원리 알아보기', '중학교 역사'),
+    B.goals('오늘의 학습목표', ['훈민정음을 만든 까닭을 설명할 수 있다', '글자를 만든 원리를 예를 들어 말할 수 있다']),
+    B.src('세종이 밝힌 까닭', '나랏말이 중국과 달라 한자와는 서로 통하지 아니하므로, 어리석은 백성이 말하고자 하는 바가 있어도 끝내 제 뜻을 펴지 못하는 사람이 많다.', '『훈민정음』 서문 (현대어 풀이)'),
+    B.line('훈민정음이 걸어온 길', [['1443', '창제', '세종이 글자를 만들다'], ['1446', '반포', '책 『훈민정음』을 펴내다'], ['1997', '세계기록유산', '유네스코에 해례본 등재']]),
+    B.cards('글자를 만든 원리', [['chat', '자음', '발음 기관의 모양을 본떴다'], ['globe', '모음', '하늘·땅·사람을 본떴다'], ['pencil', '가획', '획을 더해 센 소리를 나타냈다']]),
+    B.nums('처음 만든 글자 수', [[28, '자', '자음 17자와 모음 11자']], '출처: 『훈민정음』 해례본'),
+    B.big('슬기로운 사람은 <mark>아침나절이 되기 전에</mark> 깨우친다', '정인지 서문 (현대어 풀이)'),
+    B.quiz('확인 문제', '훈민정음이 반포된 해는?', ['1443년', '1446년', '1592년'], 2, '1443년에 만들고 1446년에 반포했다.'),
+    B.sum('오늘 배운 것', ['백성이 쉽게 쓰도록 만든 글자이다', '자음은 발음 기관, 모음은 하늘·땅·사람을 본떴다', '1446년에 반포했다'])
+  ]; },
+  climate: function () { return [
+    B.cover('통합사회 · 기후 위기', '뜨거워지는 지구', '기후 변화의 원인과 우리의 선택', '고등학교 통합사회'),
+    B.goals('오늘의 학습목표', ['기후 변화의 원인을 온실 효과로 설명할 수 있다', '국제 사회의 대응 과정을 시간 순서로 말할 수 있다', '내가 실천할 일을 한 가지 정할 수 있다']),
+    B.chart('대기 중 이산화 탄소 농도', 'bar', 'ppm', [[280, '산업화 이전'], [420, '2023년 무렵', 1]], '출처: IPCC 제6차 평가 보고서, NOAA 관측값 (어림)'),
+    B.steps('온실 효과가 강해지는 과정', [['배출', '화석 연료를 태워 온실가스가 늘어난다'], ['흡수', '온실가스가 지구가 내보내는 열을 붙잡는다'], ['상승', '지구 평균 기온이 오른다'], ['영향', '폭염·가뭄·해수면 상승이 잦아진다']]),
+    B.big('지구 평균 기온은 산업화 이전보다 <mark>약 1.1℃</mark> 올랐다', '출처: IPCC 제6차 평가 보고서'),
+    B.line('국제 사회의 약속', [['1992', '기후변화협약', '유엔에서 채택'], ['1997', '교토 의정서', '선진국의 감축 의무'], ['2015', '파리 협정', '모든 나라가 참여'], ['2020', '2050 탄소중립', '대한민국 선언']]),
+    B.cards('우리가 할 수 있는 일', [['home', '에너지', '쓰지 않는 전원을 끈다'], ['leaf', '소비', '오래 쓰고 다시 쓴다'], ['users', '참여', '학교와 지역의 실천에 함께한다']]),
+    B.quiz('확인 문제', '모든 나라가 온실가스 감축에 참여하기로 한 2015년의 약속은?', ['교토 의정서', '파리 협정', '기후변화협약'], 2, '파리 협정은 2015년에 채택되었다.'),
+    B.sum('오늘 배운 것', ['온실가스가 늘면 온실 효과가 강해진다', '이산화 탄소 농도는 산업화 이전보다 크게 늘었다', '파리 협정으로 모든 나라가 감축에 참여한다'])
+  ]; },
+  classroom: function () { return [
+    B.cover('3월 첫 주 · 학급 세우기', '우리 반 약속 만들기', '함께 정하고 함께 지키는 교실', '창의적 체험활동'),
+    B.goals('오늘 할 일', ['우리 반에 필요한 약속을 찾는다', '모둠 토의로 약속 세 가지를 정한다', '약속을 지키는 방법을 정한다']),
+    B.ask('모두가 편안한 교실은 어떤 모습일까?', '내가 바라는 교실을 한 문장으로 써 봅시다'),
+    B.steps('약속을 정하는 순서', [['생각 쓰기', '쪽지에 한 가지씩 쓴다'], ['모둠 토의', '비슷한 것끼리 모은다'], ['전체 나눔', '모둠별로 발표한다'], ['투표', '손을 들어 세 가지를 고른다']]),
+    B.act('모둠 활동: 약속 후보 고르기', '이끎이, 기록이, 발표자를 정한다', '8분 토의하고 1분 발표한다', '약속 후보 3가지를 적은 쪽지'),
+    B.cards('약속에 담을 세 가지', [['heart', '존중', '친구의 말을 끝까지 듣는다'], ['flag', '안전', '복도에서는 걸어 다닌다'], ['check', '책임', '맡은 일은 스스로 한다']]),
+    B.table('1인 1역할', ['역할', '하는 일', '바꾸는 때'], [['칠판 지기', '쉬는 시간에 칠판을 닦는다', '매주 월요일'], ['우유 지기', '우유 상자를 나르고 정리한다', '매주 월요일'], ['화분 지기', '화분에 물을 준다', '매달 첫 주']]),
+    B.tally('약속 투표', '존중,안전,책임'),
+    B.sum('오늘 정한 것', ['우리 반 약속 세 가지', '1인 1역할과 바꾸는 때', '한 달 뒤에 약속을 다시 살펴본다'])
+  ]; },
+  vote: function () { return [
+    B.cover('사회 · 정치 과정과 시민 참여', '선거는 왜 민주주의의 꽃일까', '선거의 기능과 민주 선거의 네 가지 원칙', '중학교 3학년 사회'),
+    B.goals('오늘의 학습목표', ['선거가 대의 민주주의에서 하는 기능을 설명할 수 있다', '민주 선거의 네 가지 원칙을 사례와 연결해 말할 수 있다', '대통령 선거와 국회의원 선거의 차이를 비교할 수 있다']),
+    B.quote('대한민국의 주권은 국민에게 있고,<br>모든 권력은 국민으로부터 나온다.', '대한민국 헌법 제1조 제2항'),
+    B.cards('민주 선거의 네 가지 원칙', [['users', '보통 선거', '일정한 나이가 되면 누구나 선거권을 가진다'], ['scale', '평등 선거', '모든 유권자가 같은 가치의 한 표를 행사한다'], ['pencil', '직접 선거', '유권자가 대리인 없이 직접 투표한다'], ['key', '비밀 선거', '누구에게 투표했는지 알 수 없게 한다']]),
+    B.table('대통령 선거와 국회의원 선거', ['구분', '대통령', '국회의원'], [['임기', '5년', '4년'], ['다시 맡기', '할 수 없다 (단임)', '제한이 없다'], ['뽑는 방식', '국민이 직접 뽑는다', '지역구와 비례 대표로 뽑는다']]),
+    B.steps('투표하는 순서', [['신분 확인', '신분증을 보여 주고 본인임을 확인한다'], ['용지 받기', '투표용지를 받는다'], ['기표', '기표소에서 혼자 기표한다'], ['투입', '용지를 접어 투표함에 넣는다']]),
+    B.nums('선거권을 가지는 나이', [[18, '세', '2020년부터 만 18세 이상이면 투표할 수 있다']], '출처: 공직선거법 제15조'),
+    B.quiz('확인 문제', '\'누구에게 투표했는지 알 수 없게 한다\'는 원칙은?', ['보통 선거', '평등 선거', '직접 선거', '비밀 선거'], 4, '투표 내용을 다른 사람이 알 수 없게 하는 것이 비밀 선거이다.'),
+    B.sum('오늘 배운 것', ['선거는 대표를 뽑고 권력에 정당성을 준다', '민주 선거의 원칙은 보통·평등·직접·비밀 선거이다', '대통령은 5년 단임, 국회의원은 4년 임기이다'])
+  ]; },
+  loop: function () { return [
+    B.cover('정보 · 프로그래밍', '같은 일을 되풀이하는 법', '파이썬의 for 문과 while 문', '고등학교 정보'),
+    B.goals('오늘의 학습목표', ['반복문이 필요한 까닭을 설명할 수 있다', 'for 문으로 정해진 횟수만큼 반복할 수 있다', 'while 문으로 조건이 참인 동안 반복할 수 있다']),
+    B.code('for 문: 횟수가 정해진 반복', 'python', '# 1부터 5까지 더하기\ntotal = 0\nfor n in range(1, 6):\n    total = total + n\nprint(total)   # 15'),
+    B.steps('코드가 실행되는 순서', [['꺼내기', 'range(1, 6)이 1부터 5까지 차례로 내놓는다'], ['담기', '변수 n에 값이 하나씩 담긴다'], ['더하기', 'total에 n을 더한다'], ['마치기', '더 꺼낼 값이 없으면 반복을 끝낸다']]),
+    B.cmp('for 문과 while 문', ['for 문', ['횟수가 정해져 있을 때 쓴다', 'range()와 함께 쓴다', '목록의 값을 차례로 꺼낸다']], ['while 문', ['횟수를 모를 때 쓴다', '조건이 참인 동안 반복한다', '조건이 거짓이 되면 멈춘다']]),
+    B.code('while 문: 조건이 참인 동안', 'python', '# 100이 넘을 때까지 두 배로\nn = 1\nwhile n &lt;= 100:\n    n = n * 2\nprint(n)   # 128'),
+    B.table('range() 읽는 법', ['쓰는 법', '나오는 값'], [['range(5)', '0, 1, 2, 3, 4'], ['range(1, 6)', '1, 2, 3, 4, 5'], ['range(0, 10, 2)', '0, 2, 4, 6, 8']]),
+    B.quiz('확인 문제', 'range(1, 4)가 차례로 내놓는 값은?', ['1, 2, 3', '1, 2, 3, 4', '0, 1, 2, 3'], 1, '끝값 4는 들어가지 않으므로 1, 2, 3이다.'),
+    B.sum('오늘 배운 것', ['반복문은 같은 일을 여러 번 시킨다', 'for 문은 횟수가 정해진 반복에 쓴다', 'while 문은 조건이 참인 동안 반복한다'])
+  ]; },
+  novel: function () { return [
+    B.cover('국어 · 문학의 갈래', '누가 이야기를 들려주는가', '소설의 시점 네 가지', '고등학교 국어'),
+    B.goals('오늘의 학습목표', ['시점의 뜻을 서술자의 위치와 관련지어 설명할 수 있다', '네 가지 시점의 특징을 작품으로 구별할 수 있다', '시점을 바꾸면 달라지는 효과를 말할 수 있다']),
+    B.big('시점은 서술자가 이야기를 <mark>바라보는 자리</mark>이다'),
+    B.table('시점 네 가지', ['시점', '서술자', '특징'], [['1인칭 주인공', '작품 속 \'나\' (주인공)', '자기 이야기를 직접 말한다'], ['1인칭 관찰자', '작품 속 \'나\' (주변 인물)', '주인공을 지켜보며 전한다'], ['3인칭 관찰자', '작품 밖 서술자', '겉으로 드러난 것만 전한다'], ['전지적 작가', '작품 밖 서술자', '인물의 속마음까지 안다']]),
+    B.cards('작품으로 보기', [['book', '「동백꽃」', '1인칭 주인공 시점. \'나\'가 점순이와 겪은 일을 직접 말한다'], ['user', '「사랑손님과 어머니」', '1인칭 관찰자 시점. 여섯 살 옥희의 눈으로 어른들을 본다'], ['search', '「운수 좋은 날」', '전지적 작가 시점. 김 첨지의 불안한 속마음까지 서술한다']]),
+    B.cmp('관찰자와 전지적 작가', ['3인칭 관찰자', ['행동과 대화만 전한다', '독자가 속마음을 짐작한다', '객관적인 느낌을 준다']], ['전지적 작가', ['생각과 감정까지 전한다', '서술자가 인물을 평가하기도 한다', '사건 전체를 한눈에 보여 준다']]),
+    B.ask('같은 사건을 다른 인물의 눈으로 쓰면 무엇이 달라질까?', '「동백꽃」을 점순이의 시점으로 바꾸어 한 문단을 써 봅시다'),
+    B.quiz('확인 문제', '서술자가 인물의 속마음까지 모두 아는 시점은?', ['1인칭 관찰자 시점', '3인칭 관찰자 시점', '전지적 작가 시점'], 3, '작품 밖의 서술자가 인물의 생각과 감정까지 서술하면 전지적 작가 시점이다.'),
+    B.sum('오늘 배운 것', ['시점은 서술자가 이야기를 바라보는 자리이다', '서술자가 작품 안에 있으면 1인칭, 밖에 있으면 3인칭이다', '전지적 작가 시점은 인물의 속마음까지 서술한다'])
+  ]; },
+  /* ── 디자인마다 하나씩: 템플릿의 성격에 맞춘 수업 (2026-12-29) ── */
+  phase: function () { return [
+    B.cover('과학 · 밤하늘 관찰', '달은 왜 모양이 바뀔까?', '한 달 동안 달을 지켜보기', '초등 과학'),
+    B.goals('오늘의 학습목표', ['달의 모양이 바뀌는 순서를 말할 수 있다', '모양이 달라 보이는 까닭을 설명할 수 있다']),
+    B.split('둥근 달은 보름달', '음력 15일 무렵에는 햇빛을 받은 면이 모두 보여 달이 둥글다.', 'moon', '보름달 / full moon', '산 위에 뜬 보름달 그림'),
+    B.table('달의 이름과 보이는 때', ['이름', '음력 날짜', '밝게 보이는 곳'], [['초승달', '2~3일', '오른쪽 가장자리'], ['상현달', '7~8일', '오른쪽 절반'], ['보름달', '15일', '전체'], ['하현달', '22~23일', '왼쪽 절반'], ['그믐달', '27~28일', '왼쪽 가장자리']]),
+    B.big('달이 지구 둘레를 돌아서 <mark>밝은 쪽이 달리 보인다</mark>', '달은 스스로 빛나지 않고 햇빛을 되비춘다'),
+    B.nums('같은 모양으로 돌아오기까지', [[30, '일', '약 한 달마다 되풀이된다'], [5, '가지', '이름을 붙여 부르는 모양']]),
+    B.steps('달 관찰 일기 쓰기', [['살피기', '저녁마다 같은 곳에서 본다'], ['그리기', '밝은 쪽을 보이는 대로 그린다'], ['적기', '음력 날짜와 방향을 쓴다'], ['견주기', '날짜 순서로 늘어놓는다']]),
+    B.quiz('확인 문제', '음력 7~8일 무렵에 보이는 달은?', ['초승달', '상현달', '하현달'], 2, '상현달은 오른쪽 절반이 밝게 보인다.'),
+    B.sum('오늘 배운 것', ['달은 약 30일마다 같은 모양이 된다', '초승달, 상현달, 보름달, 하현달, 그믐달 순서로 바뀐다', '햇빛을 받은 쪽만 밝게 보인다'])
+  ]; },
+  law: function () { return [
+    B.cover('통합사회 · 헌법 읽기', '대한민국은 민주공화국이다', '헌법 제1조에서 시작하는 수업', '고등학교 통합사회'),
+    B.ask('이 문장은 왜 헌법의 맨 앞에 있을까?', '가장 먼저 말해야 할 것은 무엇인지 생각해 봅시다'),
+    B.quote('모든 국민은 인간으로서의<br>존엄과 가치를 가지며,', '대한민국 헌법 제10조'),
+    B.nums('지금의 헌법', [[130, '조', '본문의 조항'], [9, '번', '고친 횟수']], '1987년에 고친 헌법'),
+    B.line('헌법이 걸어온 길', [['1948', '제정', '7월 17일 공포'], ['1960', '의원 내각제', '4·19 혁명 뒤'], ['1987', '대통령 직선제', '6월 민주 항쟁 뒤']]),
+    B.map('국민의 기본권', '기본권', ['평등권', '자유권', '참정권', '청구권', '사회권']),
+    B.big('헌법은 <mark>가장 높은 법</mark>이다', '모든 법은 헌법에 맞아야 한다'),
+    B.quiz('확인 문제', '대통령 직선제를 담아 헌법을 고친 해는?', ['1948년', '1960년', '1987년'], 3, '6월 민주 항쟁 뒤에 고쳤다.'),
+    B.sum('오늘 배운 것', ['주권은 국민에게 있다', '헌법은 가장 높은 법이다', '헌법은 국민의 권리를 지킨다'])
+  ]; },
+  choco: function () { return [
+    B.cover('사회 · 세계화와 먹거리', '초콜릿 한 조각의 여행', '카카오 열매가 우리 손에 오기까지', '중학교 사회'),
+    B.goals('오늘의 학습목표', ['초콜릿이 만들어지고 팔리는 과정을 순서대로 설명할 수 있다', '공정 무역이 필요한 까닭을 생산자의 입장에서 말할 수 있다', '물건을 고르는 나의 기준을 한 가지 정할 수 있다']),
+    B.split('카카오는 적도 가까이에서 자란다', '카카오나무는 덥고 비가 많은 곳에서만 열매를 맺는다. 서아프리카의 코트디부아르는 세계에서 카카오를 가장 많이 거두는 나라이다. 거둔 열매는 대부분 배에 실려 다른 나라로 간다.', 'cacao', '카카오 열매와 초콜릿 / cacao pod and chocolate', '반으로 가른 카카오 열매와 초콜릿 그림', 'left'),
+    B.steps('열매에서 초콜릿까지', [['수확', '익은 열매를 따서 씨를 꺼낸다'], ['발효와 건조', '며칠 동안 삭힌 뒤 햇볕에 말린다'], ['볶고 갈기', '공장에서 볶아 곱게 간다'], ['굳히기', '설탕과 우유를 섞어 틀에 굳힌다']]),
+    B.table('일반 무역과 공정 무역', ['구분', '일반 무역', '공정 무역'], [['값을 정하는 기준', '그때그때의 국제 시세', '최소한의 값을 보장'], ['사고파는 방식', '여러 단계의 상인을 거친다', '생산자 조합과 직접 거래한다'], ['일하는 환경', '확인하기 어렵다', '어린이 노동을 막고 점검한다'], ['마을에 돌아가는 돈', '따로 없다', '학교와 우물을 짓는 데 쓴다']]),
+    B.big('내가 고르는 물건 하나가 <mark>누군가의 하루</mark>를 바꾼다'),
+    B.vocab('오늘의 낱말', [['세계화', '나라 사이의 벽이 낮아져 사람과 물건, 문화가 활발히 오가는 현상', '내가 입은 옷은 베트남에서 만들어졌다'], ['공정 무역', '생산자에게 정당한 값을 치르는 무역', '공정 무역 인증 표시가 붙은 초콜릿을 골랐다']]),
+    B.quiz('확인 문제', '공정 무역의 특징으로 알맞은 것은?', ['값을 되도록 낮게 깎는다', '생산자에게 최소한의 값을 보장한다', '여러 단계의 상인을 거친다'], 2, '시세가 떨어져도 최소한의 값을 보장해 농부가 계속 농사를 지을 수 있게 한다.'),
+    B.sum('오늘 배운 것', ['초콜릿은 여러 나라 사람의 손을 거쳐 만들어진다', '공정 무역은 생산자에게 최소한의 값을 보장한다', '무엇을 고르느냐가 생산지의 생활을 바꿀 수 있다'])
+  ]; },
+  quake: function () { return [
+    B.cover('안전 교육 · 지진', '땅이 흔들린다!', '지진이 나면 이렇게 움직여요', '초등 안전 교육'),
+    B.ask('교실이 흔들리면 가장 먼저 할 일은?', '3초 안에 몸으로 보여 줍시다'),
+    B.big('<mark>책상 아래로!</mark>', '머리를 먼저 지켜요'),
+    B.split('이렇게 버텨요', '몸을 웅크리고 책상 다리를 꼭 잡아요.', 'desk', '책상 아래로 피한 학생 / under the desk', '책상 아래에서 책상 다리를 잡은 어린이 그림'),
+    B.steps('멈춘 뒤에는', [['문 열기', '나갈 길을 만들어요'], ['계단으로', '뛰지 않고 걸어요'], ['운동장으로', '건물에서 멀리 가요']]),
+    B.cmp('해도 될까요?', ['이렇게 해요', ['가방으로 머리를 가려요', '계단으로 내려가요']], ['하지 않아요', ['승강기를 타요', '창문 옆에 서요']]),
+    B.nums('우리나라의 큰 지진', [[5.8, '', '2016년 경주'], [5.4, '', '2017년 포항']], '지진의 크기를 나타내는 규모 · 출처: 기상청'),
+    B.ox('확인 문제', '흔들림이 멈추면 승강기를 타고 내려간다.', 'X', '승강기가 멈출 수 있어요. 계단으로 가요.'),
+    B.sum('오늘 배운 것', ['흔들리면 책상 아래로 숨는다', '멈추면 계단으로 나간다', '넓은 운동장으로 간다'])
+  ]; },
+  signal: function () { return [
+    B.cover('사회 · 정보와 사회 변화', '봉수에서 스마트폰까지', '소식을 전하는 기술이 바꾼 세상', '중학교 사회'),
+    B.goals('오늘의 학습목표', ['통신 기술의 발달을 시간 순서로 말할 수 있다', '통신 기술이 생활을 바꾼 예를 들 수 있다']),
+    B.split('불과 연기로 전한 소식', '낮에는 연기, 밤에는 횃불을 올려 산봉우리에서 산봉우리로 급한 일을 알렸다.', 'beacon', '봉수대 / beacon tower', '산 위 봉수대에서 횃불과 연기가 오르는 그림'),
+    B.nums('횃불의 수가 곧 소식', [[1, '개', '아무 일 없음'], [5, '개', '싸움이 벌어짐']], '조선 시대의 봉수 제도'),
+    B.line('빨라진 소식', [['조선 시대', '봉수와 파발', '불빛과 말로 전했다'], ['1885', '전신', '서울과 인천을 전선으로 이었다'], ['1988', '휴대 전화', '들고 다니며 통화했다'], ['오늘날', '스마트폰', '영상까지 바로 보낸다']]),
+    B.cmp('무엇이 달라졌을까', ['옛날', ['소식이 며칠씩 걸렸다', '날씨에 따라 못 전하기도 했다', '사람이 직접 움직였다']], ['오늘날', ['몇 초면 전한다', '여러 사람에게 한꺼번에 보낸다', '얼굴을 보며 이야기한다']]),
+    B.ask('일주일 동안 휴대 전화가 없다면 무엇이 달라질까?', '불편한 점과 좋은 점을 하나씩 찾아봅시다'),
+    B.quiz('확인 문제', '낮에 봉수대에서 올린 것은?', ['연기', '횃불', '깃발'], 1, '낮에는 연기, 밤에는 횃불을 올렸다.'),
+    B.sum('오늘 배운 것', ['옛날에는 봉수, 파발, 편지로 소식을 전했다', '전신과 전화가 생기며 소식이 빨라졌다', '오늘날에는 언제 어디서나 소식을 주고받는다'])
+  ]; },
+  hydrangea: function () { return [
+    B.cover('과학 · 산과 염기', '수국은 왜 색이 다를까?', '흙이 정하는 꽃 색', '초등 과학'),
+    B.full('같은 수국, 다른 꽃 색', '흙의 성질에 따라 파랑, 보라, 분홍으로 핀다.', 'hydrangea', '색이 다른 수국 / hydrangea', '파랑, 보라, 분홍 수국 그림'),
+    B.goals('오늘의 학습목표', ['흙의 성질과 수국 꽃 색의 관계를 말할 수 있다', '지시약으로 산성 용액과 염기성 용액을 나눌 수 있다']),
+    B.ask('화분의 흙을 바꾸면 꽃 색도 달라질까?', '파란 수국을 분홍으로 바꾸는 방법을 생각해 봅시다'),
+    B.cmp('흙에 따라 달라요', ['산성 흙', ['파란 꽃이 핀다', '알루미늄을 잘 빨아들인다']], ['염기성 흙', ['분홍 꽃이 핀다', '알루미늄을 거의 빨아들이지 못한다']]),
+    B.big('색을 바꾸는 것은 <mark>흙 속 알루미늄</mark>이다', '흰 수국은 색이 바뀌지 않는다'),
+    B.table('산과 염기를 가려내는 지시약', ['지시약', '산성 용액', '염기성 용액'], [['푸른색 리트머스 종이', '붉은색', '변화 없음'], ['페놀프탈레인 용액', '변화 없음', '붉은색'], ['자주색 양배추', '붉은색 계열', '푸른색이나 노란색 계열']]),
+    B.quiz('확인 문제', '산성 흙에서 자란 수국의 색은?', ['파란색', '분홍색', '노란색'], 1, '산성 흙에서는 알루미늄을 잘 빨아들여 파란 꽃이 핀다.'),
+    B.sum('오늘 배운 것', ['산성 흙에서는 파란 수국이 핀다', '염기성 흙에서는 분홍 수국이 핀다', '지시약의 색으로 산과 염기를 나눈다'])
+  ]; },
+  maple: function () { return [
+    B.cover('과학 · 가을 숲', '단풍은 왜 붉어질까?', '잎 속에서 일어나는 색의 변화', '중학교 과학'),
+    B.full('가을 숲은 여러 빛깔이다', '노랑, 주황, 빨강이 한 산에 모여 있다.', 'maple', '단풍 든 숲 / autumn forest', '단풍 든 나무와 산 그림'),
+    B.goals('오늘의 학습목표', ['잎의 색이 바뀌는 까닭을 색소로 설명할 수 있다', '나무가 잎을 떨어뜨리는 까닭을 말할 수 있다']),
+    B.big('초록이 사라지면 <mark>숨어 있던 색</mark>이 드러난다', '엽록소가 먼저 분해된다'),
+    B.cards('잎을 물들이는 색소', [['leaf', '엽록소', '초록색을 띠고 빛을 받아들인다'], ['sun', '카로티노이드', '노란색을 띤다. 은행잎에 많다'], ['heart', '안토사이아닌', '붉은색을 띤다. 단풍잎에 많다']]),
+    B.steps('잎이 물드는 과정', [['추워지기', '낮이 짧아지고 기온이 내려간다'], ['멈추기', '잎이 양분을 덜 만든다'], ['드러나기', '엽록소가 분해되어 다른 색이 보인다'], ['떨어지기', '잎자루 끝이 막혀 잎이 진다']]),
+    B.ask('나무는 왜 애써 만든 잎을 떨어뜨릴까?', '겨울에는 뿌리가 물을 빨아들이기 어렵습니다'),
+    B.quiz('확인 문제', '가을에 은행잎이 노랗게 보이는 까닭은?', ['가려져 있던 노란 색소가 드러나서', '햇빛이 노란색이라서', '물을 너무 많이 먹어서'], 1, '엽록소가 분해되면 카로티노이드의 노란색이 보인다.'),
+    B.sum('오늘 배운 것', ['엽록소가 분해되면 다른 색소가 드러난다', '붉은색은 안토사이아닌 때문이다', '잎을 떨어뜨려 물을 아끼며 겨울을 난다'])
+  ]; },
+  maps: function () { return [
+    B.cover('사회 · 지도와 우리 지역', '지도를 읽는 법', '방위, 기호, 축척, 등고선', '초등 사회'),
+    B.goals('오늘의 학습목표', ['지도에서 방위와 기호를 읽을 수 있다', '축척과 등고선의 뜻을 말할 수 있다']),
+    B.split('지도는 위에서 본 땅의 그림', '하늘에서 내려다본 모습을 줄이고, 약속한 기호로 나타낸다.', 'map', '우리 지역 지도 / local map', '강과 길, 학교와 산이 그려진 지도 그림'),
+    B.cards('지도의 네 가지 약속', [['target', '방위', '동서남북을 알려 준다'], ['flag', '기호', '건물과 땅을 간단히 나타낸다'], ['scale', '축척', '실제 거리를 줄인 정도이다'], ['map', '등고선', '높이가 같은 곳을 이은 선이다']]),
+    B.cmp('등고선 읽기', ['간격이 좁은 곳', ['땅이 가파르다', '오르기 힘들다']], ['간격이 넓은 곳', ['땅이 완만하다', '걷기 편하다']]),
+    B.nums('지도 위 1cm의 실제 거리', [[1, 'km', '축척이 1:100,000일 때'], [500, 'm', '축척이 1:50,000일 때']]),
+    B.act('학교 둘레 지도 그리기', '둘씩 짝을 지어 걸으며 살핀다', '밖에서 15분, 교실에서 10분', '기호 다섯 가지가 든 지도 한 장'),
+    B.ox('확인 문제', '방위표가 없는 지도에서는 위쪽이 북쪽이다.', 'O', '방위표가 없으면 위쪽을 북쪽으로 본다.'),
+    B.sum('오늘 배운 것', ['방위표가 없으면 위쪽이 북쪽이다', '축척은 실제 거리를 줄인 정도이다', '등고선 간격이 좁을수록 가파르다'])
+  ]; },
+  fake: function () { return [
+    B.cover('국어 · 매체 읽기', '이 뉴스, 믿어도 될까?', '가짜 뉴스를 가려내는 네 가지 질문', '중학교 국어'),
+    B.goals('오늘의 학습목표', ['글에서 사실과 의견을 구별할 수 있다', '출처와 근거를 확인해 믿을 만한 정보인지 판단할 수 있다', '확인하지 않은 정보를 퍼뜨릴 때 생기는 문제를 말할 수 있다']),
+    B.src('먼저 읽어 봅시다', '이번 주말, 서울에 40도가 넘는 더위가 온다고 한다. 전문가들은 역대 가장 더운 날이 될 것이라고 입을 모았다. 지금 바로 가족에게 알리자!', '수업용으로 지은 글'),
+    B.cards('네 가지 질문', [['users', '누가 썼나', '기자나 기관의 이름이 있는지 본다'], ['globe', '어디서 왔나', '처음 실린 곳을 찾아 들어가 본다'], ['calendar', '언제 것인가', '오래된 글과 사진이 다시 돌기도 한다'], ['check', '근거가 있나', '통계와 인용이 진짜인지 확인한다']]),
+    B.split('사진도 의심해 보기', '몇 해 전 바닷가 사진이 오늘 사진처럼 돌아다니기도 한다. 이미지 검색으로 그 사진이 처음 올라온 때와 장소를 찾아보면 가려낼 수 있다.', 'sea', '바닷가 사진 / seaside photo', '구름과 바다가 있는 풍경 그림'),
+    B.cmp('사실과 의견', ['사실', ['확인할 수 있는 내용이다', '어제 서울의 최고 기온은 31도였다']], ['의견', ['사람마다 다를 수 있는 생각이다', '올여름은 견디기 힘들 만큼 덥다']]),
+    B.steps('보내기 전 30초', [['멈추기', '놀랍거나 화가 나는 제목일수록 멈춘다'], ['찾기', '같은 소식을 다룬 다른 기사를 찾는다'], ['견주기', '날짜와 숫자, 사진이 맞는지 본다'], ['정하기', '확인되지 않으면 보내지 않는다']]),
+    B.quiz('확인 문제', '다음 가운데 사실을 적은 문장은?', ['이 영화는 올해 최고의 작품이다', '이 영화의 상영 시간은 110분이다', '이 영화는 누구나 좋아할 것이다'], 2, '상영 시간은 누구나 확인할 수 있으므로 사실이다.'),
+    B.sum('오늘 배운 것', ['글쓴이, 출처, 날짜, 근거를 차례로 묻는다', '확인할 수 있으면 사실, 생각이면 의견이다', '확인되지 않은 정보는 퍼뜨리지 않는다'])
+  ]; },
+  way: function () { return [
+    B.cover('영어 · 길 묻고 답하기', 'Where is the museum?', '길을 묻고 알려 주기', '초등 영어'),
+    B.goals('오늘의 학습목표', ['길을 묻는 말을 듣고 이해할 수 있다', 'Go straight. Turn left. 로 길을 알려 줄 수 있다']),
+    B.vocab('오늘의 표현', [['go straight', '곧장 가다', 'Go straight two blocks.'], ['turn left', '왼쪽으로 돌다', 'Turn left at the bank.'], ['next to', '바로 옆에', 'It\'s next to the park.']]),
+    B.steps('박물관까지 가는 길', [['Start', 'You are at the school.'], ['Go straight', 'Go straight two blocks.'], ['Turn left', 'Turn left at the bank.'], ['Arrive', 'It\'s on your right.']]),
+    B.split('지도를 보며 말해요', 'Where is the hospital? It\'s next to the school.', 'map', '마을 지도 / town map', '길과 건물이 그려진 마을 지도 그림'),
+    B.cmp('묻는 말과 답하는 말', ['묻는 말', ['Where is the museum?', 'How can I get there?']], ['답하는 말', ['Go straight and turn left.', 'It\'s next to the bank.']]),
+    B.act('길 안내 놀이', '여행자와 안내원을 번갈아 맡는다', '한 사람에 4분', '짝을 목적지까지 데려다주기'),
+    B.quiz('확인 문제', '\'왼쪽으로 도세요\'를 뜻하는 말은?', ['Turn right.', 'Turn left.', 'Go straight.'], 2, 'left는 왼쪽, right는 오른쪽이다.'),
+    B.sum('오늘 배운 것', ['Where is ___? 로 길을 묻는다', 'Go straight. Turn left. 로 길을 알려 준다', 'next to는 바로 옆이라는 뜻이다'])
+  ]; },
+  wrapup: function () { return [
+    B.cover('창의적 체험활동', '한 학기, 수고했어!', '함께한 날을 돌아보는 잔치', '학기 마무리'),
+    B.goals('오늘 할 일', ['기억에 남는 일을 나눈다', '고마운 친구에게 상을 준다']),
+    B.nums('우리가 함께한 시간', [[95, '일', '학교에 나온 날'], [24, '명', '우리 반 친구들']], '예시 숫자'),
+    B.gal('다시 보는 우리 반', [['track', '운동회'], ['field', '봄 소풍'], ['bowl', '함께 만든 점심']]),
+    B.cards('친구에게 주는 상', [['sun', '웃음상', '교실을 밝힌 친구'], ['heart', '도움상', '먼저 손을 내민 친구'], ['trophy', '끈기상', '끝까지 해낸 친구']]),
+    B.ask('가장 고마웠던 친구는 누구인가요?', '이름과 까닭을 한 문장으로 말해요'),
+    B.act('칭찬 쪽지 쓰기', '옆 친구에게 한 장씩', '10분', '이름을 적은 칭찬 쪽지'),
+    B.tally('방학에 가장 하고 싶은 일은?', '늦잠 자기,여행 가기,실컷 놀기'),
+    B.big('<mark>다음 학기</mark>에 또 만나요!')
+  ]; },
+  winter: function () { return [
+    B.cover('통합교과 · 겨울', '동물들의 겨울나기', '추운 겨울을 보내는 여러 방법', '초등 통합교과'),
+    B.goals('오늘 배울 것', ['동물이 겨울을 나는 방법을 말해요', '겨울잠 자는 동물을 찾아요']),
+    B.cards('겨울을 나는 방법', [['home', '겨울잠 자기', '곰과 다람쥐는 굴에서 자요'], ['cloud', '털갈이하기', '토끼는 털이 촘촘해져요'], ['users', '몸 붙이기', '펭귄은 서로 모여 있어요']]),
+    B.split('겨울잠은 왜 잘까요?', '먹이가 적은 겨울에 힘을 아껴요.', 'den', '굴에서 자는 곰 / sleeping bear', '눈 덮인 굴에서 잠든 곰 그림', 'left'),
+    B.cyc('곰의 한 해', '곰', ['봄에 깨어나기', '여름에 먹이 찾기', '가을에 살찌우기', '겨울에 잠자기']),
+    B.cmp('겨울잠을 자나요?', ['겨울잠을 자요', ['곰', '개구리', '고슴도치']], ['자지 않아요', ['토끼', '여우', '고라니']]),
+    B.ask('나는 겨울을 어떻게 따뜻하게 보낼까요?', '장갑, 목도리, 따뜻한 물'),
+    B.quiz('확인 문제', '땅속에서 겨울잠을 자는 동물은?', ['토끼', '개구리', '여우'], 2, '개구리는 땅속에서 봄을 기다려요.'),
+    B.sum('오늘 배운 것', ['동물마다 겨울을 나는 방법이 다르다', '곰과 개구리는 겨울잠을 잔다', '펭귄은 몸을 붙여 추위를 견딘다'])
+  ]; },
+  butterfly: function () { return [
+    B.cover('과학 · 동물의 한살이', '나비가 되기까지', '배추흰나비의 한살이', '초등 과학'),
+    B.goals('오늘 배울 것', ['배추흰나비가 자라는 순서를 말할 수 있다', '번데기를 거치는 곤충을 찾을 수 있다']),
+    B.cyc('돌고 도는 한살이', '한살이', ['알', '애벌레', '번데기', '어른벌레']),
+    B.cards('자라면서 달라져요', [['leaf', '애벌레', '잎을 먹고 허물을 벗어요'], ['home', '번데기', '먹지 않고 가만히 있어요'], ['sun', '어른벌레', '날개를 펴고 날아요']]),
+    B.split('나비의 몸을 살펴봐요', '머리, 가슴, 배로 나뉘어요.', 'butterfly', '배추흰나비 / white butterfly', '노란 꽃 위를 나는 흰나비 그림', 'left'),
+    B.nums('몇 개일까요?', [[4, '장', '날개'], [6, '개', '다리']]),
+    B.cmp('번데기가 되나요?', ['번데기가 돼요', ['나비', '장수풍뎅이', '무당벌레']], ['되지 않아요', ['잠자리', '메뚜기', '사마귀']]),
+    B.quiz('확인 문제', '애벌레 다음에 되는 것은?', ['알', '번데기', '어른벌레'], 2, '다 자란 애벌레는 번데기가 돼요.'),
+    B.sum('오늘 배운 것', ['알, 애벌레, 번데기, 어른벌레 순서로 자란다', '나비는 날개가 네 장, 다리가 여섯 개다', '잠자리는 번데기를 거치지 않는다'])
+  ]; },
+  bike: function () { return [
+    B.cover('기술 · 기계의 구조', '자전거에 숨은 기술', '페달의 힘이 바퀴까지 가는 길', '중학교 기술·가정'),
+    B.goals('오늘의 학습목표', ['페달의 힘이 바퀴로 가는 순서를 설명할 수 있다', '톱니 수로 뒷바퀴가 도는 횟수를 구할 수 있다']),
+    B.cards('자전거를 움직이는 부품', [['', '페달', '발로 누르는 힘을 받는다'], ['', '체인', '앞 톱니의 힘을 뒤로 옮긴다'], ['', '톱니바퀴', '바퀴가 도는 빠르기를 바꾼다'], ['', '브레이크', '마찰로 바퀴를 멈춘다']]),
+    B.split('체인이 잇는 두 톱니', '앞 톱니가 44개, 뒤 톱니가 22개이면 페달을 한 바퀴 돌릴 때 뒷바퀴는 두 바퀴 돈다.', 'gear', '앞뒤 톱니와 체인 / bicycle gears', '체인으로 이어진 큰 톱니와 작은 톱니 그림'),
+    B.big('뒤 톱니가 작을수록 바퀴가 <mark>많이</mark> 돈다', '앞 톱니 수 ÷ 뒤 톱니 수'),
+    B.steps('힘이 가는 길', [['페달', '발이 누르는 힘을 받는다'], ['앞 톱니', '페달을 따라 함께 돈다'], ['체인', '뒤 톱니를 당긴다'], ['뒷바퀴', '땅을 밀며 앞으로 나간다']]),
+    B.chart('페달 한 바퀴에 뒷바퀴가 도는 횟수', 'column', '바퀴', [[1, '뒤 톱니 44개'], [2, '뒤 톱니 22개'], [4, '뒤 톱니 11개', 1]], '앞 톱니가 44개일 때'),
+    B.quiz('확인 문제', '앞 톱니가 48개, 뒤 톱니가 16개이면 뒷바퀴는 몇 바퀴 돌까?', ['2바퀴', '3바퀴', '4바퀴'], 2, '48 ÷ 16 = 3이므로 세 바퀴 돈다.'),
+    B.sum('오늘 배운 것', ['페달의 힘은 체인을 지나 뒷바퀴로 간다', '앞뒤 톱니 수의 비가 빠르기를 정한다', '브레이크는 마찰로 바퀴를 멈춘다'])
+  ]; },
+  fossil: function () { return [
+    B.cover('과학 · 지층과 화석', '돌에 남은 옛날 생물', '화석은 어떻게 만들어지고 무엇을 알려 줄까', '초등 과학'),
+    B.goals('오늘의 학습목표', ['지층이 쌓이는 순서를 설명할 수 있다', '화석이 만들어지는 과정을 순서대로 말할 수 있다', '화석을 보고 옛날의 모습을 짐작할 수 있다']),
+    B.split('층층이 쌓인 땅', '물이 나른 자갈, 모래, 진흙이 오랫동안 쌓이고 굳으면 지층이 된다. 아래에 있는 층이 먼저 쌓인 층이다. 그 속에 묻힌 생물이 화석으로 남기도 한다.', 'fossil', '지층과 화석 / rock layers and fossils', '지층 속에 묻힌 여러 화석 그림'),
+    B.steps('화석이 만들어지는 과정', [['묻히기', '생물이 강이나 바다 바닥에 묻힌다'], ['쌓이기', '그 위로 모래와 진흙이 두껍게 쌓인다'], ['굳기', '오랜 시간에 걸쳐 단단한 돌이 된다'], ['드러나기', '땅이 솟아오르고 깎여 화석이 나타난다']]),
+    B.table('화석이 알려 주는 것', ['화석', '그곳의 옛 모습', '지금과 견주어 보기'], [['산호', '얕고 따뜻한 바다였다', '지금의 산호도 따뜻한 바다에 산다'], ['고사리', '따뜻하고 축축한 땅이었다', '지금의 고사리도 축축한 곳에서 자란다'], ['공룡 발자국', '공룡이 걸어 다닌 물가였다', '공룡은 지금 살지 않는다']]),
+    B.cmp('몸이 남은 화석, 흔적이 남은 화석', ['몸이 남았다', ['공룡 뼈', '조개껍데기', '나뭇잎']], ['흔적이 남았다', ['공룡 발자국', '새 발자국', '벌레가 기어간 자국']]),
+    B.ask('높은 산에서 조개 화석이 나왔다면, 그곳은 옛날에 어떤 곳이었을까?', '조개가 사는 곳을 떠올려 봅시다'),
+    B.quiz('확인 문제', '지층에 대한 설명으로 알맞은 것은?', ['위에 있는 층이 먼저 쌓였다', '아래에 있는 층이 먼저 쌓였다', '모든 층이 한꺼번에 쌓였다'], 2, '아래층이 먼저 쌓이고 그 위에 새로운 층이 쌓인다.'),
+    B.sum('오늘 배운 것', ['지층은 아래에 있는 층이 먼저 쌓였다', '화석은 묻히고, 쌓이고, 굳고, 드러나며 만들어진다', '화석을 보면 그곳의 옛 모습을 짐작할 수 있다'])
+  ]; },
+  breath: function () { return [
+    B.cover('사회정서교육', '잠깐, 숨 고르기', '2분 동안 내 몸에 귀 기울이기', '마음 돌보기'),
+    B.big('지금 숨은 <mark>어디에서</mark> 느껴지나요?', '코끝, 가슴, 배'),
+    B.steps('천천히 숨 쉬기', [['들이쉬기', '코로 넷을 센다'], ['머물기', '둘을 센다'], ['내쉬기', '입으로 여섯을 센다']]),
+    B.split('몸을 먼저 편하게', '등을 펴고 두 발을 바닥에 둔다.', 'lake', '고요한 호수 / calm lake', '안개 낀 호수에 배 한 척이 뜬 그림'),
+    B.ask('오늘 내 마음은 어떤 날씨인가요?', '맑음, 흐림, 바람, 비'),
+    B.cards('마음이 급해질 때', [['', '멈추기', '하던 일을 잠깐 놓는다'], ['', '이름 붙이기', '지금 기분을 한 낱말로 말한다'], ['', '고르기', '할 수 있는 일을 하나 고른다']]),
+    B.big('내쉬는 숨을 <span class="blank" data-answer="길게"></span> 하면<br>몸이 느슨해진다'),
+    B.act('짝과 나누기', '한 사람은 말하고 한 사람은 듣는다', '2분씩', '지금 기분을 담은 한 낱말'),
+    B.sum('기억할 것', ['들이쉬는 숨보다 내쉬는 숨을 길게', '기분에 이름을 붙이면 다루기 쉽다', '할 수 있는 일을 하나만 고른다'])
+  ]; },
+  debate: function () { return [
+    B.cover('국어 · 토론', '숙제, 꼭 필요할까?', '찬성과 반대로 나누어 토론하기', '중학교 국어'),
+    B.goals('오늘의 학습목표', ['논제에 맞는 주장과 근거를 들 수 있다', '상대의 주장을 듣고 반론할 수 있다']),
+    B.big('학교 숙제를 <mark>없애야 한다</mark>', '오늘의 논제'),
+    B.cmp('먼저 떠오르는 까닭', ['찬성', ['스스로 배울 시간이 생긴다', '집마다 도와줄 사람이 다르다', '쉬어야 다시 집중한다']], ['반대', ['배운 것을 되새길 수 있다', '스스로 공부하는 버릇이 든다', '모르는 곳을 찾게 된다']], 'VS'),
+    B.steps('토론의 차례', [['주장 펼치기', '주장과 근거를 말한다'], ['반론하기', '상대 근거의 빈틈을 묻는다'], ['주장 다지기', '반론에 답하고 정리한다']]),
+    B.vocab('토론에 쓰는 말', [['논제', '찬성과 반대로 나뉘는 토론 주제', '학교 숙제를 없애야 한다'], ['근거', '주장을 뒷받침하는 까닭', '조사 결과, 전문가의 말'], ['반론', '상대 주장의 빈틈을 짚는 말', '그 조사는 누구에게 물었나요?']]),
+    B.tally('토론하기 전, 내 생각은?', '찬성,반대'),
+    B.quiz('확인 문제', '주장을 뒷받침하는 까닭을 뜻하는 말은?', ['논제', '근거', '반론'], 2, '근거가 믿을 만해야 주장에 힘이 실린다.'),
+    B.sum('오늘 배운 것', ['논제는 찬성과 반대로 나뉘는 주제이다', '근거가 믿을 만해야 주장에 힘이 실린다', '반론은 잘 들어야 할 수 있다'])
+  ]; },
+  binary: function () { return [
+    B.cover('정보 · 자료의 표현', '0과 1로 말하기', '컴퓨터가 수와 그림을 나타내는 법', '중학교 정보'),
+    B.goals('오늘의 학습목표', ['이진수를 십진수로 바꿀 수 있다', '그림을 0과 1로 나타낼 수 있다']),
+    B.big('켜지면 <mark>1</mark>, 꺼지면 <mark>0</mark>'),
+    B.table('이진수 읽기', ['이진수', '계산', '십진수'], [['001', '1', '1'], ['011', '2 + 1', '3'], ['101', '4 + 1', '5'], ['111', '4 + 2 + 1', '7']]),
+    B.nums('1바이트의 크기', [[8, '비트', '0이나 1이 여덟 자리'], [256, '가지', '나타낼 수 있는 수']]),
+    B.split('하트를 0과 1로 그리면', '칠한 칸은 1, 빈칸은 0으로 적는다. 첫 줄은 01010이 된다.', 'heart', '0과 1로 그린 하트 / pixel heart', '칸마다 0과 1을 적은 하트 모눈 그림'),
+    B.steps('점으로 그림 그리기', [['칸 나누기', '모눈으로 자른다'], ['정하기', '칠한 칸은 1, 빈칸은 0'], ['옮겨 적기', '한 줄씩 차례로 쓴다']]),
+    B.quiz('확인 문제', '이진수 110은 십진수로 얼마일까?', ['3', '6', '110'], 2, '4 + 2 + 0 = 6이다.'),
+    B.sum('오늘 배운 것', ['컴퓨터는 0과 1로 자료를 나타낸다', '자리마다 1, 2, 4, 8로 커진다', '그림도 0과 1로 옮길 수 있다'])
+  ]; },
+  ai: function () { return [
+    B.cover('정보 · 인공지능', 'AI는 어떻게 배울까', '데이터에서 규칙을 찾는 기계', '고등학교 정보'),
+    B.ask('고양이와 강아지를 어떻게 구별하나요?', '말로 규칙을 적어 봅시다'),
+    B.big('규칙을 받지 않고 <mark>예시에서 찾아낸다</mark>'),
+    B.steps('기계가 배우는 순서', [['모으기', '이름표를 붙인 사진'], ['배우기', '닮은 점을 찾는다'], ['시험하기', '처음 보는 사진'], ['고치기', '틀린 만큼 조절한다']]),
+    B.chart('사진이 많을수록 잘 맞힌다', 'line', '%', [[58, '100장'], [71, '500장'], [83, '1천 장'], [92, '1만 장', 1]], '수업용 예시 자료'),
+    B.cmp('사람과 AI', ['사람', ['몇 번만 봐도 안다', '까닭을 말할 수 있다']], ['AI', ['수많은 예가 필요하다', '까닭을 알기 어렵다']]),
+    B.big('치우친 데이터로 배우면<br><mark>판단도 치우친다</mark>'),
+    B.quiz('확인 문제', '정답이 붙은 자료로 배우는 방법은?', ['지도 학습', '비지도 학습', '강화 학습'], 1, '정답을 함께 보여 주며 가르치는 방법이다.'),
+    B.sum('오늘 배운 것', ['AI는 예시에서 규칙을 찾는다', '좋은 데이터가 좋은 판단을 만든다', '결과를 믿기 전에 사람이 확인한다'])
+  ]; },
+  mondrian: function () { return [
+    B.cover('미술 · 추상 미술', '선과 색만 남긴 그림', '피트 몬드리안의 화면 읽기', '중학교 미술'),
+    B.goals('오늘의 학습목표', ['몬드리안 그림의 특징을 말할 수 있다', '선과 색면으로 나만의 화면을 구성할 수 있다']),
+    B.split('무엇을 그린 걸까', '곧은 선과 네모, 빨강과 노랑과 파랑만 남았다. 눈에 보이는 모습 대신 화면의 균형을 그렸다.', 'plane', '색면 구성 / color plane composition', '검은 선과 색면으로 나눈 화면 그림'),
+    B.line('몬드리안의 걸음', [['1872', '태어남', '네덜란드'], ['1917', '잡지 『데 스테일』', '새로운 미술을 알리다'], ['1930', '색면 구성', '빨강, 파랑, 노랑의 화면'], ['1944', '세상을 떠남', '미국 뉴욕']]),
+    B.cmp('같은 나무를 다르게 그리면', ['보이는 대로', ['굽은 가지', '초록과 갈색', '멀고 가까움']], ['꼭 남길 것만', ['가로선과 세로선', '세 가지 색', '평평한 화면']]),
+    B.steps('나만의 색면 만들기', [['선 긋기', '가로선과 세로선만 쓴다'], ['색 고르기', '세 색 가운데 두 색을 쓴다'], ['비우기', '절반 넘게 흰색으로 둔다'], ['이름 짓기', '어울리는 제목을 붙인다']]),
+    B.ask('색을 한 칸만 칠할 수 있다면 어디에 칠할까?', '화면이 어느 쪽으로 기우는지 살펴봅시다'),
+    B.quiz('확인 문제', '몬드리안이 즐겨 쓴 세 가지 색은?', ['빨강, 노랑, 파랑', '초록, 보라, 주황', '분홍, 하늘, 연두'], 1, '세 원색과 흰색, 검은색, 회색만 썼다.'),
+    B.sum('오늘 배운 것', ['가로선과 세로선으로 화면을 나누었다', '빨강, 노랑, 파랑만 골라 썼다', '크기와 자리를 달리해 균형을 잡았다'])
+  ]; },
+  price: function () { return [
+    B.cover('사회 · 시장과 가격', '가격은 누가 정할까?', '수요와 공급으로 보는 시장 가격', '중학교 사회'),
+    B.goals('오늘의 학습목표', ['수요 법칙과 공급 법칙을 설명할 수 있다', '표와 그래프에서 균형 가격을 찾을 수 있다', '가격이 달라지는 까닭을 사례로 말할 수 있다']),
+    B.table('떡볶이 한 그릇의 가격과 양', ['가격', '사려는 양', '팔려는 양', '시장의 모습'], [['1천 원', '100그릇', '20그릇', '모자라서 값이 오른다'], ['2천 원', '80그릇', '40그릇', '아직 모자란다'], ['3천 원', '60그릇', '60그릇', '남거나 모자라지 않는다'], ['4천 원', '40그릇', '80그릇', '남아서 값이 내린다']]),
+    B.multi('두 선은 3천 원에서 만난다', 'line', '그릇', '사려는 양,팔려는 양', [['100,20', '1천 원'], ['80,40', '2천 원'], ['60,60', '3천 원', 1], ['40,80', '4천 원'], ['20,100', '5천 원']], '수업용 예시 자료'),
+    B.vocab('꼭 알아야 할 낱말', [['수요량', '어떤 가격에서 사려고 하는 양', '값이 내리면 더 많이 산다'], ['공급량', '어떤 가격에서 팔려고 하는 양', '값이 오르면 더 많이 판다'], ['균형 가격', '사려는 양과 팔려는 양이 같은 가격', '떡볶이 한 그릇에 3천 원']]),
+    B.cmp('가격이 달라지는 까닭', ['수요가 달라질 때', ['소득이 늘거나 줄었다', '유행이 바뀌었다', '비슷한 물건의 값이 달라졌다']], ['공급이 달라질 때', ['재료 값이 올랐다', '새로운 기술이 나왔다', '날씨가 나빠 수확이 줄었다']]),
+    B.steps('기사로 연습하기', [['찾기', '가격이 달라진 물건을 기사에서 찾는다'], ['나누기', '수요와 공급 가운데 달라진 쪽을 고른다'], ['그리기', '선이 어느 쪽으로 옮겨 가는지 그린다'], ['쓰기', '까닭과 결과를 두 문장으로 쓴다']]),
+    B.quiz('확인 문제', '떡값이 올라 가게들이 떡볶이를 덜 만들면 떡볶이 가격은?', ['오른다', '내린다', '그대로이다'], 1, '공급이 줄면 같은 가격에서 물건이 모자라 가격이 오른다.'),
+    B.sum('오늘 배운 것', ['가격이 오르면 사려는 양은 줄고 팔려는 양은 는다', '두 양이 같아지는 가격이 균형 가격이다', '수요나 공급이 달라지면 가격도 달라진다'])
+  ]; },
+  together: function () { return [
+    B.cover('도덕 · 함께 사는 우리', '달라서 더 멋진 우리', '서로 다른 점을 존중하기', '초등 도덕'),
+    B.goals('오늘의 학습목표', ['사람마다 다른 점을 찾아 말할 수 있다', '다름을 존중하는 말과 행동을 할 수 있다']),
+    B.big('조각이 모두 같다면 <mark>조각보</mark>가 될 수 없다'),
+    B.venn('나와 내 친구', ['나', ['강아지가 좋다', '그림을 잘 그린다']], ['둘 다', ['축구를 한다']], ['친구', ['고양이가 좋다', '노래를 잘한다']]),
+    B.cards('이런 점이 달라요', [['chat', '쓰는 말', '집에서 쓰는 말이 다르다'], ['home', '사는 모습', '가족의 모습이 다르다'], ['heart', '좋아하는 것', '즐겨 먹는 음식이 다르다']]),
+    B.cmp('말을 바꿔 볼까요', ['상처 주는 말', ['왜 그렇게 먹어?', '그것도 몰라?']], ['존중하는 말', ['처음 보는 음식이네. 맛있어?', '내가 알려 줄까?']]),
+    B.act('우리 반 조각보 만들기', '한 사람이 한 조각씩 꾸민다', '15분', '모두의 조각을 이은 조각보'),
+    B.ox('확인 문제', '나와 다른 점은 고쳐 주어야 한다.', 'X', '다른 점은 틀린 점이 아니다. 있는 그대로 존중한다.'),
+    B.sum('오늘 배운 것', ['사람마다 말과 가족, 좋아하는 것이 다르다', '다른 점은 틀린 점이 아니다', '물어보고 귀 기울이면 가까워진다'])
+  ]; },
+  ibis: function () { return [
+    B.cover('환경 · 멸종 위기 생물', '따오기가 돌아왔다', '사라진 새를 다시 부른 사람들', '창의적 체험활동'),
+    B.full('우포늪 위를 나는 새', '따오기는 논과 습지에서 먹이를 찾는다.', 'ibis', '하늘을 나는 따오기 / crested ibis', '습지 위를 나는 따오기 그림'),
+    B.line('사라졌다가 돌아오기까지', [['1979', '사라짐', '이때를 끝으로 볼 수 없었다'], ['2008', '한 쌍이 오다', '중국에서 들여왔다'], ['2019', '하늘로', '우포늪에서 처음 놓아주었다'], ['2021', '새 생명', '야생에서 새끼가 태어났다']]),
+    B.cards('왜 사라졌을까', [['target', '사냥', '함부로 잡아 수가 줄었다'], ['alert', '농약', '먹이가 줄고 몸에 독이 쌓였다'], ['water', '습지', '쉬고 먹을 곳이 없어졌다']]),
+    B.nums('한 쌍에서 시작했다', [[2, '마리', '2008년에 들여온 따오기'], [40, '마리', '2019년에 처음 놓아준 따오기']], '출처: 환경부, 창녕군'),
+    B.steps('다시 놓아주기까지', [['기르기', '알을 까서 수를 늘린다'], ['훈련하기', '날기와 먹이 찾기를 익힌다'], ['놓아주기', '스스로 나가게 문을 연다'], ['지켜보기', '위치 추적기로 살핀다']]),
+    B.act('지켜 줘! 우리 지역 생물', '모둠이 한 종씩 맡는다', '조사 15분, 그리기 20분', '이름과 사는 곳, 지키는 법을 담은 포스터'),
+    B.quiz('확인 문제', '따오기를 처음 놓아준 곳은?', ['우포늪', '순천만', '천수만'], 1, '2019년에 경남 창녕의 우포늪에서 처음 놓아주었다.'),
+    B.sum('오늘 배운 것', ['사냥과 농약, 습지 감소로 따오기가 사라졌다', '한 쌍에서 시작해 수를 늘렸다', '살 곳을 지켜야 돌아온 생물이 살 수 있다'])
+  ]; },
+  mytime: function () { return [
+    B.cover('창의적 체험활동 · 시간 관리', '내 하루를 설계해요', '24시간을 나답게 쓰는 계획', '학급 활동'),
+    B.goals('오늘 할 일', ['내가 시간을 쓰는 모습을 살펴본다', '꼭 할 일의 순서를 정한다']),
+    B.ask('어제 가장 오래 한 일은 무엇인가요?', '몇 시간이었는지 떠올려 봅시다'),
+    B.chart('평일 하루는 이렇게 지나간다', 'pie', '시간', [[9, '잠', 1], [7, '학교'], [3, '공부'], [3, '놀기'], [2, '식사와 씻기']], '예시 자료'),
+    B.table('할 일을 네 칸으로 나누기', ['', '급한 일', '급하지 않은 일'], [['중요한 일', '내일까지 낼 숙제', '날마다 책 읽기'], ['덜 중요한 일', '친구 문자에 답하기', '재미로 보는 영상']]),
+    B.big('꼭 할 일은 <mark>세 가지</mark>만', '많으면 지키기 어렵다'),
+    B.steps('계획 세우기', [['적기', '할 일을 모두 쓴다'], ['고르기', '꼭 할 세 가지를 고른다'], ['넣기', '하루의 빈칸에 넣는다'], ['살피기', '자기 전에 지킨 것을 표시한다']]),
+    B.act('내일 계획 세우기', '혼자 세우고 짝에게 보여 준다', '10분', '할 일 세 가지가 든 하루 계획표'),
+    B.sum('기억할 것', ['시간을 쓴 모습부터 살펴본다', '중요한 일을 먼저 한다', '자기 전에 지킨 것을 표시한다'])
+  ]; },
+  weather: function () { return [
+    B.cover('영어 · 날씨 말하기', 'How\'s the weather?', '날씨를 묻고 답하기', '초등 영어'),
+    B.goals('오늘의 학습목표', ['날씨를 묻는 말을 알아들을 수 있다', 'It\'s ___. 으로 날씨를 말할 수 있다']),
+    B.cards('It\'s ___.', [['sun', 'sunny', '맑아요'], ['cloud', 'cloudy', '구름이 많아요'], ['water', 'rainy', '비가 와요']]),
+    B.big('How\'s the <mark>weather</mark>?', '날씨가 어때요?'),
+    B.split('Look at the sky!', 'It\'s sunny. Let\'s go outside.', 'sea', '맑은 하늘과 바다 / sunny sky and sea', '해와 구름이 뜬 바다 그림', 'left'),
+    B.cmp('날씨에 맞는 말', ['It\'s rainy.', ['Take your umbrella.', '우산을 챙겨요']], ['It\'s snowy.', ['Let\'s make a snowman.', '눈사람을 만들어요']]),
+    B.act('날씨 알림이 놀이', '한 사람이 창밖을 보고 말해요', '5분', 'It\'s ___. 세 문장'),
+    B.quiz('확인 문제', '\'비가 와요\'를 뜻하는 말은?', ['It\'s sunny.', 'It\'s rainy.', 'It\'s cloudy.'], 2, 'rainy는 비가 온다는 뜻이에요.'),
+    B.sum('오늘 배운 것', ['How\'s the weather? 로 날씨를 묻는다', 'It\'s sunny. 로 대답한다', 'sunny · cloudy · rainy · snowy'])
+  ]; },
+  career: function () { return [
+    B.cover('진로 · 나를 알기', '나에게 맞는 일 찾기', '흥미와 강점에서 출발하는 진로 탐색', '중학교 진로와 직업'),
+    B.goals('오늘의 학습목표', ['내 흥미와 강점을 찾아 말할 수 있다', '관심 있는 직업을 조사해 정리할 수 있다']),
+    B.ask('시간 가는 줄 모르고 한 일이 있나요?', '작은 일이어도 좋으니 떠올려 봅시다'),
+    B.map('여섯 가지 흥미 유형', '나의 흥미', ['현실형', '탐구형', '예술형', '사회형', '진취형', '관습형']),
+    B.table('유형마다 즐거운 일', ['유형', '즐거운 일', '어울리는 직업의 예'], [['현실형', '손과 도구로 만들기', '정비사, 요리사'], ['탐구형', '궁금한 것을 파고들기', '연구원, 의사'], ['예술형', '느낌을 표현하기', '디자이너, 작가'], ['사회형', '다른 사람을 돕기', '교사, 상담사']]),
+    B.steps('직업 조사하기', [['고르기', '마음 가는 직업을 하나 고른다'], ['찾기', '하는 일과 준비 과정을 찾는다'], ['묻기', '그 일을 하는 사람에게 묻는다'], ['모으기', '한 장으로 정리해 꽂아 둔다']]),
+    B.act('나의 진로 파일 만들기', '짝의 강점을 세 가지 적어 준다', '12분', '강점 세 가지와 관심 직업 하나'),
+    B.quiz('확인 문제', '가르치고 돕는 일을 좋아하는 유형은?', ['현실형', '사회형', '관습형'], 2, '사회형은 다른 사람을 돕고 함께 일하기를 즐긴다.'),
+    B.sum('오늘 배운 것', ['흥미와 강점에서 진로가 시작된다', '흥미 유형은 여섯 가지로 나눌 수 있다', '조사한 직업은 한 장으로 정리한다'])
+  ]; },
+  colors: function () { return [
+    B.cover('미술 · 색의 성질', '색에도 온도가 있을까?', '따뜻한 색과 차가운 색', '초등 미술'),
+    B.goals('오늘의 학습목표', ['따뜻한 색과 차가운 색을 나눌 수 있다', '느낌에 어울리는 색을 골라 칠할 수 있다']),
+    B.split('섞으면 새 색이 된다', '빨강과 노랑을 섞으면 주황, 노랑과 파랑을 섞으면 초록이 된다.', 'palette', '팔레트와 붓 / paint palette', '여러 색 물감을 짠 팔레트와 붓 그림'),
+    B.cmp('차가운 색과 따뜻한 색', ['차가운 색', ['파랑, 남색, 청록', '물과 얼음이 떠오른다', '멀리 있어 보인다']], ['따뜻한 색', ['빨강, 주황, 노랑', '불과 해가 떠오른다', '가까이 있어 보인다']]),
+    B.cards('색의 세 가지 성질', [['sun', '색상', '빨강, 파랑처럼 색을 구별하는 이름'], ['bulb', '명도', '밝고 어두운 정도'], ['water', '채도', '맑고 탁한 정도']]),
+    B.big('마주 보는 색은 서로를 <mark>또렷하게</mark> 만든다', '보색 대비'),
+    B.act('온도가 느껴지는 그림', '한 장은 따뜻하게, 한 장은 차갑게', '20분', '같은 풍경을 그린 그림 두 장'),
+    B.quiz('확인 문제', '차가운 색끼리 모인 것은?', ['빨강, 주황', '파랑, 남색', '노랑, 빨강'], 2, '파랑과 남색은 물이나 얼음을 떠올리게 한다.'),
+    B.sum('오늘 배운 것', ['색에 따라 따뜻하거나 차갑게 느껴진다', '색상, 명도, 채도로 색을 설명한다', '보색을 나란히 두면 또렷해 보인다'])
+  ]; },
+  percent: function () { return [
+    B.cover('수학 · 비율과 백분율', '할인된 값 구하기', '백분율로 장바구니 계산하기', '초등 수학'),
+    B.goals('오늘의 학습목표', ['비율을 백분율로 나타낼 수 있다', '할인율을 이용해 파는 값을 구할 수 있다']),
+    B.table('전단지에서 찾은 물건', ['물건', '원래 값', '할인율', '깎아 주는 값'], [['필통', '8,000원', '25%', '2,000원'], ['공책 묶음', '5,000원', '10%', '500원'], ['운동화', '40,000원', '30%', '12,000원'], ['모자', '15,000원', '20%', '3,000원']]),
+    B.steps('15,000원 모자를 20% 할인하면', [['비율로 바꾸기', '20% = 20/100 = 0.2'], ['깎는 값 구하기', '15,000 × 0.2 = 3,000원'], ['파는 값 구하기', '15,000 − 3,000 = 12,000원']]),
+    B.cmp('두 가지 방법', ['깎는 값을 빼기', ['15,000 × 0.2 = 3,000', '15,000 − 3,000 = 12,000']], ['남는 비율로 곱하기', ['100% − 20% = 80%', '15,000 × 0.8 = 12,000']]),
+    B.quiz('문제 1', '40,000원짜리 운동화를 30% 할인할 때 파는 값은?', ['12,000원', '28,000원', '37,000원'], 2, '남는 비율은 70%이므로 40,000 × 0.7 = 28,000원이다.'),
+    B.short('문제 2', '8,000원짜리 필통을 6,000원에 샀다. 할인율은 몇 %일까?', '깎은 값은 2,000원이고 2,000 ÷ 8,000 = 0.25이므로 25%이다.'),
+    B.act('할인 전단지 만들기', '물건 세 가지의 값과 할인율을 정한다', '15분', '다른 모둠이 풀 수 있는 전단지 한 장'),
+    B.sum('오늘 배운 것', ['백분율은 기준을 100으로 볼 때의 비율이다', '깎는 값은 원래 값에 할인율을 곱해 구한다', '남는 비율을 곱하면 파는 값이 바로 나온다'])
+  ]; },
+  hello: function () { return [
+    B.cover('세계 시민 · 여러 나라의 문화', '지구 한 바퀴, 안녕!', '다섯 나라의 인사말 배우기', '세계 시민 교육'),
+    B.goals('오늘의 학습목표', ['여러 나라의 인사말을 세 가지 넘게 말할 수 있다', '인사에 담긴 문화를 존중할 수 있다']),
+    B.table('다섯 나라의 인사말', ['나라', '인사말', '읽기'], [['프랑스', 'Bonjour', '봉주르'], ['멕시코', 'Hola', '올라'], ['인도', 'Namaste', '나마스테'], ['케냐', 'Jambo', '잠보'], ['베트남', 'Xin chào', '신짜오']]),
+    B.split('같은 시각, 다른 하루', '서울이 아침 9시일 때 파리는 한밤중이다. 해가 뜨는 때가 곳마다 다르기 때문이다.', 'globe', '지구와 비행기 / globe and airplane', '말풍선이 뜬 지구 둘레를 비행기가 도는 그림', 'left'),
+    B.cards('몸으로 하는 인사', [['users', '악수', '손을 맞잡고 가볍게 흔든다'], ['heart', '합장', '두 손을 모으고 고개를 숙인다'], ['chat', '볼 인사', '뺨을 가볍게 맞댄다']]),
+    B.steps('인사 카드 만들기', [['고르기', '나라를 하나 정한다'], ['찾기', '인사말과 뜻을 조사한다'], ['꾸미기', '그 나라의 무늬를 그린다'], ['나누기', '인사말로 서로 인사한다']]),
+    B.big('인사는 여행의 <mark>첫 낱말</mark>이다'),
+    B.quiz('확인 문제', '멕시코에서 쓰는 인사말은?', ['Hola', 'Bonjour', 'Namaste'], 1, '멕시코에서는 스페인어를 쓴다. Hola는 올라라고 읽는다.'),
+    B.sum('오늘 배운 것', ['나라마다 인사말과 몸짓이 다르다', '인사에는 존중하는 마음이 담겨 있다', '먼저 그 나라 말로 인사해 본다'])
+  ]; },
+  ten: function () { return [
+    B.cover('수학 · 1학년', '10이 되는 짝꿍', '10을 모으고 가르기', '1학년 수학'),
+    B.goals('오늘 배울 것', ['더해서 10이 되는 두 수를 찾아요', '10을 두 수로 갈라요']),
+    B.big('7과 3이 만나면 <mark>10</mark>'),
+    B.chart('블록 열 개를 갈라요', 'ratio', '개', [[7, '쌓은 블록', 1], [3, '남은 블록']]),
+    B.table('10이 되는 짝꿍', ['앞의 수', '뒤의 수', '모으면'], [['9', '1', '10'], ['8', '2', '10'], ['7', '3', '10'], ['6', '4', '10'], ['5', '5', '10']]),
+    B.steps('블록으로 해 봐요', [['쌓기', '열 개를 쌓아요'], ['나누기', '둘로 나누어요'], ['말하기', '두 수를 말해요']]),
+    B.ask('블록 10개 가운데 4개를 숨겼어요. 몇 개가 보일까요?', '남은 블록을 세어 봅시다'),
+    B.quiz('확인 문제', '8과 짝꿍인 수는?', ['1', '2', '3'], 2, '8과 2를 모으면 10이 돼요.'),
+    B.sum('오늘 배운 것', ['7과 3은 10이 되는 짝꿍이다', '10은 여러 방법으로 가를 수 있다', '짝꿍 수를 알면 셈이 빨라진다'])
+  ]; },
+  sillok: function () { return [
+    B.cover('한국사 · 조선의 기록 문화', '임금도 볼 수 없던 기록', '조선왕조실록은 어떻게 쓰였을까', '고등학교 한국사'),
+    B.goals('오늘의 학습목표', ['실록이 만들어지는 과정을 순서대로 설명할 수 있다', '사관의 독립성이 가지는 뜻을 말할 수 있다', '실록을 지켜 낸 노력을 평가할 수 있다']),
+    B.src('태종 4년, 사냥터에서', '임금이 사냥하다가 말에서 떨어졌으나 다치지는 않았다. 좌우를 돌아보며 “사관이 알게 하지 말라.” 하였다.', '『태종실록』 태종 4년 2월 8일 (현대어 풀이)'),
+    B.steps('실록을 만드는 과정', [['사초', '사관이 날마다 보고 들은 일을 적는다'], ['실록청', '임금이 세상을 떠나면 임시 관청을 연다'], ['편찬', '사초와 시정기를 모아 여러 번 다듬는다'], ['보관', '여러 사고에 나누어 둔다']]),
+    B.nums('조선왕조실록의 크기', [[25, '대', '태조부터 철종까지'], [472, '년', '기록한 기간'], [888, '책', '모두 1,893권']], '출처: 국가기록원'),
+    B.table('실록을 지킨 사고', ['시기', '사고가 있던 곳', '있었던 일'], [['임진왜란 전', '춘추관, 충주, 성주, 전주', '네 곳에 나누어 보관했다'], ['임진왜란 때', '전주', '전주본만 남아 내장산으로 옮겼다'], ['임진왜란 뒤', '태백산, 오대산, 정족산 등', '깊은 산속에 사고를 새로 지었다']]),
+    B.cmp('실록과 승정원일기', ['실록', ['임금이 세상을 떠난 뒤에 엮었다', '사관의 평가가 들어 있다']], ['승정원일기', ['날마다 있었던 일을 적었다', '임금의 말과 행동이 자세하다']]),
+    B.quiz('확인 문제', '임진왜란 때 불타지 않고 남은 실록은 어느 사고의 것인가?', ['춘추관', '충주', '전주'], 3, '전주 사고의 실록만 남아 이를 바탕으로 다시 찍어 냈다.'),
+    B.sum('오늘 배운 것', ['사관이 쓴 사초는 임금도 볼 수 없었다', '임금이 세상을 떠난 뒤에 실록을 엮었다', '네 사고 가운데 전주본만 임진왜란을 견뎠다'])
+  ]; },
+  order: function () { return [
+    B.cover('영어 · 음식 주문하기', 'What would you like?', '주문하고 주문받기', '초등 영어'),
+    B.goals('오늘의 학습목표', ['무엇을 먹을지 묻는 말에 답할 수 있다', 'I\'d like ___, please. 로 주문할 수 있다']),
+    B.vocab('오늘의 표현', [['I\'d like', '~을 원해요', 'I\'d like a sandwich.'], ['please', '부탁할 때 붙이는 말', 'Orange juice, please.'], ['Here you are', '여기 있어요', 'Here you are. Enjoy!']]),
+    B.table('Today\'s menu', ['menu', '뜻', 'price'], [['sandwich', '샌드위치', '4,500원'], ['salad', '샐러드', '5,000원'], ['orange juice', '오렌지 주스', '3,000원'], ['hot chocolate', '핫초콜릿', '3,500원']]),
+    B.split('Can I help you?', 'I\'d like a sandwich and orange juice, please.', 'cafe', '샌드위치와 주스 / sandwich and juice', '접시에 담은 샌드위치와 오렌지 주스 그림'),
+    B.cmp('누가 하는 말일까', ['점원', ['What would you like?', 'Here you are.']], ['손님', ['I\'d like a salad.', 'Thank you.']]),
+    B.act('우리 반 카페', '점원과 손님을 번갈아 맡는다', '10분', '주문 세 번 받아 적기'),
+    B.quiz('확인 문제', '음식을 주문할 때 쓰는 말은?', ['I\'d like a salad, please.', 'How are you today?', 'Where is the bank?'], 1, 'I\'d like ___, please. 로 원하는 음식을 말한다.'),
+    B.sum('오늘 배운 것', ['What would you like? 로 주문을 묻는다', 'I\'d like ___, please. 로 주문한다', '건네줄 때는 Here you are. 라고 한다'])
+  ]; }
+};
+
+/* ── 검수용: 모든 장 형식과 위젯 (topic=qa) ── */
+function QA() { return [
+  B.cover('과학 · 물의 여행', '물은 어디에서 와서 어디로 갈까?', '모든 장 형식을 한 번씩 보는 검수용 덱', '5학년 과학'),
+  sec('layout-agenda', '<h2>오늘 수업 순서</h2><ol class="agenda"><li aria-current="step">물의 세 가지 모습</li><li>물이 도는 길</li><li>우리가 쓰는 물</li><li>확인 문제</li></ol>'),
+  B.goals('오늘의 학습목표', ['물의 순환 과정을 차례대로 설명할 수 있다', '물의 순환이 생활에 주는 영향을 말할 수 있다', '물을 아끼는 방법을 실천할 수 있다']),
+  B.part('01', '물의 세 가지 모습', '얼음, 물, 수증기'),
+  B.big('물은 사라지지 않고 <mark class="draw">모습을 바꾸며</mark> 돈다', '물의 순환'),
+  B.ask('컵에 담아 둔 물은 왜 줄어들까?', '며칠 뒤 컵을 살펴본 경험을 떠올려 봅시다'),
+  B.cards('물의 세 가지 상태', [['water', '액체', '흐르고, 담는 그릇에 따라 모양이 바뀐다'], ['cloud', '기체', '수증기는 눈에 보이지 않는다'], ['star', '고체', '얼음은 모양이 일정하다'], ['sun', '상태 변화', '열을 얻거나 잃으면 상태가 바뀐다']]),
+  B.cmp('증발과 끓음', ['증발', ['물 표면에서 일어난다', '천천히 일어난다', '온도와 상관없이 일어난다']], ['끓음', ['물속에서도 일어난다', '빠르게 일어난다', '100 ℃에서 일어난다']], '↔'),
+  B.steps('물이 도는 길', [['증발', '바닷물이 수증기가 된다'], ['응결', '수증기가 모여 구름이 된다'], ['강수', '비나 눈이 되어 내린다'], ['이동', '강을 따라 바다로 간다']]),
+  B.line('물과 사람의 역사', [['기원전', '우물과 수로', '물을 끌어와 농사를 지었다'], ['1908', '서울의 수돗물', '뚝도 정수장에서 수돗물을 보내기 시작했다'], ['오늘', '정수와 재이용', '쓴 물을 깨끗이 해 다시 쓴다']]),
+  B.table('물의 상태 비교', ['상태', '모양', '부피', '예'], [['고체', '일정하다', '일정하다', '얼음, 눈'], ['액체', '그릇에 따라 변한다', '일정하다', '물, 비'], ['기체', '일정하지 않다', '일정하지 않다', '수증기']]),
+  B.split('구름은 작은 물방울이다', '수증기가 높이 올라가 차가워지면 작은 물방울이나 얼음 알갱이가 된다. 이것이 모여 구름이 된다.', 'sea', '구름과 바다, clouds over the sea', '바다 위의 구름', 'left'),
+  sec('layout-media', '<h2>바다에서 시작하는 물의 여행</h2>' + slot('field', '강과 들판, river', '들판을 흐르는 강') + '<p>빗물은 강을 따라 다시 바다로 간다</p>'),
+  sec('layout-gallery', '<h2>물을 만나는 세 곳</h2><div class="gallery"><div class="shot">' + slot('sea', '바다', '바다') + '<p>바다</p></div><div class="shot">' + slot('field', '강', '강') + '<p>강</p></div><div class="shot">' + slot('', '호수, lake', '호수') + '<p>호수</p></div></div>'),
+  B.full('비가 내린 뒤의 숲', '땅에 스민 빗물은 지하수가 된다', 'leaf', '비 온 뒤 숲, forest after rain', '비 온 뒤의 숲'),
+  B.nums('지구의 물', [['97', '%', '바닷물'], ['3', '%', '민물']], '출처: [확인 필요]'),
+  B.chart('하루에 쓰는 물', 'bar', 'L', [[45, '변기', 1], [40, '씻기'], [35, '빨래'], [30, '부엌']], '예시 자료'),
+  B.chart('달마다 내린 비의 양', 'column', 'mm', [[20, '1월'], [35, '3월'], [100, '5월'], [390, '7월', 1], [170, '9월'], [50, '11월']], '예시 자료'),
+  sec('layout-chart', '<h2>얼음을 가열할 때의 온도</h2><div class="chart" data-type="line" data-unit="℃" data-series="실험 1,실험 2"><div class="bar" data-value="-10,-6" data-label="0분"></div><div class="bar" data-value="0,0" data-label="2분"></div><div class="bar hl" data-value="0,0" data-label="4분"></div><div class="bar" data-value="18,12" data-label="6분"></div><div class="bar" data-value="42,30" data-label="8분"></div><div class="bar" data-value="70,52" data-label="10분"></div></div><small class="credit">예시 자료</small>'),
+  B.chart('지구의 물은 어디에 있을까', 'ratio', '%', [[97, '바닷물'], [2, '빙하'], [1, '지하수와 강']], '예시 자료'),
+  B.chart('우리 반이 좋아하는 날씨', 'pie', '명', [[12, '맑음'], [8, '비'], [6, '눈'], [4, '흐림']], '예시 자료'),
+  B.quote('흐르는 물은 썩지 않는다.', '속담'),
+  B.map('물이 하는 일', '물', ['마신다', '씻는다', '기른다', '만든다', '나른다']),
+  sec('layout-mindmap', '<h2>물은 돌고 돈다</h2><div class="map cycle"><div class="center">물의 순환</div><div class="branch">증발</div><div class="branch">응결</div><div class="branch">강수</div><div class="branch">이동</div></div>'),
+  sec('layout-venn', '<h2>비와 눈</h2><div class="venn"><div class="set a"><h3>비</h3><ul><li>액체</li><li>따뜻할 때</li></ul></div><div class="overlap"><h3>공통</h3><ul><li>구름에서 내린다</li></ul></div><div class="set b"><h3>눈</h3><ul><li>고체</li><li>추울 때</li></ul></div></div>'),
+  B.vocab('오늘의 낱말', [['증발', '액체가 표면에서 기체로 변하는 것', '젖은 빨래가 마른다'], ['응결', '기체가 액체로 변하는 것', '찬 컵에 물방울이 맺힌다']]),
+  sec('layout-activity', '<h2>물의 여행 지도 그리기</h2><div class="activity"><div class="role">모둠 넷이 한 장면씩 맡는다</div><div class="time">10분</div><div class="output">모둠 지도 한 장</div></div><div class="timer" data-sec="600"></div>'),
+  B.quiz('확인 문제 1', '수증기가 물방울로 변하는 것은?', ['증발', '응결', '강수'], 2, '기체인 수증기가 액체인 물방울로 변하는 것이 응결이다.'),
+  sec('layout-exit', '<h2>확인 문제 2</h2><div class="quiz ox" data-answer="X"><p class="q">수증기는 눈에 보인다.</p><p class="why">수증기는 기체라서 눈에 보이지 않는다.</p></div>'),
+  sec('layout-exit', '<h2>확인 문제 3</h2><div class="quiz initials" data-answer="증발" data-hint="ㅈㅂ"><p class="q">물이 표면에서 수증기로 변하는 것</p><p class="why">젖은 빨래가 마르는 것도 증발이다.</p></div>'),
+  sec('layout-statement', '<p class="big">구름은 작은 <span class="blank" data-answer="물방울"></span>이 모인 것이다</p>'),
+  sec('', '<h2>누가 발표할까요</h2><div class="picker" data-min="1" data-max="28"></div>'),
+  B.tally('물을 아끼려면 무엇부터?', '양치 컵 쓰기,빨래 모아 하기,샤워 짧게'),
+  sec('', '<h2>더 알아보기</h2><div class="qr" data-url="https://ko.wikipedia.org/wiki/물의_순환"></div>'),
+  B.code('되풀이를 코드로 쓰면', 'python', 'for day in range(3):\n    print("증발 → 응결 → 강수")'),
+  B.sum('오늘 배운 것', ['물은 증발, 응결, 강수를 되풀이하며 돈다', '구름은 작은 물방울이 모인 것이다', '지구의 물은 대부분 바닷물이다']),
+  sec('layout-next', '<h2>다음 시간에는</h2><p>물을 깨끗하게 하는 방법을 알아봅니다.</p>'),
+  sec('layout-refs', '<h2>참고자료</h2><ul class="refs"><li>초등학교 과학 교과서</li><li>기상청 날씨누리</li></ul>'),
+  /* 새 형식은 맨 끝에 더한다 (앞 장의 번호가 바뀌지 않게) */
+  sec('layout-chart', '<h2>여름에 덥고 비가 많이 온다</h2><div class="chart" data-type="combo" data-unit="mm,℃" data-series="강수량,기온"><div class="bar" data-value="17,-2" data-label="1월"></div><div class="bar" data-value="28,1" data-label="2월"></div><div class="bar" data-value="37,6" data-label="3월"></div><div class="bar" data-value="73,13" data-label="4월"></div><div class="bar" data-value="104,18" data-label="5월"></div><div class="bar" data-value="130,23" data-label="6월"></div><div class="bar hl" data-value="414,25" data-label="7월"></div><div class="bar" data-value="348,26" data-label="8월"></div><div class="bar" data-value="142,22" data-label="9월"></div><div class="bar" data-value="52,15" data-label="10월"></div><div class="bar" data-value="51,8" data-label="11월"></div><div class="bar" data-value="23,0" data-label="12월"></div></div><small class="credit">예시 자료 (어림값)</small>'),
+  sec('layout-exit', '<h2>확인 문제 4</h2><div class="quiz short"><p class="q">젖은 빨래가 흐린 날보다 맑은 날에 잘 마르는 까닭은?</p><p class="why">기온이 높고 공기가 건조하면 증발이 빨리 일어난다.</p></div>')
+]; }
+
+/* ── 시험용: 글을 한도까지 채운 덱 (topic=max). 자료가 길어도 깨지지 않는지 본다 ── */
+function MAX() { return [
+  B.cover('통합사회 · 시장경제와 지속가능한 발전', '가격은 누가 정할까? 수요와 공급이 만나는 곳', '사는 사람과 파는 사람의 선택이 모여 시장 가격이 정해지는 과정을 알아본다', '한빛고등학교 1학년 · 통합사회 · 3단원'),
+  sec('layout-agenda', '<h2>오늘 수업은 이런 차례로 진행한다</h2><ol class="agenda"><li>지난 시간에 배운 내용 떠올리기</li><li aria-current="step">수요 법칙과 공급 법칙 이해하기</li><li>그래프에서 균형 가격 찾아보기</li><li>실제 사례로 가격 변동 설명하기</li><li>모둠별로 신문 기사 분석하기</li><li>확인 문제 풀고 정리하기</li></ol>'),
+  B.goals('오늘의 학습목표', ['수요와 공급의 뜻을 알고, 가격이 변할 때 수요량과 공급량이 어떻게 달라지는지 설명할 수 있다', '수요 곡선과 공급 곡선을 그려 균형 가격과 균형 거래량을 찾을 수 있다', '가격 변동의 원인을 실생활의 사례와 자료를 바탕으로 분석하고 발표할 수 있다']),
+  B.part('02', '수요와 공급이 만나 균형을 이룬다', '사는 사람과 파는 사람의 생각이 같아지는 지점은 어디일까'),
+  B.big('시장 가격은 사려는 양과 팔려는 양이 <mark class="draw">같아지는 곳</mark>에서 정해진다', '애덤 스미스는 이를 보이지 않는 손이라고 불렀다'),
+  B.ask('여름에 아이스크림을 찾는 사람이 늘어나는데도 가격이 크게 오르지 않는 까닭은 무엇일까?', '만드는 회사의 수와 한 해 동안 만들어 두는 양을 함께 떠올려 봅시다'),
+  B.cards('시장에서 가격이 하는 네 가지 일', [['chart', '신호 전달', '무엇이 부족하고 무엇이 남는지 모두에게 알려 준다'], ['users', '자원 배분', '꼭 필요한 곳으로 물건과 일손이 흘러가게 한다'], ['scale', '경제적 유인', '더 만들거나 덜 쓰도록 사람들의 행동을 이끈다'], ['target', '균형의 회복', '남거나 모자랄 때 다시 균형을 찾아가게 한다']]),
+  sec('layout-cards', '<h2>가격을 바꾸는 세 가지 까닭</h2><div class="cards"><div class="card"><h3>소득의 변화</h3><p>소득이 늘면 같은 가격에도 더 많이 사려고 하므로 수요가 늘어난다. 다만 소득이 늘 때 오히려 덜 찾는 물건도 있다.</p></div><div class="card"><h3>생산 비용의 변화</h3><p>원료 값이나 임금이 오르면 같은 가격에 팔려는 양이 줄어 공급이 줄어든다.</p></div><div class="card"><h3>관련된 물건의 가격</h3><p>대신 쓸 수 있는 물건의 가격이 오르면 이 물건을 찾는 사람이 늘어난다.</p></div></div>'),
+  B.cmp('수요의 변화와 수요량의 변화', ['수요의 변화', ['가격이 아닌 다른 조건이 달라져 생긴다', '수요 곡선 자체가 오른쪽이나 왼쪽으로 옮겨 간다', '소득, 기호, 인구, 관련 상품의 가격이 원인이다']], ['수요량의 변화', ['그 상품의 가격이 달라져 생긴다', '수요 곡선 위의 점이 곡선을 따라 움직인다', '다른 조건은 모두 그대로라고 본다']], 'VS'),
+  B.steps('균형 가격을 찾는 다섯 단계', [['표 읽기', '가격마다 사려는 양과 팔려는 양을 확인한다'], ['점 찍기', '세로축은 가격, 가로축은 수량으로 둔다'], ['곡선 잇기', '수요는 아래로, 공급은 위로 이어진다'], ['교점 찾기', '두 곡선이 만나는 곳을 표시한다'], ['뜻 풀기', '균형 가격과 거래량을 문장으로 쓴다']]),
+  B.line('우리나라 물가 정책의 흐름', [['1945', '광복과 물가 폭등', '생산이 줄고 돈이 많이 풀려 물가가 뛰었다'], ['1962', '경제 개발 계획', '정부가 주요 물품의 가격을 관리했다'], ['1973', '1차 석유 파동', '원유 값이 올라 모든 물가가 함께 올랐다'], ['1997', '외환 위기', '환율이 뛰어 수입품의 가격이 크게 올랐다'], ['2008', '세계 금융 위기', '소비가 얼어붙고 환율이 다시 올랐다'], ['2020', '감염병의 확산', '물건의 이동이 막혀 공급이 줄어들었다']]),
+  B.table('가격에 따라 달라지는 사과의 수요량과 공급량', ['사과 한 상자 가격', '사려는 양(수요량)', '팔려는 양(공급량)', '시장에서 벌어지는 일'], [['1만 원', '500상자', '100상자', '물건이 모자라 가격이 오른다'], ['2만 원', '400상자', '200상자', '아직 모자라 가격이 더 오른다'], ['3만 원', '300상자', '300상자', '남거나 모자라지 않는 균형 상태'], ['4만 원', '200상자', '400상자', '물건이 남아 가격이 내려간다'], ['5만 원', '100상자', '500상자', '많이 남아 가격이 크게 내려간다']]),
+  B.split('새벽 도매 시장에서는 경매로 가격이 정해진다', '새벽마다 전국에서 올라온 채소와 과일을 두고 중도매인들이 값을 부른다. 물건이 적게 들어온 날에는 값이 빠르게 오르고, 풍년이 들어 물건이 넘치는 날에는 값이 내려간다. 수요와 공급이 만나는 모습을 눈으로 볼 수 있는 곳이다.', 'field', '새벽 농산물 도매 시장 경매, wholesale market auction', '새벽 도매 시장의 경매 모습', 'right'),
+  B.split('태풍이 지나간 뒤 과일값이 오르는 까닭', '<ul><li>수확을 앞둔 과일이 떨어져 팔 수 있는 양이 줄어든다</li><li>사려는 사람의 수는 그대로이므로 물건이 모자란다</li><li>모자란 만큼 가격이 오르고, 일부는 다른 과일을 찾는다</li><li>이듬해 새로 심은 나무가 자라면 공급이 다시 늘어난다</li></ul>', 'leaf', '태풍 피해를 입은 과수원, orchard after typhoon', '태풍이 지나간 과수원', 'left').replace('<p><ul>', '<ul>').replace('</ul></p>', '</ul>'),
+  sec('layout-media', '<h2>농산물 도매 시장의 하루는 새벽 두 시에 시작된다</h2>' + slot('sea', '도매 시장의 새벽, market at dawn', '새벽의 도매 시장') + '<p>전국에서 올라온 채소와 과일이 경매를 거쳐 아침이면 동네 가게에 놓인다</p>'),
+  B.gal('시장의 네 가지 모습', [['sea', '사람이 모여 직접 사고파는 전통 시장'], ['field', '큰 건물 안에 물건을 모아 둔 대형 할인점'], ['leaf', '화면을 보며 사고파는 온라인 시장'], ['', '회사의 지분을 사고파는 주식 시장']]),
+  B.full('새벽 두 시, 농산물 시장에 불이 켜진다', '전국에서 모인 채소와 과일의 오늘 가격이 이곳에서 정해진다', 'night', '새벽 시장의 불빛, night market lights', '불이 켜진 새벽 시장'),
+  B.nums('사과 가격은 얼마나 달라졌을까', [['30000', '원', '한 상자의 균형 가격 (수요량과 공급량이 같은 값)'], ['300', '상자', '균형 가격에서 하루에 사고파는 양'], ['45.5', '%', '태풍이 지나간 뒤 한 달 동안 오른 비율']], '출처: 수업용 예시 자료 (실제 통계가 아님)'),
+  B.chart('과일마다 한 상자의 가격이 다르다', 'bar', '원', [[62000, '샤인머스캣', 1], [48000, '복숭아(황도)'], [41000, '사과(부사)'], [38000, '배(신고)'], [32000, '감귤(노지)'], [29000, '단감'], [24000, '참외'], [18000, '수박(한 통)']], '출처: 수업용 예시 자료'),
+  B.chart('사과 가격은 추석 앞에서 가장 높다', 'column', '원', [[28000, '5월'], [30000, '6월'], [34000, '7월'], [41000, '8월'], [52000, '9월', 1], [37000, '10월'], [31000, '11월'], [29000, '12월']], '출처: 수업용 예시 자료'),
+  sec('layout-chart', '<h2>세 과일의 가격은 서로 다르게 움직인다</h2><div class="chart" data-type="line" data-unit="원" data-series="사과(부사),배(신고),감귤(노지)">' + [[31000, 42000, 25000], [32000, 43000, 24000], [33000, 41000, 27000], [34000, 40000, 31000], [33000, 41000, 36000], [35000, 43000, 41000], [38000, 46000, 44000], [44000, 52000, 45000], [52000, 58000, 42000], [39000, 45000, 30000], [33000, 40000, 22000], [31000, 39000, 20000]].map(function (v, i) { return '<div class="bar' + (i === 8 ? ' hl' : '') + '" data-value="' + v.join(',') + '" data-label="' + (i + 1) + '월"></div>'; }).join('') + '</div><small class="credit">출처: 수업용 예시 자료</small>'),
+  B.chart('한 달 용돈을 어디에 가장 많이 쓸까', 'ratio', '%', [[38, '간식과 음료', 1], [24, '친구와 문화생활'], [17, '교통비'], [13, '저축'], [8, '학용품과 책']], '출처: 우리 반 설문 (예시)'),
+  B.chart('우리 반이 자주 가는 시장', 'pie', '명', [[11, '온라인 쇼핑몰', 1], [7, '편의점'], [5, '대형 할인점'], [4, '동네 가게'], [3, '전통 시장'], [2, '백화점']], '출처: 우리 반 설문 (예시)'),
+  B.quote('우리가 저녁 식사를 기대할 수 있는 것은 푸줏간 주인, 양조장 주인, 빵집 주인의 자비심 때문이 아니라 그들이 자기 이익을 챙기려는 마음 때문이다.', '애덤 스미스, 『국부론』 (1776)'),
+  sec('', '<h2>자료 읽기: 배추 한 포기의 값</h2><blockquote class="source"><p>올여름 긴 장마로 강원도 고랭지 배추밭의 삼 분의 일이 물에 잠겼다. 도매 시장에 들어온 배추는 지난해 같은 때보다 절반 가까이 줄었고, 한 포기 값은 두 배로 뛰었다.</p><p>김장철을 앞둔 소비자들은 절임 배추를 미리 주문하거나 양배추로 바꾸어 담그기 시작했다. 농가들은 가을배추를 평소보다 두 주 일찍 심었다.</p><cite>수업용으로 쓴 기사</cite></blockquote>'),
+  B.map('시장 가격을 움직이는 요인', '시장 가격', ['소비자의 소득', '생산 기술의 발전', '원료의 값', '관련 상품의 가격', '날씨와 재해', '정부의 정책']),
+  sec('layout-mindmap', '<h2>가격은 돌고 돌며 균형을 찾는다</h2><div class="map cycle"><div class="center">균형을 찾는 과정</div><div class="branch">물건이 모자람</div><div class="branch">가격이 오름</div><div class="branch">생산을 늘림</div><div class="branch">물건이 남음</div><div class="branch">가격이 내림</div><div class="branch">생산을 줄임</div></div>'),
+  sec('layout-venn', '<h2>수요와 공급의 같은 점과 다른 점</h2><div class="venn"><div class="set a"><h3>수요</h3><ul><li>사려는 사람의 마음</li><li>가격이 오르면 줄어듦</li><li>소득의 영향을 받음</li></ul></div><div class="overlap"><h3>공통점</h3><ul><li>가격에 반응함</li><li>곡선으로 나타냄</li></ul></div><div class="set b"><h3>공급</h3><ul><li>팔려는 사람의 마음</li><li>가격이 오르면 늘어남</li><li>생산비의 영향을 받음</li></ul></div></div>'),
+  B.vocab('오늘 꼭 알아야 할 낱말', [['수요', '일정한 가격에 어떤 상품을 사려고 하는 욕구', '날이 더워지면 선풍기의 수요가 늘어난다'], ['공급', '일정한 가격에 어떤 상품을 팔려고 하는 욕구', '공장을 더 지으면 공급이 늘어난다'], ['균형 가격', '수요량과 공급량이 같아져 남거나 모자라지 않는 가격', '사과의 균형 가격은 한 상자에 3만 원이다']]),
+  sec('layout-activity', '<h2>신문 기사에서 가격 변동의 까닭 찾기</h2><div class="activity"><div class="role">읽는 이, 적는 이, 그리는 이, 발표하는 이로 역할을 나눈다</div><div class="time">기사 읽기 5분, 그래프 그리기 10분</div><div class="output">가격이 달라진 까닭을 담은 그래프 한 장과 설명 두 문장</div></div><div class="timer" data-sec="900"></div>'),
+  B.quiz('확인 문제 1', '사과 농장에 큰 태풍이 지나가 수확량이 크게 줄었을 때, 사과 시장에서 나타나는 변화로 가장 알맞은 것은?', ['수요 곡선이 오른쪽으로 옮겨 가고 가격이 오른다', '수요 곡선이 왼쪽으로 옮겨 가고 가격이 내린다', '공급 곡선이 왼쪽으로 옮겨 가고 가격이 오른다', '공급 곡선이 오른쪽으로 옮겨 가고 가격이 내린다', '두 곡선이 모두 그대로이고 거래량만 줄어든다'], 3, '수확량이 줄면 같은 가격에 팔 수 있는 양이 줄어 공급 곡선이 왼쪽으로 옮겨 가고, 균형 가격은 오른다.'),
+  sec('layout-exit', '<h2>확인 문제 2</h2><div class="quiz ox" data-answer="O"><p class="q">다른 조건이 모두 같다면, 가격이 오를 때 사려는 양은 줄어들고 팔려는 양은 늘어난다.</p><p class="why">가격이 오르면 수요량은 줄고 공급량은 늘어난다. 이것이 수요 법칙과 공급 법칙이다.</p></div>'),
+  sec('layout-exit', '<h2>확인 문제 3</h2><div class="quiz initials" data-answer="균형 거래량" data-hint="ㄱㅎ ㄱㄹㄹ"><p class="q">수요 곡선과 공급 곡선이 만나는 점에서 실제로 사고파는 물건의 양을 무엇이라고 할까?</p><p class="why">두 곡선이 만나는 점의 세로축 값은 균형 가격, 가로축 값은 균형 거래량이다.</p></div>'),
+  sec('layout-exit', '<h2>확인 문제 4</h2><div class="quiz short"><p class="q">정부가 균형 가격보다 낮은 값으로 최고 가격을 정하면 시장에서 어떤 일이 생기는지, 수요량과 공급량을 넣어 설명해 보자.</p><p class="why">가격이 낮아 수요량은 늘고 공급량은 줄어 물건이 모자라게 된다. 줄을 서거나 정해진 값보다 비싸게 몰래 파는 일이 생길 수 있다.</p></div>'),
+  sec('layout-statement', '<p class="big">사려는 양이 팔려는 양보다 많으면 가격은 <span class="blank" data-answer="올라간다"></span></p>'),
+  B.tally('가장 크게 오를 것 같은 물건은?', '설날 앞의 사과와 배,비 온 다음 날의 우산,새 학기의 공책,한여름의 전기 요금'),
+  B.code('사과의 균형 가격을 코드로 찾아보기', 'python', 'prices = [1, 2, 3, 4, 5]\ndemand = [500, 400, 300, 200, 100]\nsupply = [100, 200, 300, 400, 500]\n\nfor p, d, s in zip(prices, demand, supply):\n    if d == s:\n        print("균형 가격은", p, "만 원, 거래량은", d, "상자")\n    elif d &gt; s:\n        print(p, "만 원: 모자람", d - s, "상자")\n    else:\n        print(p, "만 원: 남음", s - d, "상자")'),
+  B.sum('오늘 배운 것', ['가격이 오르면 수요량은 줄고 공급량은 늘어난다. 이것을 수요 법칙과 공급 법칙이라고 한다', '수요량과 공급량이 같아지는 가격을 균형 가격이라고 한다', '소득, 생산비, 날씨처럼 가격 밖의 조건이 달라지면 곡선 자체가 옮겨 간다', '가격은 무엇이 모자라고 무엇이 남는지 모두에게 알려 주는 신호이다']),
+  sec('layout-next', '<h2>다음 시간에는</h2><p>정부가 시장 가격에 개입하는 까닭을 알아보고, 최저 임금과 임대료 상한을 두고 토론합니다.</p>'),
+  sec('layout-refs', '<h2>참고자료</h2><ul class="refs"><li>고등학교 『통합사회 1』 교과서, 3단원 시장경제와 지속가능한 발전</li><li>한국은행 경제교육 누리집, 청소년 경제 나라</li><li>농산물유통정보(KAMIS), 품목별 도매 가격 자료</li><li>통계청 국가통계포털(KOSIS), 소비자 물가 지수</li><li>애덤 스미스, 『국부론』, 1776</li><li>기획재정부 어린이·청소년 경제교실</li></ul>'),
+  sec('layout-chart', '<h2>비가 많이 온 달에는 채소 가격도 올랐다</h2><div class="chart" data-type="combo" data-unit="mm,원" data-series="강수량,배추 한 포기 가격">' + [[17, 3100], [28, 3300], [37, 3600], [73, 3900], [104, 3400], [130, 3200], [414, 5200], [348, 7400], [141, 8900], [52, 6100], [51, 4200], [22, 3500]].map(function (v, i) { return '<div class="bar' + (i === 8 ? ' hl' : '') + '" data-value="' + v.join(',') + '" data-label="' + (i + 1) + '월"></div>'; }).join('') + '</div><small class="credit">출처: 수업용 예시 자료</small>')
+]; }
+
+var deck = document.getElementById('deck');
+var topic = arg('topic') === 'qa' ? QA : arg('topic') === 'max' ? MAX : (TOPICS[arg('topic', 'water')] || TOPICS.water);
+/* only=n: 그 장만 진짜로 넣고 나머지는 빈 장으로 둔다. 여러 장을 모아 찍을 때 메모리를 아낀다 */
+var only = +arg('only');
+deck.innerHTML = topic().map(function (s, i) { return only && i + 1 !== only ? '<section class="slide"></section>' : s; }).join('\n');
+deck.setAttribute('data-theme', T);
+if (TONE) deck.setAttribute('data-tone', TONE);
+if (arg('hc') === '1') document.documentElement.classList.add('se-hc');
+deck.setAttribute('data-ratio', arg('ratio', '16:9'));
+deck.setAttribute('data-size', arg('size', 'l'));
+deck.setAttribute('data-space', arg('space', 'loose'));
+deck.setAttribute('data-icon', 'line');
+if (STILL) {
+  document.documentElement.classList.add('still');
+  deck.setAttribute('data-motion', 'none');
+  deck.setAttribute('data-footer', 'none');
+  deck.setAttribute('data-features', 'draw');
+} else {
+  deck.setAttribute('data-motion', arg('motion', 'subtle'));
+  deck.setAttribute('data-footer', 'page');
+  deck.setAttribute('data-features', 'stagger draw pen spotlight zoom edit overview help presenter progress');
+}
+window.SHOWCASE_TOPICS = Object.keys(TOPICS);
+})();
+</script>
+<script src="../engine/slide-engine.js"></script>
+<script>
+/* done=1: 확인 문제와 빈칸의 정답을 연 모습 (검수용) */
+if (new URLSearchParams(location.search).get('done') === '1') setTimeout(function () {
+  document.querySelectorAll('.quiz').forEach(function (q) {
+    var a = (q.getAttribute('data-answer') || '').trim(), o = q.querySelectorAll('.opts>li')[+a - 1] || [].filter.call(q.querySelectorAll('.se-ox button'), function (b) { return b.textContent.trim().charAt(0) === a; })[0] || q.querySelector('.se-q-row button');
+    if (o) o.click();
+  });
+  document.querySelectorAll('.blank').forEach(function (b) { b.click(); });
+}, 700);
+</script>
+</body>
+</html>

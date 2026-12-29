@@ -1,0 +1,169 @@
+/*! Slide Engine theme · comic (만화) | 먹선 칸과 망점, 말풍선과 집중선으로 그린 만화책 한 쪽 | MIT */
+@import url("https://fonts.googleapis.com/css2?display=swap&family=Black+Han+Sans");
+:root{
+  --bg:#FFFBEF;--surface:#FFFFFF;--ink:#111111;--ink-2:#3D3D3D;
+  --accent:#F0443A;--accent-ink:#C81E17;--accent-2:#2458D6;--on-accent:#111111;--radius:0px;
+}
+[data-theme=comic]{--t-name:comic;--t-title:pop;--t-transition:curtain;--t-particles:none;--t-celebrate:1;
+  --se-head:"Black Han Sans",var(--se-font);--se-head-w:400;--se-mark:var(--t-y);
+  --t-y:#FFD400;--t-pb:var(--t-y);--t-pc:var(--ink);--t-dr:#F8A8A1;--t-db:#9DB6F3;--t-dy:#FF9A0A;--t-sd:var(--ink);--t-oy:var(--ink);--t-pn:var(--t-y);
+  --t-c1:var(--t-y);--t-c2:var(--accent);--t-c3:var(--ink);--t-l:8px solid var(--ink);
+  --t-hs:radial-gradient(var(--t-sd) 2.7px,#0000 3.3px) 0 0/10px 10px,radial-gradient(var(--t-sd) 2.7px,#0000 3.3px) 5px 5px/10px 10px;
+  --t-burst:polygon(50% 0,58% 16%,69% 10%,71% 24%,89% 19%,82% 34%,95% 40%,84% 50%,98% 61%,82% 65%,84% 77%,71% 76%,72% 95%,58% 85%,50% 95%,42% 83%,28% 95%,28% 77%,16% 77%,20% 64%,3% 61%,14% 50%,1% 39%,19% 35%,15% 22%,28% 23%,30% 8%,43% 18%);
+  --t-st:polygon(47% 0,61% 27%,90% 9%,77% 40%,100% 55%,74% 63%,80% 95%,54% 76%,31% 100%,28% 71%,0 72%,19% 48%,3% 20%,35% 29%);
+  --t-bolt:polygon(58% 0,8% 57%,42% 57%,24% 100%,94% 38%,57% 38%,86% 0);--t-dt:radial-gradient(var(--ink) 46%,#0000 54%)}
+[data-theme=comic]:not([data-enter]){--se-enter:cm-in}
+@keyframes cm-in{from{opacity:0;transform:scale(.82) rotate(-3deg)}60%{transform:scale(1.03)}}
+
+/* 칸: 먹선 테두리 안쪽 구석에 망점 (--dc 점 색 · --hm 점이 보이는 자리 · --pn 칸 바탕) */
+[data-theme=comic] .slide{--dc:var(--t-dr);--hm:radial-gradient(circle at 100% 100%,#000,#0000 560px);
+  --t-ht:radial-gradient(var(--dc) 3.6px,#0000 4.2px) 0 0/16px 16px,radial-gradient(var(--dc) 3.6px,#0000 4.2px) 8px 8px/16px 16px}
+[data-theme=comic] .se-deco{inset:26px;border:var(--t-l);background:var(--pn,none)}
+[data-theme=comic] .se-deco::before{content:"";position:absolute;inset:0;background:var(--t-ht);-webkit-mask:var(--hm);mask:var(--hm)}
+/* 터지는 별 (2) · 망점 원 (1, 표지) */
+[data-theme=comic] .se-deco i:nth-child(2){right:var(--bx,0);top:var(--by,0);width:var(--bs,0);aspect-ratio:1;background:var(--ink);clip-path:var(--t-burst)}
+[data-theme=comic] .se-deco i:nth-child(2)::before,[data-theme=comic] .se-deco i:nth-child(2)::after{content:"";position:absolute;inset:3%;background:var(--bc,var(--accent));clip-path:var(--t-burst)}
+[data-theme=comic] .se-deco i:nth-child(2)::after{inset:21%;background:var(--bc2,var(--t-y));rotate:13deg}
+/* 작은 그림: 3 말풍선 속 점 셋 · 4·5 작은 별 · 6 번개 (--ax --ay --as · --ex --ey --es · --zx --zy --zs) */
+[data-theme=comic] .se-deco i:nth-child(3){right:82px;top:30px;width:150px;height:92px;border:7px solid var(--ink);border-radius:46px;background:var(--t-dt) 31px 50%/17px 17px no-repeat,var(--t-dt) 60px 50%/17px 17px no-repeat,var(--t-dt) 89px 50%/17px 17px no-repeat,var(--surface)}
+[data-theme=comic] .se-deco i:nth-child(3)::before{content:"";position:absolute;left:28px;top:26px;width:82px;height:26px;background:var(--surface);transform-origin:100% 50%;scale:0 1}
+[data-theme=comic] .se-deco i:nth-child(3)::after{content:"";position:absolute;left:32px;bottom:-25px;width:30px;height:30px;background:var(--surface);border:solid var(--ink);border-width:0 9px 9px 0;transform:skewX(-28deg) scale(.6,1.3) rotate(45deg)}
+[data-theme=comic] .se-deco i:nth-child(n+4){right:var(--ax,18px);top:var(--ay,14px);width:var(--as,88px);aspect-ratio:1;background:var(--ink);clip-path:var(--t-st)}
+[data-theme=comic] .se-deco i:nth-child(5){right:var(--ex,0);top:var(--ey,0);width:var(--es,0)}
+[data-theme=comic] .se-deco i:nth-child(6){right:var(--zx,0);top:var(--zy,0);width:var(--zs,0);aspect-ratio:.74;clip-path:var(--t-bolt)}
+[data-theme=comic] .se-deco i:nth-child(n+4)::before{content:"";position:absolute;inset:13% 14% 15% 13%;background:var(--sc,var(--t-y));clip-path:var(--t-st)}
+[data-theme=comic] .se-deco i:nth-child(5)::before{--sc:var(--s2,var(--accent))}
+[data-theme=comic] .se-deco i:nth-child(6)::before{inset:9% 17% 14% 17%;clip-path:var(--t-bolt)}
+[data-theme=comic] :is(.layout-cover,.layout-section,.layout-statement,.layout-question) .se-deco i:nth-child(3),[data-theme=comic] [data-side=right] .se-deco i,[data-theme=comic][data-ratio="4:3"] .se-deco i:nth-child(n+5),[data-theme=comic][data-ratio="4:3"] .layout-cover .se-deco i:nth-child(4){display:none}
+[data-theme=comic][data-ratio="4:3"] .slide:not(.layout-cover,.layout-section)>h2{max-width:1080px}
+[data-theme=comic] .layout-cover .se-deco i:nth-child(1){right:calc(var(--bx) + var(--bs)*.6);top:calc(var(--by) + var(--bs)*.6);width:calc(var(--bs)*.46);aspect-ratio:1;border:var(--t-l);border-radius:50%;background:var(--t-ht),var(--surface)}
+[data-theme=comic] .layout-cover:has(>.img-slot) .se-deco i{display:none}
+
+/* 칸 상자: 먹선 + 오른쪽 아래 망점 그림자 (--sf 상자 바탕) */
+[data-theme=comic] :is(.layout-cover h1,.slide>h2,.card,.col,.stat,.goals>li,.activity>*,.agenda,.points,.layout-next>p,.slide pre.code,.slide blockquote.source,.why),[data-theme=comic] .cols.bilingual .col:first-child{border:solid #0000;border-width:0 14px 14px 0;border-radius:0;box-shadow:inset 0 0 0 6px var(--ink);background:linear-gradient(var(--pn,var(--bg)) 0 0) 100% 0/14px 14px no-repeat border-box,linear-gradient(var(--pn,var(--bg)) 0 0) 0 100%/14px 14px no-repeat border-box,linear-gradient(var(--sf,var(--surface)) 0 0) padding-box,var(--t-hs)}
+/* 제목 판 */
+[data-theme=comic] :is(.layout-cover h1,.slide>h2){--sf:var(--t-pb);align-self:flex-start;padding:10px 44px 14px 34px;color:var(--t-pc);rotate:-1.2deg}
+[data-theme=comic] .slide>h2{margin-top:-30px;font-size:62px}
+[data-theme=comic] .slide:has(>.se-stagebar):not(.layout-section)>h2{margin-top:-4px}
+[data-theme=comic]:not([data-title=center]) .layout-exit>h2{flex:none;margin-right:100%}
+[data-theme=comic][data-title=center] .layout-exit>h2{flex:0 0 56%;margin-inline:22%}
+/* 기울어진 띠 라벨 */
+[data-theme=comic] :is(.kicker,.by,.hint,.col h3,.layout-quote cite),[data-theme=comic] .activity>*::before{width:fit-content;padding:6px 26px 8px;border:0;background:var(--ink);color:var(--bg);rotate:-2deg}
+[data-theme=comic] .col:last-child h3{background:var(--accent);color:var(--on-accent)}
+[data-theme=comic] .cols.bilingual .col:first-child{padding-left:var(--box)}
+[data-theme=comic] .cols.bilingual .col h3{padding:6px 24px 8px;color:var(--bg)}
+[data-theme=comic] .cols.bilingual .col:last-child h3{color:var(--on-accent)}
+[data-theme=comic] .kicker::before{display:none}
+
+/* 표지: 집중선 */
+[data-theme=comic] .layout-cover{justify-content:center;padding-bottom:96px;--fc:36% 52%;--hm:radial-gradient(ellipse 50% 58% at var(--fc),#0000 62%,#000 86%);--dc:var(--t-db);--bx:64px;--by:170px;--bs:600px;--ax:660px;--ay:96px;--as:150px;--ex:46px;--ey:752px;--es:190px;--s2:var(--surface)}
+[data-theme=comic] .layout-cover .se-deco::before{background:repeating-conic-gradient(from 2deg at var(--fc),var(--ink) 0 .5deg,#0000 0 4.3deg),repeating-conic-gradient(at var(--fc),var(--ink) 0 .25deg,#0000 0 3.1deg)}
+[data-theme=comic][data-ratio="4:3"] .layout-cover{--bs:380px;--by:40px;--bx:40px}
+[data-theme=comic] .layout-cover h1{margin-top:28px;padding:20px 64px 30px 48px;font-size:138px;line-height:1.12;max-width:1080px;rotate:-3deg}
+[data-theme=comic] .layout-cover:has(>.img-slot) h1{font-size:104px;max-width:960px}
+[data-theme=comic] .layout-cover .kicker{font:400 34px/1.3 var(--se-head);letter-spacing:0}
+[data-theme=comic] .layout-cover .sub{align-self:flex-start;margin-top:56px;padding:10px 30px;background:var(--surface);border:6px solid var(--ink);color:var(--ink);font-weight:700}
+[data-theme=comic] .layout-cover .meta{width:fit-content;margin-top:26px;padding:4px 14px;background:var(--bg);font-weight:700;color:var(--ink)}
+
+/* 섹션: 터지는 별 안의 번호 */
+[data-theme=comic] .layout-section{--dc:var(--t-db);--hm:linear-gradient(100deg,#0000 42%,#000);--ax:640px;--ay:716px;--as:140px;--sc:var(--accent);--ex:44px;--ey:96px;--es:190px;--s2:var(--surface)}
+[data-theme=comic] .layout-section .num{position:absolute;z-index:0;right:150px;top:50%;translate:0 -50%;display:grid;place-items:center;width:560px;height:560px;font-size:270px;color:var(--t-oy)}
+[data-theme=comic][data-ratio="4:3"] .layout-section .num{right:60px;scale:.6;transform-origin:100% 50%}
+[data-theme=comic][data-ratio="4:3"] :is(.layout-section,.layout-statement,.layout-question){--ax:70px;--ay:60px;--as:160px}
+[data-theme=comic] .layout-section .num::before,[data-theme=comic] .layout-section .num::after{content:"";position:absolute;z-index:-1;inset:0;background:var(--ink);clip-path:var(--t-burst)}
+[data-theme=comic] .layout-section .num::after{inset:16px;background:var(--t-y)}
+[data-theme=comic] .layout-section h2{margin-top:0;padding:14px 60px 22px 44px;font-size:100px;max-width:1000px;rotate:-2deg}
+[data-theme=comic][data-title=center] .layout-section>h2{align-self:flex-start;text-align:left}
+
+/* 말풍선 (한 문장 · 인용) · 생각풍선 (질문) */
+[data-theme=comic] :is(.big,.layout-question .q,.layout-quote blockquote){position:relative;width:fit-content;padding:56px 84px 60px;background:var(--surface);border:var(--t-l);border-radius:96px}
+[data-theme=comic] :is(.big,.layout-quote blockquote)::after{content:"";position:absolute;left:170px;bottom:-40px;width:64px;height:64px;background:inherit;border:solid var(--ink);border-width:0 10px 10px 0;transform:skewX(-28deg) scale(.6,1.3) rotate(45deg)}
+[data-theme=comic] .layout-statement{--pn:var(--t-pn);--ax:60px;--ay:54px;--as:220px;--sc:var(--accent);--ex:1586px;--ey:752px;--es:170px;--s2:var(--surface);--zx:1610px;--zy:56px;--zs:120px;--dc:var(--t-dy);--hm:radial-gradient(circle at 0 0,#000,#0000 720px),radial-gradient(circle at 100% 100%,#000,#0000 960px)}
+[data-theme=comic] .layout-statement .big{padding:64px 96px 70px;font-size:100px;line-height:1.24;max-width:1420px}
+[data-theme=comic] .layout-statement .by{margin-top:86px}
+[data-theme=comic] .layout-question{--dc:var(--t-db);--hm:radial-gradient(circle at 100% 50%,#000,#0000 900px);--bx:86px;--by:calc(50% - 290px);--bs:580px;--bc:var(--t-y);--bc2:var(--bg);--ax:650px;--ay:96px;--as:120px;--sc:var(--accent);--ex:44px;--ey:770px;--es:150px;--s2:var(--surface)}
+[data-theme=comic] .layout-question .q{font-size:80px;line-height:1.26;max-width:1010px;text-align:center}
+[data-theme=comic] .layout-question .q::before,[data-theme=comic] .layout-question .q::after{content:"";position:absolute;left:96px;bottom:-78px;width:56px;aspect-ratio:1;background:inherit;border:var(--t-l);border-radius:50%}
+[data-theme=comic] .layout-question .q::after{left:46px;bottom:-124px;width:34px}
+[data-theme=comic] .layout-question .hint{margin:60px 0 0 180px}
+[data-theme=comic] .layout-question::after{right:120px;width:580px;height:580px;font-size:340px;line-height:580px;text-align:center;color:var(--accent-ink)}
+[data-theme=comic][data-ratio="4:3"] .layout-question{--bs:0px}
+[data-theme=comic][data-ratio="4:3"] .layout-question::after{opacity:.15}
+[data-theme=comic] .slide.layout-quote blockquote{margin-inline:auto;padding:124px 96px 60px;max-width:1380px}
+[data-theme=comic] .layout-quote blockquote p{font-size:68px}
+[data-theme=comic] .layout-quote blockquote::before{left:64px;top:-6px;font-size:230px}
+[data-theme=comic] .layout-quote cite{margin-top:32px}
+[data-theme=comic] .layout-quote{--ex:1600px;--ey:770px;--es:160px;--dc:var(--t-db);--hm:linear-gradient(#000,#0000 62%)}
+
+/* 구성 요소 */
+[data-theme=comic] :is(.agenda,.points){padding:10px 40px}
+[data-theme=comic] :is(.agenda,.points)>li:last-child{border:0}
+[data-theme=comic] .layout-next>p{padding:44px 60px}
+[data-theme=comic] .stat{padding:34px 40px 40px}
+[data-theme=comic] .card .ico{width:104px;height:104px;padding:20px;border:5px solid var(--ink);border-radius:50%;background:var(--t-y);color:var(--t-oy)}
+[data-theme=comic] .card:nth-child(3n+2) .ico{background:var(--accent)}
+[data-theme=comic] .card:nth-child(3n) .ico{background:var(--t-db)}
+[data-theme=comic] .card h3{margin-top:22px;font-size:max(40px,1.15em)}
+[data-theme=comic] .card p{color:var(--ink)}
+[data-theme=comic] :is(.goals>li,.steps>li,.opts>li)::before{background:var(--t-y);color:var(--t-oy);border:5px solid var(--ink);font-family:var(--se-head);font-weight:400}
+[data-theme=comic] .steps>li:not(:last-child)::after{height:12px;translate:0 -4px;background:radial-gradient(var(--ink) 4.5px,#0000 5.5px) 0 0/24px 12px}
+[data-theme=comic] .timeline::before{height:8px;translate:0 -2px;background:var(--ink)}
+[data-theme=comic] .timeline>li::before{background:var(--t-y);border:6px solid var(--ink)}
+[data-theme=comic] table{border:6px solid var(--ink);background:var(--surface)}
+[data-theme=comic] thead th{background:var(--ink);color:var(--bg)}
+[data-theme=comic] tbody :is(td,th){border-bottom:3px solid var(--ink)}
+[data-theme=comic] :is(.se-bf,.se-ty-t,.opts>li,.branch,.center,.img-slot:not(.bg)){border:6px solid var(--ink)}
+[data-theme=comic] .se-pc{border:5px solid var(--ink);border-radius:0}
+[data-theme=comic] .se-bf,[data-theme=comic] .se-plot:not([data-s]) .se-pc:not(.hl){background:var(--t-ht),var(--surface)}
+[data-theme=comic] :is(.se-ty-t,.opts>li){background:var(--surface)}
+[data-theme=comic] .opts>li.is-right{background:var(--t-y);color:var(--t-oy)}
+/* OX · 뽑기 · QR도 만화 칸으로 */
+[data-theme=comic] .quiz.ox .se-ox button{padding-top:30px;border:solid #0000;border-width:0 14px 14px 0;border-radius:0;box-shadow:inset 0 0 0 8px var(--ink);font:400 220px/1 var(--se-head);color:var(--accent-2);background:linear-gradient(var(--bg) 0 0) 100% 0/14px 14px no-repeat border-box,linear-gradient(var(--bg) 0 0) 0 100%/14px 14px no-repeat border-box,linear-gradient(var(--surface) 0 0) padding-box,var(--t-hs)}
+[data-theme=comic] .layout-exit:has(>.quiz~.quiz) .se-ox button{padding-top:18px;font-size:140px}
+[data-theme=comic] .quiz.ox .se-ox button:last-child{color:var(--accent)}
+[data-theme=comic] .quiz.ox .se-ox button.is-right{box-shadow:inset 0 0 0 20px var(--t-y),inset 0 0 0 28px var(--ink)}
+[data-theme=comic] .quiz.ox .se-ox button:is(.is-right,.is-wrong){padding:0 0 20px}
+[data-theme=comic] .quiz.ox .se-ox button.is-right{font-size:180px}
+[data-theme=comic] .quiz.ox .se-ox button small{bottom:32px;color:var(--ink);font:800 30px/1.2 var(--se-font)}
+[data-theme=comic] .slide>.picker .se-p-num{position:relative;z-index:0;min-width:620px;height:500px;padding:0 130px;border-radius:0;background:none;color:var(--t-oy);font:400 230px/1 var(--se-head)}
+[data-theme=comic] .picker .se-p-num::before,[data-theme=comic] .picker .se-p-num::after{content:"";position:absolute;z-index:-1;inset:0;background:var(--ink);clip-path:var(--t-burst)}
+[data-theme=comic] .picker .se-p-num::after{inset:14px;background:var(--t-y)}
+[data-theme=comic] .slide>.qr{border:8px solid #111;border-radius:0;box-shadow:16px 16px 0 var(--t-y)}
+[data-theme=comic] .blank{background:color-mix(in srgb,var(--t-pn) 45%,var(--surface))}
+[data-theme=comic] .map>.center{background:var(--accent);color:var(--on-accent)}
+[data-theme=comic] .map>svg line{stroke-width:6}
+[data-theme=comic] .venn::before,[data-theme=comic] .venn::after{border:var(--t-l);background:radial-gradient(var(--vc,var(--t-dr)) 2.4px,#0000 3px) 0 0/14px 14px}
+[data-theme=comic] .venn::after{--vc:var(--t-db)}
+[data-theme=comic] .cols .vs{display:grid;place-items:center;width:150px;aspect-ratio:1;color:var(--t-oy);background:radial-gradient(closest-side,var(--t-y) 58%,var(--ink) 0);clip-path:var(--t-burst)}
+[data-theme=comic] .term{color:var(--accent-ink)}
+[data-theme=comic] .se-foot{right:34px;bottom:34px;padding:10px 20px 8px;background:var(--ink);color:var(--bg);font:400 26px/1 var(--se-head)}
+
+/* 모션: 별이 터지고 집중선이 모인 뒤, 별은 까딱까딱 · 집중선과 말풍선은 다섯 박에 한 번 톡톡 · 점 셋은 차례로 */
+@keyframes cm-burst{from{scale:0;rotate:-50deg}70%{scale:1.12}}
+@keyframes cm-zoom{from{scale:1.7;opacity:0}}
+@keyframes cm-tick{0%,55%,100%{rotate:calc(var(--r0,0deg) - var(--ta,6deg))}4%{rotate:calc(var(--r0,0deg) + var(--ta,6deg)*1.6)}7%,48%{rotate:calc(var(--r0,0deg) + var(--ta,6deg))}52%{rotate:calc(var(--r0,0deg) - var(--ta,6deg)*1.6)}}
+@keyframes cm-tok{0%,13%,100%{scale:1}3%{scale:var(--ks,1.12)}6%{scale:1}9%{scale:calc((var(--ks,1.12) + 1)/2)}}
+@keyframes cm-hop{0%,16%,100%{translate:0 0}7%{translate:0 -16px}}
+@keyframes cm-type{0%{scale:1 1}9%{scale:.65 1}18%{scale:.3 1}27%,100%{scale:0 1}}
+.se-m[data-theme=comic] .slide.is-active .se-deco i{animation:cm-burst calc(.6s*var(--se-k)) cubic-bezier(.3,1.4,.5,1) var(--d,.12s) both,cm-tick var(--tt,3.6s) ease-in-out infinite}
+.se-m[data-theme=comic] .slide.is-active .se-deco i:nth-child(1){--d:.3s;--mx:-20px;--my:16px;animation:cm-burst calc(.6s*var(--se-k)) cubic-bezier(.3,1.4,.5,1) .3s both,se-i-float 4s ease-in-out infinite alternate}
+.se-m[data-theme=comic] .slide.is-active .se-deco i:nth-child(2){--ta:4deg}
+.se-m[data-theme=comic] .slide.is-active .se-deco i:nth-child(2)::after{--r0:13deg;--ta:-7deg;animation:cm-tick 3.6s ease-in-out infinite}
+.se-m[data-theme=comic] .slide.is-active .se-deco i:nth-child(3){animation:cm-burst calc(.5s*var(--se-k)) cubic-bezier(.3,1.4,.5,1) .3s both,cm-tok 5s ease-in-out 1s infinite}
+.se-m[data-theme=comic] .slide.is-active .se-deco i:nth-child(3)::before{animation:cm-type 5s step-end 1s infinite both}
+.se-m[data-theme=comic] .slide.is-active .se-deco i:nth-child(4){--d:.4s;--tt:4s;--ta:9deg}
+.se-m[data-theme=comic] .slide.is-active .se-deco i:nth-child(5){--d:.55s;--tt:4.8s;--ta:-8deg}
+.se-m[data-theme=comic] .slide.is-active .se-deco i:nth-child(6){--d:.5s;--tt:4.4s;--ta:5deg}
+.se-m[data-theme=comic] .layout-cover.is-active .se-deco::before{--ks:1.045;transform-origin:var(--fc);animation:cm-zoom calc(.6s*var(--se-k)) ease-out both,cm-tok 5s ease-in-out 1.6s infinite}
+.se-m[data-theme=comic] .layout-section.is-active .num::before,.se-m[data-theme=comic] .layout-section.is-active .num::after{--ta:5deg;animation:cm-tick 3.6s ease-in-out infinite}
+.se-m[data-theme=comic] .layout-question.is-active .q::before{animation:cm-hop 4s ease-in-out 1s infinite}
+.se-m[data-theme=comic] .layout-question.is-active .q::after{animation:cm-hop 4s ease-in-out 1.35s infinite}
+
+/* 색 버전 (data-tone) */
+:root:where(:has(.deck[data-theme=comic][data-tone=mono])){--bg:#FFFFFF;--surface:#FFFFFF;--ink:#0D0D0D;--ink-2:#404040;--accent:#D92B26;--accent-ink:#C0201B;--accent-2:#6B6B6B;--on-accent:#FFFFFF}
+[data-theme=comic][data-tone=mono]{--t-y:#E6E6E6;--t-pb:var(--ink);--t-pc:var(--bg);--t-dr:#BDBDBD;--t-db:#9C9C9C;--t-dy:#B0B0B0}
+:root:where(:has(.deck[data-theme=comic][data-tone=mint])){--bg:#F1FFF9;--surface:#FFFFFF;--ink:#15252B;--ink-2:#3C5057;--accent:#FF6FA5;--accent-ink:#C2185B;--accent-2:#12A27E;--on-accent:#15252B}
+[data-theme=comic][data-tone=mint] .quiz.ox .se-ox button:last-child{color:var(--accent-ink)}
+[data-theme=comic][data-tone=mint]{--t-y:#8EE3C8;--t-dr:#FFB6D0;--t-db:#A5E9D6;--t-dy:#52C9A7}
+:root:where(:has(.deck[data-theme=comic][data-tone=night])){--bg:#141B3C;--surface:#202B5C;--ink:#F7F4E8;--ink-2:#C5CCE8;--accent:#FF6F61;--accent-ink:#FFD84A;--accent-2:#8FB0FF;--on-accent:#141B3C}
+[data-theme=comic][data-tone=night]{--se-mark:#C23A31;--t-pc:#141B3C;--t-oy:#141B3C;--t-pn:#31449C;--t-dr:#3A4A94;--t-db:#6480E4;--t-dy:#5C78E0}

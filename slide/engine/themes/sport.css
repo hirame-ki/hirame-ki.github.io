@@ -1,0 +1,197 @@
+/*! Slide Engine theme · sport (운동장) | 휘어 도는 육상 레인, 유니폼 등번호, 점수판과 기울인 굵은 글자 | MIT */
+@import url("https://fonts.googleapis.com/css2?family=Black+Han+Sans&display=swap");
+:root{--bg:#FFF8EE;--surface:#FFFFFF;--ink:#14213D;--ink-2:#4B566E;--accent:#CF471E;--accent-ink:#B53A14;--accent-2:#F7B52C;--on-accent:#FFFFFF;--radius:14px}
+[data-theme=sport]{--t-name:sport;--t-title:chars;--t-transition:push;--t-particles:none;
+  --se-head:"Black Han Sans",var(--se-font);--se-head-w:400;
+  --t-tr:#CF471E;--t-tr2:#BE3E18;--t-ln:#FFF8EE;--t-on:#FFFFFF;--t-nv:#14213D;--t-led:#FFD466;
+  --t-cut:polygon(18px 0,100% 0,calc(100% - 18px) 100%,0 100%);
+  --t-bars:polygon(0 100%,18% 0,46% 0,28% 100%,40% 100%,58% 0,76% 0,58% 100%,70% 100%,88% 0,100% 0,82% 100%);
+  --t-barc:linear-gradient(101deg,var(--accent) 44%,var(--accent-2) 0 69.6%,var(--ink) 0);
+  --t-rail:linear-gradient(90deg,var(--t-ln) 60%,#0000 0) 0 50%/44px 5px repeat-x,var(--t-tr);
+  --t-ck:conic-gradient(var(--ink) 25%,var(--t-ckb,#fff) 0 50%,var(--ink) 0 75%,var(--t-ckb,#fff) 0) 0 0/36px 36px round;
+  --t-ball:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100' fill='%2314213D' stroke='%2314213D' stroke-width='4' stroke-linejoin='round'%3E%3Ccircle cx='50' cy='50' r='50' fill='%23fff' stroke='none'/%3E%3Ccircle cx='50' cy='50' r='45' fill='none' stroke-width='6'/%3E%3Cpath id='p' d='M50 35V20m-11-9l11 9 11-9-3-5H42z'/%3E%3Cpath d='M50 35l14 10-5 17H41l-5-17z'/%3E%3Cuse href='%23p' transform='rotate(72 50 50)'/%3E%3Cuse href='%23p' transform='rotate(144 50 50)'/%3E%3Cuse href='%23p' transform='rotate(216 50 50)'/%3E%3Cuse href='%23p' transform='rotate(288 50 50)'/%3E%3C/svg%3E") 0 0/100% no-repeat;
+  --t-shirt:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1920 1080' preserveAspectRatio='none'%3E%3Cpath d='M700-10L300 90-60 520l230 160 170-190v610h1240V490l170 190 230-160L1620 90 1220-10z'/%3E%3C/svg%3E") 0 0/100% 100%;
+  --t-cuff:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1920 1080' preserveAspectRatio='none'%3E%3Cpath d='M-30 480l232 162M4 438l232 162M1950 480l-232 162M1916 438l-232 162' stroke='%23000' stroke-width='22'/%3E%3C/svg%3E") 0 0/100% 100%;
+  --t-play:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 520 560' fill='none' stroke='%23000' stroke-width='44'%3E%3Cpath d='M92 216C86 100 160 44 256 44c100 0 172 62 172 150 0 114-168 124-170 262' pathLength='100' stroke-dasharray='9.5 3.43'/%3E%3Cpath d='M182 432l76 86 76-86'/%3E%3C/svg%3E") 0 0/100%;
+  --t-ox:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 800 1080' fill='none' stroke='%23000' stroke-width='15'%3E%3Cpath d='M84 250a36 36 0 1 0 72 0 36 36 0 1 0-72 0M654 560a36 36 0 1 0 72 0 36 36 0 1 0-72 0M154 850a36 36 0 1 0 72 0 36 36 0 1 0-72 0M645 185l66 66m0-66l-66 66M85 555l66 66m0-66l-66 66M615 845l66 66m0-66l-66 66'/%3E%3C/svg%3E") 0 0/100% 100%}
+
+/* 기울인 굵은 글자, 제목 앞 사선 세 줄 */
+[data-theme=sport] .slide :is(h1,h2,.num,.big,.layout-question .q,.layout-quote p,.term,time,.count,.stat>span:first-child,.vs,.se-ini,.se-p-num,.se-t-time,.layout-next>p){font-family:var(--se-head);font-weight:400;font-style:italic;letter-spacing:-.015em}
+[data-theme=sport] :is(.slide:not(.layout-section)>h2,.layout-split>.text>h2){position:relative;padding-left:104px;font-size:76px;line-height:1.14}
+[data-theme=sport] :is(.slide:not(.layout-section)>h2,.layout-split>.text>h2)::before{content:"";position:absolute;left:0;top:.12em;width:86px;height:.88em;background:var(--t-barc);clip-path:var(--t-bars)}
+[data-theme=sport][data-ratio="4:3"] .layout-split>.text>h2{padding-left:84px;font-size:58px}
+[data-theme=sport] .slide h3{font:800 calc(var(--fs) + 8px)/1.3 var(--se-font)}
+[data-theme=sport] :is(.cards:has(>.card:nth-child(4)),.steps:has(>li:nth-child(5))) h3{font-size:calc(var(--fs) + 3px)}
+[data-theme=sport] .slide mark{padding:0 .14em;background:linear-gradient(100deg,#0000 .1em,var(--t-mk,var(--accent-2)) .12em calc(100% - .12em),#0000 calc(100% - .1em)) 0 88%/100% 46% no-repeat}
+
+/* 휘어 도는 레인(한 칸 너비 --l) · 레인 위 주자 · 바닥 줄을 구르는 공 (--f 들어오는 자리, --lp 계속 도는 움직임) */
+[data-theme=sport] .se-deco>:nth-child(-n+2){right:-236px;top:-236px;width:472px;height:472px;border-radius:50%}
+[data-theme=sport] .se-deco>:nth-child(1){--f:translate(190px,-190px) rotate(60deg);--l:44px;--w:calc(var(--l)*.1);background:var(--bg);box-shadow:inset 0 0 0 var(--w) var(--n,#0000),inset 0 0 0 var(--l) var(--t-tr),inset 0 0 0 calc(var(--l) + var(--w)) var(--t-ln),inset 0 0 0 calc(var(--l)*2) var(--t-tr2),inset 0 0 0 calc(var(--l)*2 + var(--w)) var(--t-ln),inset 0 0 0 calc(var(--l)*3) var(--t-tr),inset 0 0 0 calc(var(--l)*3 + var(--w)) var(--n,#0000),inset 0 0 0 calc(var(--l)*4) var(--n4,#0000),inset 0 0 0 calc(var(--l)*4 + var(--w)) var(--n,#0000),inset 0 0 0 calc(var(--l)*5) var(--n5,#0000)}
+[data-theme=sport] .se-deco>:nth-child(2){--mr:9deg;--d:.6s;--lp:se-i-sway 7s ease-in-out 1s infinite alternate}
+[data-theme=sport] .se-deco>:nth-child(2)::before,[data-theme=sport] .layout-statement .se-deco>:is(:nth-child(2),:nth-child(6)){content:"";position:absolute;left:58px;top:328px;width:34px;height:34px;border-radius:50%;background:var(--accent-2);border:6px solid var(--t-nv)}
+[data-theme=sport] .se-deco>:nth-child(3){--f:translateX(-420px) rotate(-560deg);--lp:sp-roll 5s ease-in-out 1.3s infinite alternate;left:26px;bottom:18px;width:64px;height:64px;background:var(--t-ball)}
+[data-theme=sport] .se-deco::after{--f:scaleX(0);content:"";position:absolute;z-index:-1;left:0;right:0;bottom:0;height:18px;background:var(--t-tr)}
+
+/* 표지: 위에서 내려다본 트랙, 초시계, 배턴 */
+[data-theme=sport] :is(.layout-cover,.layout-statement,.layout-question){background:var(--t-nv)}
+[data-theme=sport] .layout-cover{justify-content:center;padding-top:96px;padding-bottom:320px}
+[data-theme=sport] .layout-cover .se-deco>:nth-child(1){--f:translate(360px,360px);--l:70px;--n:var(--t-ln);--n4:var(--t-tr2);--n5:var(--t-tr);left:-1500px;right:-70px;top:-1500px;bottom:-70px;width:auto;height:auto;border-radius:780px}
+[data-theme=sport] .layout-cover h1{font-size:156px;line-height:1.08;max-width:1470px}
+[data-theme=sport] .layout-cover:has(>.img-slot) h1{font-size:104px;max-width:930px}
+[data-theme=sport] .layout-cover .kicker{align-self:flex-start;padding:12px 44px 12px 36px;font-size:32px;color:#fff;background:var(--t-nv);clip-path:var(--t-cut)}
+[data-theme=sport] .layout-cover .sub{font-size:42px;font-weight:650;margin-top:30px}
+[data-theme=sport] .layout-cover .meta{margin-top:20px}
+[data-theme=sport] .layout-cover .se-deco::before{content:"1\A 2\A 3\A 4";position:absolute;z-index:1;left:118px;bottom:0;white-space:pre;font:italic 400 50px/70px var(--se-head);color:var(--t-ln)}
+[data-theme=sport] .layout-cover .se-deco::after{--f:scaleY(0);z-index:0;left:206px;right:auto;width:16px;height:280px;background:var(--t-ln)}
+[data-theme=sport] .layout-cover .se-deco>:nth-child(4){--f:translateY(-560px) rotate(-40deg);--d:.3s;--lp:se-i-sway 5s ease-in-out 1.3s infinite alternate;right:138px;bottom:74px;width:400px;height:400px;border-radius:50%;border:32px solid var(--t-nv);background:radial-gradient(circle closest-side,var(--t-nv) 10%,#0000 10.6%),radial-gradient(circle closest-side,#fff 78%,#0000 78.6%),repeating-conic-gradient(from -2deg,var(--t-nv) 0 4deg,#fff 0 30deg)}
+[data-theme=sport] .layout-cover .se-deco>:nth-child(4)::before{content:"";position:absolute;left:calc(50% - 48px);top:-102px;width:96px;height:62px;border-radius:12px;background:var(--accent-2);border:14px solid var(--t-nv)}
+[data-theme=sport] .layout-cover .se-deco>:nth-child(4)::after{content:"";position:absolute;left:calc(50% - 8px);bottom:50%;width:16px;height:134px;border-radius:9px;background:var(--t-tr);transform-origin:50% 100%;transform:rotate(42deg)}
+[data-theme=sport] :is(.layout-cover,.layout-section,.layout-quote) .se-deco>:nth-child(5){--f:translate(-700px,180px) rotate(-200deg);--d:.4s;--mr:4deg;--lp:se-i-sway 4.6s ease-in-out 1.5s infinite alternate;left:640px;bottom:76px;width:420px;height:60px;border-radius:99px;border:10px solid var(--t-nv);background:linear-gradient(90deg,var(--accent-2) 20%,#fff 0 30%,var(--accent-2) 0 70%,#fff 0 80%,var(--accent-2) 0);transform:rotate(-13deg)}
+[data-theme=sport] :is(.layout-cover .kicker,.layout-section .se-deco>:nth-child(2),.layout-statement .se-deco>:nth-child(2),.layout-question .se-deco>:nth-child(2))::before,[data-theme=sport] :is(.layout-section .se-deco,.layout-statement .se-deco,.layout-question)::after,[data-theme=sport] :is(.layout-cover .se-deco>:is(:nth-child(2),:nth-child(3)),.layout-cover:has(>.img-slot) .se-deco>:nth-child(n+4),.layout-quote .se-deco>:nth-child(-n+2)){display:none}
+
+/* 섹션: 유니폼 등판 — 이름과 등번호 */
+[data-theme=sport] .layout-section{align-items:center;text-align:center;justify-content:flex-start;padding-top:176px;color:var(--t-on);--ink-2:var(--t-on)}
+[data-theme=sport] .layout-section .se-deco>:nth-child(-n+2){--f:translateY(110px);--d:0s;--lp:none;inset:0;width:auto;height:auto;border-radius:0;box-shadow:none;background:var(--t-tr);-webkit-mask:var(--t-shirt);mask:var(--t-shirt)}
+[data-theme=sport] .layout-section .se-deco>:nth-child(2){background:var(--t-ln);-webkit-mask:var(--t-cuff);mask:var(--t-cuff)}
+[data-theme=sport] .layout-section .se-deco>:nth-child(4){--f:translateY(110px);left:calc(50% - 280px);top:-178px;width:560px;height:290px;border-radius:50%;background:var(--t-nv);border:26px solid var(--t-ln);box-shadow:0 0 0 16px var(--accent-2)}
+[data-theme=sport] .layout-section h2{order:-1;font-size:100px;max-width:1120px}
+[data-theme=sport] .layout-section .num{margin:18px 0 0;font-size:470px;line-height:.98;color:#fff;-webkit-text-stroke:30px var(--t-nv);paint-order:stroke fill;text-shadow:16px 16px 0 var(--accent-2)}
+[data-theme=sport] .layout-section .sub{margin-top:16px;font-size:42px;font-weight:650;max-width:1100px}
+[data-theme=sport] .layout-section .se-deco>:nth-child(3){--r:28deg;left:66px;bottom:80px;width:190px;height:190px}
+[data-theme=sport] .layout-section .se-deco>:nth-child(5){--f:translateY(500px) rotate(60deg);left:auto;right:10px;bottom:180px;width:300px;height:54px;transform:rotate(-62deg)}
+
+/* 한 문장: 트랙이 둘러싼 가운데 */
+[data-theme=sport] .layout-statement .se-deco>:nth-child(1){--f:scale(1.35);--l:46px;--n:var(--t-ln);--n4:var(--t-tr2);inset:-8px;width:auto;height:auto;border-radius:560px}
+[data-theme=sport] .layout-statement .se-deco>:is(:nth-child(2),:nth-child(6)){--mx:50px;--my:0px;--d:.6s;--lp:se-i-float 4s ease-in-out 1s infinite alternate;left:640px;top:92px}
+[data-theme=sport] .layout-statement .se-deco>:nth-child(6){--mx:-50px;left:1330px;top:996px;background:#fff}
+[data-theme=sport] .layout-statement .big{font-size:104px;max-width:1320px}
+
+/* 질문: 작전판에 화살표로 그린 물음표 · 인용: 레인에 놓인 배턴 */
+[data-theme=sport] .layout-question{color:#fff;--ink-2:color-mix(in srgb,#fff 84%,var(--t-nv))}
+[data-theme=sport] .layout-question .se-deco>:is(:nth-child(1),:nth-child(5)){--f:translateX(860px);right:0;top:0;width:860px;height:100%;border-radius:0;box-shadow:none;background:var(--t-tr);clip-path:polygon(120px 0,100% 0,100% 100%,0 100%)}
+[data-theme=sport] .layout-question .se-deco>:nth-child(5){background:var(--t-ln);clip-path:polygon(0 100%,120px 0,138px 0,18px 100%,62px 100%,182px 0,190px 0,70px 100%)}
+[data-theme=sport] .layout-question .se-deco>:nth-child(2){--mo:.25;--lp:se-i-twinkle 5s ease-in-out 1.6s infinite alternate;right:-20px;top:0;width:780px;height:100%;border-radius:0;background:var(--t-ln);opacity:.6;-webkit-mask:var(--t-ox);mask:var(--t-ox)}
+[data-theme=sport] .layout-question .se-deco>:nth-child(6){--d:.5s;--f:translateY(-60px);--lp:se-i-float 6s ease-in-out 1.6s infinite alternate;right:110px;top:120px;width:520px;height:560px;background:var(--t-pl,var(--t-led));-webkit-mask:var(--t-play);mask:var(--t-play)}
+[data-theme=sport] .layout-question .se-deco>:nth-child(3){--f:translateY(-240px) scale(.2);--d:.7s;--lp:sp-hop 4.5s ease-in-out 1.8s infinite;left:auto;right:297px;bottom:170px;width:150px;height:150px}
+[data-theme=sport] .layout-question .q{max-width:900px;font-size:92px}
+[data-theme=sport] .layout-question .hint{max-width:840px}
+[data-theme=sport] .layout-quote{padding-bottom:350px}
+[data-theme=sport] .layout-quote .se-deco::after{height:262px;background:repeating-linear-gradient(var(--t-ln) 0 6px,var(--t-tr) 0 64px,var(--t-ln) 0 70px,var(--t-tr2) 0 128px)}
+[data-theme=sport] .layout-quote .se-deco>:nth-child(5){left:1170px;bottom:92px}
+[data-theme=sport] .layout-quote .se-deco>:nth-child(3){--r:46deg;left:300px;bottom:78px;width:120px;height:120px}
+[data-theme=sport] .layout-quote blockquote::before{font:italic 400 300px/1 var(--se-head)}
+[data-theme=sport] .layout-quote blockquote p{font-size:72px}
+
+/* 목표는 어긋난 출발선에 선 레인, 차례는 번호표, 요약은 결승선 */
+[data-theme=sport] .goals{gap:0;--se-enter:se-from-l}
+[data-theme=sport] .goals>li{left:calc(var(--se-n,0)*72px);width:calc(100% + var(--pad-x));padding:44px 200px 44px 196px;border-radius:0;color:var(--t-on);background:linear-gradient(90deg,var(--ink) 18px,var(--c,var(--t-tr)) 0);border-bottom:8px solid var(--bg)}
+[data-theme=sport] .goals>li:nth-child(even){--c:var(--t-tr2)}
+[data-theme=sport] .goals>li::before{left:52px;width:100px;height:auto;background:none;color:inherit;font-size:92px;font-style:italic}
+[data-theme=sport] :is(.agenda,.points){border-top:0}
+[data-theme=sport] :is(.agenda>li,.points>li,tbody tr>*,.vocab){border-bottom:4px solid var(--se-line)}
+[data-theme=sport] :is(.points>li,.vocab):last-child{border-bottom:0}
+[data-theme=sport] .agenda>li{padding-left:164px}
+[data-theme=sport] .agenda>li::before{left:0;top:50%;translate:0 -50%;width:118px;height:62px;display:grid;place-items:center;font-style:italic;font-size:38px;line-height:1;color:var(--bg);background:var(--ink);clip-path:var(--t-cut)}
+[data-theme=sport] .agenda>li[aria-current]::before{color:var(--on-accent);background:var(--accent)}
+[data-theme=sport] .points{padding-top:78px;position:relative}
+[data-theme=sport] .points::before{content:"";position:absolute;left:0;right:0;top:0;height:54px;background:var(--t-ck);border:solid var(--ink);border-width:6px 0}
+[data-theme=sport] .points>li::before{left:0;width:52px;height:34px;top:calc(30px + .7em - 17px);border-radius:0;background:var(--t-barc);clip-path:var(--t-bars)}
+
+/* 카드는 옷핀 구멍이 있는 배번, 비교는 홈과 원정 */
+[data-theme=sport] :is(.card,.col,.activity>*,.img-slot:not(.bg),.slide pre.code,.slide blockquote.source){border:6px solid var(--c,var(--ink));border-radius:22px;box-shadow:none}
+[data-theme=sport] .img-slot:not(.has-img){outline-offset:-26px}
+[data-theme=sport] :is(.card,.activity>*,.col:last-child){--c:var(--accent)}
+[data-theme=sport] :is(.card,.col){overflow:hidden}
+[data-theme=sport] .card:nth-child(2){--c:var(--ink);--k:var(--bg)}
+[data-theme=sport] .card:nth-child(3){--c:var(--accent-2);--k:#14213D}
+[data-theme=sport] .card:has(>.ico){background:radial-gradient(circle 9px at 26px 26px,var(--bg) 96%,#0000),radial-gradient(circle 9px at calc(100% - 26px) 26px,var(--bg) 96%,#0000),linear-gradient(177deg,var(--c) calc(var(--box) + 100px),var(--surface) calc(var(--box) + 101px))}
+[data-theme=sport] .card .ico{color:var(--k,var(--on-accent));width:76px;height:136px;padding-bottom:60px}
+[data-theme=sport] .col h3{margin:calc(var(--box)*-1) calc(var(--box)*-1) 34px;padding:24px var(--box);border:0;color:var(--bg);background:var(--c,var(--ink))}
+[data-theme=sport] .col:last-child h3{color:var(--on-accent)}
+[data-theme=sport] .cols .vs{display:grid;place-items:center;min-width:104px;height:104px;margin-inline:-52px;z-index:1;border-radius:50%;font-size:46px;color:#14213D;background:var(--accent-2);border:8px solid var(--bg)}
+[data-theme=sport] .activity>*::before{width:fit-content;padding:8px 34px;border:0;color:var(--bg);background:var(--ink);clip-path:var(--t-cut)}
+
+/* 단계 · 연표 · 표 · 다음 차시 */
+[data-theme=sport] :is(.steps,.quiz .opts)>li::before{width:96px;border-radius:18px;border:0;background:var(--ink);color:var(--bg);font:italic 400 54px/1 var(--se-head);transform:skewX(-8deg)}
+[data-theme=sport] .steps>li:nth-child(even)::before{background:var(--accent);color:var(--on-accent)}
+[data-theme=sport] .steps>li:not(:last-child)::after{left:118px;right:-26px;top:35px;height:22px;border-radius:0;background:var(--t-rail)}
+[data-theme=sport] .timeline::before{top:92px;height:22px;border-radius:0;background:var(--t-rail)}
+[data-theme=sport] .timeline>li::before{top:80px;width:46px;height:46px;background:var(--accent-2);border:8px solid var(--ink)}
+[data-theme=sport] .timeline>li h3{margin-top:84px}
+[data-theme=sport] .timeline>li time{font-size:50px;margin-top:-8px}
+[data-theme=sport] thead th{border:0;color:var(--bg);background:var(--ink);box-shadow:2px 0 0 var(--ink),-2px 0 0 var(--ink)}
+[data-theme=sport] thead th:first-child{clip-path:polygon(20px 0,calc(100% + 2px) 0,calc(100% + 2px) 100%,0 100%)}
+[data-theme=sport] thead th:last-child{clip-path:polygon(-2px 0,100% 0,calc(100% - 20px) 100%,-2px 100%)}
+[data-theme=sport] :is(td,th):first-child{padding-left:44px}
+[data-theme=sport] tbody>tr>:first-child{color:var(--accent-ink)}
+[data-theme=sport] .layout-next>p{border:0;padding-left:0;font-size:80px}
+[data-theme=sport] .layout-next>p::before{content:"";display:block;width:250px;height:120px;margin-bottom:44px;background:linear-gradient(90deg,var(--accent) 32%,var(--accent-2) 0 67%,var(--ink) 0);clip-path:polygon(0 100%,15% 50%,0 0,15% 0,30% 50%,15% 100%,35% 100%,50% 50%,35% 0,50% 0,65% 50%,50% 100%,70% 100%,85% 50%,70% 0,85% 0,100% 50%,85% 100%)}
+
+/* 큰 숫자 · 타이머 · 뽑기: 점수판 */
+[data-theme=sport] .stats{gap:48px}
+[data-theme=sport] .stat{padding:30px;border-radius:26px;background:var(--t-nv);color:#fff}
+[data-theme=sport] .stat>:is(.count,span:first-child){position:relative;padding:34px 20px 26px;border-radius:12px;text-align:center;color:var(--t-led);background:color-mix(in srgb,var(--t-nv) 86%,#fff)}
+[data-theme=sport] .stat>:is(.count,span:first-child)::before{content:"";position:absolute;left:0;right:0;top:calc(50% - 3px);height:6px;background:var(--t-nv)}
+[data-theme=sport] .stat .label{margin:26px auto 0;padding:0 10px 6px;border:0;text-align:center}
+[data-theme=sport] .se-t-time{padding:.08em .22em .04em;border-radius:20px;background:var(--t-nv);color:var(--t-led)}
+[data-theme=sport] .se-p-num{color:#fff;background:var(--t-tr);border-radius:30px;border:12px solid var(--t-nv);-webkit-text-stroke:16px var(--t-nv);paint-order:stroke fill}
+
+/* 그래프 · 개념도 · 벤 · 낱말 · 확인 문제 · 전면 사진 */
+[data-theme=sport] :is(.se-bf,.se-ratio,.se-pc,.se-ty-t,.se-ty-t i){border-radius:0}
+[data-theme=sport] .se-ty-t{background:color-mix(in srgb,var(--t-tr) 20%,var(--bg))}
+[data-theme=sport] .se-bf{clip-path:polygon(0 0,100% 0,calc(100% - 22px) 100%,0 100%)}
+[data-theme=sport] .se-ratio{clip-path:polygon(26px 0,100% 0,100% 100%,0 100%)}
+[data-theme=sport] .map>:is(.center,.branch){border-radius:18px;border-width:5px;transform:skewX(-8deg)}
+[data-theme=sport] .map>.center{background:var(--accent);color:var(--on-accent)}
+[data-theme=sport] :is(.map>svg line,.map.cycle ellipse){stroke:var(--accent);stroke-width:10}
+[data-theme=sport] .map.cycle rect.se-orb{stroke:var(--accent-2);stroke-width:36}
+[data-theme=sport] .venn::before{border-color:var(--accent)}
+[data-theme=sport] .venn:is(.venn)::before,[data-theme=sport] .venn::after{border-width:10px}
+[data-theme=sport] .vocab{border-top:0}
+[data-theme=sport] .vocab .term{color:var(--accent-ink)}
+[data-theme=sport] .quiz .q{font-size:52px;font-weight:800}
+[data-theme=sport] .quiz .opts{gap:20px}
+[data-theme=sport] .quiz .opts>li{padding:28px 30px 28px 118px;min-height:calc(112px + var(--se-oh,0px));border-width:4px;background:var(--surface)}
+[data-theme=sport] .quiz .opts>li::before{width:60px;height:60px;border-radius:12px;font-size:36px}
+[data-theme=sport] .quiz .opts:has(>li:nth-child(5)){gap:12px}
+[data-theme=sport] .quiz .opts:has(>li:nth-child(5))>li{padding-block:16px;min-height:82px}
+[data-theme=sport] .quiz .opts:has(>li:nth-child(5))>li::before{width:52px;height:52px;font-size:32px}
+[data-theme=sport] .quiz.is-done .opts:has(>li:nth-child(5))>li:not(.is-right){padding-block:6px;min-height:62px}
+[data-theme=sport] .quiz.is-done .se-q-row .se-btn{font-size:26px}
+[data-theme=sport] .quiz .se-ox button{border:10px solid var(--ink);background:var(--surface);font-family:var(--se-head);font-weight:400}
+[data-theme=sport] .quiz .se-ox button:nth-child(2){border-color:var(--accent);color:var(--accent-ink)}
+[data-theme=sport] .layout-fullbleed>.img-slot~.overlay{padding:176px var(--pad-x) 72px;color:#fff;background:linear-gradient(177deg,#0000 96px,var(--t-tr) 97px 122px,var(--t-nv) 123px)}
+
+/* 긴 코드는 잘리지 않고 엔진이 글 크기를 줄이게 한다 */
+[data-theme=sport] .slide pre.code{flex-shrink:0}
+
+/* 4:3 화면: 장식을 줄여 글 자리를 비운다 */
+[data-theme=sport][data-ratio="4:3"] .layout-cover .se-deco>:nth-child(4){right:110px;bottom:80px;width:330px;height:330px}
+[data-theme=sport][data-ratio="4:3"] .layout-cover .se-deco>:nth-child(5){left:420px}
+[data-theme=sport][data-ratio="4:3"] :is(.layout-cover,.layout-section) .sub{max-width:800px;font-size:38px}
+[data-theme=sport][data-ratio="4:3"] .layout-statement .big{font-size:80px;max-width:880px}
+[data-theme=sport][data-ratio="4:3"] .layout-question .se-deco>:is(:nth-child(1),:nth-child(5)){width:600px}
+[data-theme=sport][data-ratio="4:3"] .layout-question .se-deco>:nth-child(2){top:162px;width:560px;height:756px}
+[data-theme=sport][data-ratio="4:3"] .layout-question .se-deco>:nth-child(6){right:60px;top:200px;width:390px;height:420px}
+[data-theme=sport][data-ratio="4:3"] .layout-question .se-deco>:nth-child(3){right:206px;bottom:230px;width:120px;height:120px}
+[data-theme=sport][data-ratio="4:3"] .layout-question :is(.q,.hint){max-width:690px}
+[data-theme=sport][data-ratio="4:3"] .layout-question .q{font-size:68px}
+[data-theme=sport][data-ratio="4:3"] .layout-quote .se-deco>:nth-child(5){left:880px}
+
+/* 움직임: 레인이 돌아 들어오고, 공이 구르고, 초시계 바늘이 돈다 */
+@keyframes sp-in{from{opacity:0;transform:var(--f)}}
+@keyframes sp-roll{to{translate:48px 0;rotate:var(--r,86deg)}}
+@keyframes sp-hop{0%,30%,100%{translate:0 0}15%{translate:0 -40px}}
+.se-m[data-theme=sport] .slide.is-active .se-deco>i{animation:sp-in calc(.9s*var(--se-k)) cubic-bezier(.2,.9,.3,1) var(--d,0s) both,var(--lp,none)}
+.se-m[data-theme=sport] .slide.is-active .se-deco::after{transform-origin:0 100%;animation:sp-in calc(.8s*var(--se-k)) var(--se-ease) both}
+.se-m[data-theme=sport] .slide.is-active .se-deco::before{animation:se-fade .4s .8s both}
+.se-m[data-theme=sport] .layout-cover.is-active .se-deco>:nth-child(4)::after{animation:se-i-spin 14s linear 1s infinite}
+.se-m[data-theme=sport] .layout-next.is-active>p::before{--mx:30px;--my:0px;animation:se-i-float 4s ease-in-out .8s infinite alternate}
+
+/* 색 버전: 잔디 · 코트 · 메달(어두움) */
+:root:where(:has(.deck[data-theme=sport][data-tone=field])){--bg:#F5FAEC;--surface:#FFFFFF;--ink:#0F2E1D;--ink-2:#46604F;--accent:#1F7D3D;--accent-ink:#17682F;--accent-2:#F6C21C;--on-accent:#FFFFFF}
+[data-theme=sport][data-tone=field]{--t-tr:#1F7D3D;--t-tr2:#196B33;--t-ln:#F5FAEC;--t-nv:#0F2E1D;--t-led:#FFE071}
+:root:where(:has(.deck[data-theme=sport][data-tone=court])){--bg:#F2F7FD;--surface:#FFFFFF;--ink:#0D2748;--ink-2:#48597A;--accent:#1763C6;--accent-ink:#1356AF;--accent-2:#FF8A2B;--on-accent:#FFFFFF}
+[data-theme=sport][data-tone=court]{--t-tr:#1763C6;--t-tr2:#1257B1;--t-ln:#F2F7FD;--t-nv:#0D2748;--t-led:#FFB676}
+:root:where(:has(.deck[data-theme=sport][data-tone=gold])){--bg:#151310;--surface:#26221A;--ink:#FFF7E4;--ink-2:#CDC2A6;--accent:#E8B83A;--accent-ink:#F0C552;--accent-2:#D9774A;--on-accent:#1A1509}
+[data-theme=sport][data-tone=gold]{--t-tr:#E8B83A;--t-tr2:#D9A92C;--t-ln:#151310;--t-on:#1A1509;--t-nv:#2B261C;--t-led:#F0C552;--t-ckb:#151310;--t-pl:#1A1509;--t-mk:#9A522C}

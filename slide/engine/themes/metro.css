@@ -1,0 +1,255 @@
+/*! Slide Engine theme · metro (노선도) | 45도로 꺾이는 굵은 노선과 둥근 역, 그 위를 달리는 작은 열차 | MIT */
+:root{--bg:#FFFFFF;--surface:#F0F3F7;--ink:#17202E;--ink-2:#4F5A6A;--accent:#D8302A;--accent-ink:#C0261F;--accent-2:#1D6FC4;--on-accent:#FFFFFF;--radius:20px}
+[data-theme=metro]{--t-name:metro;--t-title:mask;--t-transition:push;--t-particles:none;counter-reset:me;
+  --t-l1:var(--accent);--t-l2:var(--accent-2);--t-l3:#F6B91C;--t-o1:#FFFFFF;--t-o2:#FFFFFF;--t-o3:#17202E;--t-i1:var(--t-tw);--t-i2:var(--t-tw);--t-i3:var(--t-tk);
+  --t-k:var(--ink);--t-b:var(--bg);--t-rv:#E3EDF6;
+  --t-tw:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill='%23fff' fill-rule='evenodd' d='M7 2h10a4 4 0 0 1 4 4v9a4 4 0 0 1-3 3.9L20 22h-3l-1.6-3H8.6L7 22H4l2-3.1A4 4 0 0 1 3 15V6a4 4 0 0 1 4-4zm-1 4v5h12V6zm1.6 7.4a1.6 1.6 0 1 0 .1 0zm8.8 0a1.6 1.6 0 1 0 .1 0z'/%3E%3C/svg%3E") center/58% no-repeat;
+  --t-tk:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill='%2317202E' fill-rule='evenodd' d='M7 2h10a4 4 0 0 1 4 4v9a4 4 0 0 1-3 3.9L20 22h-3l-1.6-3H8.6L7 22H4l2-3.1A4 4 0 0 1 3 15V6a4 4 0 0 1 4-4zm-1 4v5h12V6zm1.6 7.4a1.6 1.6 0 1 0 .1 0zm8.8 0a1.6 1.6 0 1 0 .1 0z'/%3E%3C/svg%3E") center/58% no-repeat;
+  --t-ra:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1920 1080'%3E%3Cpath d='M60 -20L60 934Q60 960 78.4 978.4L117.6 1017.6Q136 1036 162 1036L1940 1036' fill='none' stroke='%23000' stroke-width='16'/%3E%3C/svg%3E");
+  --t-rb:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1920 1080'%3E%3Cpath d='M-20 132L34 132Q60 132 78.4 113.6L129.6 62.4Q148 44 174 44L1754 44Q1780 44 1798.4 62.4L1845.6 109.6Q1864 128 1864 154L1864 926Q1864 952 1845.6 970.4L1798.4 1017.6Q1780 1036 1754 1036L1586 1036Q1560 1036 1541.6 1054.4L1470 1126' fill='none' stroke='%23000' stroke-width='16'/%3E%3C/svg%3E");
+  --t-cn:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 300 300'%3E%3Cpath d='M20-30 330 280M52-30 330 248' stroke='%23000' stroke-width='14'/%3E%3C/svg%3E");
+  --t-c1:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1920 1080'%3E%3Cpath d='M-160 100L984 100Q1044 100 1086.4 142.4L1433.6 489.6Q1476 532 1476 592L1476 1240' fill='none' stroke='%23000' stroke-width='30'/%3E%3C/svg%3E");--t-c2:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1920 1080'%3E%3Cpath d='M1270 -160L1270 580Q1270 640 1312.4 682.4L1517.6 887.6Q1560 930 1620 930L2100 930' fill='none' stroke='%23000' stroke-width='30'/%3E%3C/svg%3E");--t-c3:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1920 1080'%3E%3Cpath d='M1730 -60L1730 320Q1730 380 1687.6 422.4L1232.4 877.6Q1190 920 1190 980L1190 1140' fill='none' stroke='%23000' stroke-width='30'/%3E%3C/svg%3E");
+  --t-q:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 520 760'%3E%3Cpath d='M50 250L50 216Q50 170 82.5 137.5L127.5 92.5Q160 60 206 60L304 60Q350 60 382.5 92.5L427.5 137.5Q460 170 460 216L460 254Q460 300 427.5 332.5L292.5 467.5Q260 500 260 546L260 610' fill='none' stroke='%23000' stroke-width='72'/%3E%3C/svg%3E")}
+
+/* 장마다 노선 색: 섹션이 있으면 섹션이 곧 노선(1호선·2호선…), 없으면 차례로 */
+[data-theme=metro] .slide{--r:var(--t-l1);--on:var(--t-o1);--ic:var(--t-i1);--r2:var(--t-g,var(--t-l2));
+  --m1:var(--t-ra);--p1:0;--cn:0 0 auto auto;--q:0deg;--hs:auto 380px 24px 130px;--vs:260px auto 200px 40px;--nx:300px;--ny:1036px;--tx:1080px;--ty:1036px;--tn:me-ta;--tl:-26s;--s:var(--t-b) 9px,var(--t-k) 10px 16px,#0000 17px}
+[data-theme=metro] .slide:nth-of-type(2n){--m1:var(--t-rb);--p1:100%;--cn:auto auto -38px -38px;--q:180deg;--hs:24px 240px auto 320px;--vs:200px 36px 200px auto;--nx:490px;--ny:44px;--tx:calc(100% - 1160px);--ty:44px;--tn:me-tb;--tl:-10s}
+[data-theme=metro]:not(:has(.layout-section)) .slide:nth-of-type(3n+2),[data-theme=metro] .layout-section~.layout-section,[data-theme=metro] .layout-section~.layout-section~.slide{--r:var(--t-l2);--on:var(--t-o2);--ic:var(--t-i2);--r2:var(--t-g,var(--t-l3))}
+[data-theme=metro]:not(:has(.layout-section)) .slide:nth-of-type(3n),[data-theme=metro] .layout-section~.layout-section~.layout-section,[data-theme=metro] .layout-section~.layout-section~.layout-section~.slide{--r:var(--t-l3);--on:var(--t-o3);--ic:var(--t-i3);--r2:var(--t-g,var(--t-l1))}
+[data-theme=metro] .slide:nth-of-type(4n+3){--nx:640px}
+[data-theme=metro] .slide:nth-of-type(4n+4){--nx:1170px}
+[data-theme=metro] .slide:nth-of-type(4n+1){--nx:1320px}
+[data-theme=metro] :is(.card,.activity>*,.col,.opts>li):nth-child(3n+1){--c:var(--t-l1);--o:var(--t-o1)}
+[data-theme=metro] :is(.card,.activity>*,.col,.opts>li):nth-child(3n+2){--c:var(--t-l2);--o:var(--t-o2)}
+[data-theme=metro] :is(.card,.activity>*,.opts>li):nth-child(3n){--c:var(--t-l3);--o:var(--t-o3)}
+[data-theme=metro] .col:nth-child(3){--c:var(--t-l2);--o:var(--t-o2)}
+
+/* 여백을 도는 노선 · 모서리를 스치는 노선 · 역 · 지금 역 · 열차 */
+[data-theme=metro] .se-deco{zoom:calc(1/var(--se-fit,1))}
+[data-theme=metro] .se-deco i:nth-child(1){inset:0;background:var(--r);-webkit-mask:var(--m1) var(--p1) 0/1920px 1080px no-repeat;mask:var(--m1) var(--p1) 0/1920px 1080px no-repeat}
+[data-theme=metro] .se-deco i:nth-child(2){inset:var(--cn);width:300px;height:300px;background:var(--r2);-webkit-mask:var(--t-cn) 0 0/100%;mask:var(--t-cn) 0 0/100%;transform:rotate(var(--q))}
+[data-theme=metro] .slide:nth-of-type(2n):has(.credit) .se-deco i:nth-child(2){display:none}
+[data-theme=metro] .se-deco i:nth-child(4){inset:var(--hs);height:40px;background:radial-gradient(circle,var(--s)) 0 0/340px 100% repeat-x}
+[data-theme=metro] .se-deco::before{content:"";position:absolute;z-index:1;inset:var(--vs);width:40px;background:radial-gradient(circle,var(--s)) 0 0/100% 240px repeat-y}
+/* 단계와 연표는 가로 노선이 옆 노선을 가로지르므로 옆 역을 뺀다 */
+[data-theme=metro] .slide:is(.layout-steps,.layout-timeline) .se-deco::before{display:none}
+[data-theme=metro] .se-deco i:nth-child(5){z-index:2;left:calc(var(--nx) - 25px);top:calc(var(--ny) - 25px);width:50px;height:50px;border-radius:50%;background:var(--t-b);border:12px solid var(--t-k)}
+[data-theme=metro] .se-deco i:nth-child(6),[data-theme=metro] .se-deco::after{content:"";position:absolute;z-index:3;left:calc(var(--tx) - 52px);top:calc(var(--ty) - 18px);width:104px;height:36px;border-radius:12px 18px 18px 12px;background:repeating-linear-gradient(90deg,var(--t-b) 0 16px,#0000 16px 24px) 14px 50%/64px 14px no-repeat,var(--t-k)}
+[data-theme=metro] .se-deco::after{display:none}
+
+/* 제목: 왼쪽 끝에서 온 노선이 번호 원에 닿는다 */
+[data-theme=metro] .slide>h2{position:relative}
+[data-theme=metro] .slide>h2::before{content:"";position:absolute;z-index:1;left:-98px;top:-2px;width:76px;height:76px;border-radius:50%;display:grid;place-items:center;background:var(--ic),var(--r);color:var(--on);font:800 42px/1 var(--se-font);letter-spacing:0}
+[data-theme=metro] .slide>h2::after{content:"";position:absolute;right:calc(100% + 60px);top:28px;width:2000px;height:16px;background:var(--r);transform-origin:0 50%}
+[data-theme=metro] .layout-section{counter-increment:me}
+[data-theme=metro] .layout-section~.slide>h2::before{content:counter(me);background:var(--r)}
+[data-theme=metro] .slide mark{padding-bottom:.12em;background:linear-gradient(var(--r) 0 0) 0 100%/100% .11em no-repeat}
+[data-theme=metro] .se-foot{bottom:18px;padding:7px 20px;border:7px solid var(--t-k);border-radius:99px;background:var(--t-b);color:var(--t-k);font-weight:800}
+
+/* 표지: 세 노선이 엇갈리는 노선도 */
+[data-theme=metro] .slide.layout-cover{padding-bottom:104px;--s:var(--t-b) 17px,var(--t-k) 18px 28px,#0000 29px;--sb:var(--t-b) 27px,var(--t-k) 28px 42px,#0000 43px}
+[data-theme=metro] .layout-cover h1{font-size:128px;font-weight:900;letter-spacing:-.045em;max-width:1010px}
+[data-theme=metro] .layout-cover .sub{max-width:960px}
+[data-theme=metro] .layout-cover .kicker{align-self:flex-start;display:flex;align-items:center;gap:14px;padding:12px 34px 12px 14px;border-radius:99px;background:var(--accent);color:var(--on-accent);font-weight:800}
+[data-theme=metro] .layout-cover .kicker::before{width:46px;height:46px;margin:0;border-radius:0;background:var(--t-i1);background-size:94%}
+[data-theme=metro] .layout-cover .meta{align-self:flex-start;margin-top:52px;padding:14px 34px;border:6px solid var(--ink);border-radius:99px;color:var(--ink);font-weight:750}
+[data-theme=metro] .layout-cover .se-deco i:nth-child(-n+4){inset:0 0 0 auto;width:1920px;height:1080px;transform:none}
+[data-theme=metro] .layout-cover .se-deco i:nth-child(1){background:var(--t-l1);-webkit-mask:var(--t-c1);mask:var(--t-c1)}
+[data-theme=metro] .layout-cover .se-deco i:nth-child(2){background:var(--t-g,var(--t-l2));-webkit-mask:var(--t-c2);mask:var(--t-c2)}
+[data-theme=metro] .layout-cover .se-deco i:nth-child(3){background:var(--t-g2,var(--t-l3));-webkit-mask:var(--t-c3);mask:var(--t-c3)}
+[data-theme=metro] .layout-cover .se-deco i:nth-child(4){z-index:1;background:radial-gradient(circle at 330px 100px,var(--s)),radial-gradient(circle at 1360px 416px,var(--s)),radial-gradient(circle at 1476px 1000px,var(--s)),radial-gradient(circle at 1270px 110px,var(--s)),radial-gradient(circle at 1270px 520px,var(--s)),radial-gradient(circle at 1720px 930px,var(--s)),radial-gradient(circle at 1730px 120px,var(--s)),radial-gradient(circle at 1730px 310px,var(--s)),radial-gradient(circle at 1630px 480px,var(--s)),radial-gradient(circle at 1190px 1010px,var(--s)),radial-gradient(circle at 1370px 740px,var(--sb))}
+[data-theme=metro] .layout-cover .se-deco::before{inset:593px 403px auto auto;width:82px;height:294px;border:14px solid var(--t-k);border-radius:99px;background:var(--t-b)}
+[data-theme=metro] .layout-cover .se-deco i:nth-child(5){left:auto;right:602px;top:278px;width:96px;height:96px;border-width:16px;background:var(--t-l1);box-shadow:inset 0 0 0 12px var(--t-b)}
+[data-theme=metro] .layout-cover .se-deco i:nth-child(6),[data-theme=metro] .layout-cover .se-deco::after{display:block;left:auto;right:1000px;top:65px;width:200px;height:70px;border-radius:22px 35px 35px 22px;background:repeating-linear-gradient(90deg,var(--t-b) 0 30px,#0000 30px 44px) 26px 50%/118px 26px no-repeat,var(--t-k)}
+[data-theme=metro] .layout-cover .se-deco::after{right:550px;top:545px;rotate:90deg}
+/* 표지 사진은 노선 위에 얹힌다 */
+[data-theme=metro] .layout-cover:has(>.img-slot) .se-deco i:nth-child(4){background:radial-gradient(circle at 330px 100px,var(--s)),radial-gradient(circle at 1270px 46px,var(--s)),radial-gradient(circle at 1730px 46px,var(--s)),radial-gradient(circle at 1190px 1034px,var(--s)),radial-gradient(circle at 1476px 1034px,var(--s))}
+[data-theme=metro] .layout-cover:has(>.img-slot) .se-deco::before{display:none}
+
+/* 섹션: 노선 색으로 가득 찬 벽과 커다란 역 이름판 */
+[data-theme=metro] .slide.layout-section{--ink:var(--on);--ink-2:var(--on);--accent-ink:var(--on);--s:var(--r) 13px,var(--on) 14px 24px,#0000 25px;background:var(--r)}
+[data-theme=metro] .slide.layout-section>h2{position:absolute;left:var(--pad-x);top:480px;translate:0 -50%;min-width:960px;max-width:calc(100% - var(--pad-x)*2);padding:62px 110px 62px 270px;border:18px solid var(--t-k);border-radius:150px;background:var(--t-b);color:var(--t-k);font-size:92px;font-weight:900}
+[data-theme=metro] .slide.layout-section>h2::before,[data-theme=metro] .slide.layout-section>h2::after{display:none}
+[data-theme=metro] .layout-section .num{position:absolute;z-index:2;left:calc(var(--pad-x) + 50px);top:396px;width:168px;height:168px;margin:0;border-radius:50%;display:grid;place-items:center;background:var(--r);color:var(--on);font-size:84px}
+[data-theme=metro] .layout-section .sub{position:absolute;left:calc(var(--pad-x) + 40px);top:712px;margin:0;font-size:46px;font-weight:650}
+[data-theme=metro] .layout-section .se-deco i:nth-child(-n+3){inset:0 0 0 auto;width:1920px;height:1080px;transform:none;background:color-mix(in srgb,var(--r) 84%,#000);-webkit-mask:var(--t-c1);mask:var(--t-c1)}
+[data-theme=metro] .layout-section .se-deco i:nth-child(2){-webkit-mask:var(--t-c2);mask:var(--t-c2)}
+[data-theme=metro] .layout-section .se-deco i:nth-child(3){-webkit-mask:var(--t-c3);mask:var(--t-c3)}
+[data-theme=metro] .layout-section .se-deco i:nth-child(4){inset:458px 0 auto;height:44px;background:var(--on)}
+[data-theme=metro] .layout-section .se-deco::before{display:none}
+[data-theme=metro] .layout-section .se-deco i:nth-child(5){left:auto;right:96px;top:432px;width:96px;height:96px;border-width:18px}
+[data-theme=metro] .layout-section .se-deco i:nth-child(6){--tx:1560px;--ty:480px;height:60px;width:170px;margin:-12px 0 0 -33px;border-radius:20px 30px 30px 20px;background-size:104px 22px,auto;background-position:24px 50%,0 0}
+
+/* 한 문장: 두 노선이 맞물린 틀 · 질문: 노선으로 그린 물음표 · 인용 */
+[data-theme=metro] .slide.layout-statement{--m1:var(--t-ra);--p1:0;--hs:auto 380px 24px 130px;--vs:200px 36px 200px auto;--ny:1036px;--tx:1080px;--ty:1036px;--tn:me-ta;--tl:-26s}
+[data-theme=metro] .layout-statement .se-deco i:nth-child(2){display:none}
+[data-theme=metro] .layout-statement .se-deco i:nth-child(3){inset:0;background:var(--r2);-webkit-mask:var(--t-rb) 100% 0/1920px 1080px no-repeat;mask:var(--t-rb) 100% 0/1920px 1080px no-repeat}
+[data-theme=metro] .layout-statement .se-deco::after{display:block;left:calc(100% - 1212px);top:26px}
+[data-theme=metro] .layout-statement .big{font-size:104px;font-weight:900;max-width:1440px}
+[data-theme=metro] .layout-statement .by{display:inline-block;padding:12px 36px;border:6px solid var(--ink);border-radius:99px;color:var(--ink);font-weight:700}
+[data-theme=metro] .layout-question::after{display:none}
+[data-theme=metro] .layout-question .q{max-width:1060px;font-weight:900;font-size:92px}
+[data-theme=metro] .layout-question .hint{max-width:1000px}
+[data-theme=metro] .slide.layout-question .se-deco i:nth-child(1){inset:150px 130px auto auto;width:520px;height:760px;-webkit-mask:var(--t-q);mask:var(--t-q)}
+[data-theme=metro] .slide.layout-question .se-deco i:nth-child(5){left:auto;right:325px;top:795px;width:130px;height:130px;border-width:26px}
+[data-theme=metro] .slide.layout-question .se-deco i:nth-child(4){inset:345px 545px auto auto;width:110px;height:110px;border:22px solid var(--t-k);border-radius:50%;background:var(--t-b)}
+[data-theme=metro] .slide.layout-question .se-deco::before{display:none}
+[data-theme=metro] .slide.layout-question .se-deco i:nth-child(6){left:auto;right:320px;top:192px;width:140px;height:36px;background-size:88px 14px,auto}
+[data-theme=metro] .layout-quote blockquote{padding-top:190px}
+[data-theme=metro] .layout-quote blockquote::before{left:0;top:0;width:140px;height:140px;border-radius:50%;background:var(--r);color:var(--on);font:900 190px/1.36 Georgia,serif;text-align:center;z-index:1}
+[data-theme=metro] .layout-quote blockquote::after{content:"";position:absolute;right:calc(100% - 70px);top:58px;width:2000px;height:24px;background:var(--r)}
+
+/* 목표 · 목차 · 요약: 세로 노선에 선 역들 */
+[data-theme=metro] :is(.goals,.agenda,.points){gap:0;border-top:0}
+[data-theme=metro] :is(.goals,.agenda,.points)>li{padding:34px 20px 34px 150px;border:0;border-radius:0;background:linear-gradient(var(--se-line) 0 0) 150px 100%/100% 2px no-repeat}
+[data-theme=metro] :is(.goals,.agenda,.points)>li:last-child{background:none}
+[data-theme=metro] :is(.goals,.agenda,.points)>li::before{left:20px;top:50%;translate:0 -50%;z-index:1;width:92px;height:92px;border:14px solid var(--t-k);border-radius:50%;background:var(--t-b);color:var(--ink);font-size:38px}
+[data-theme=metro] :is(.goals,.points)>li::after,[data-theme=metro] .agenda{--ln:linear-gradient(var(--r) 0 0) 56px 0/20px 100% no-repeat}
+[data-theme=metro] :is(.goals,.points)>li::after{content:"";position:absolute;left:0;top:0;width:100px;height:100%;background:var(--ln)}
+[data-theme=metro] :is(.goals,.points)>li:first-child::after{top:50%;height:50%}
+[data-theme=metro] :is(.goals,.points)>li:last-child::after{height:50%}
+[data-theme=metro] .agenda{background:var(--ln)}
+[data-theme=metro] .agenda>li{padding-block:24px}
+[data-theme=metro] .agenda>li::before{display:grid;place-items:center;left:34px;width:64px;height:64px;border:0;background:var(--r);color:var(--on);font-size:28px;line-height:1}
+[data-theme=metro] .agenda>li[aria-current]::before{left:24px;width:84px;height:84px;border:14px solid var(--t-k);background:var(--t-b);color:var(--ink)}
+[data-theme=metro] .agenda>li[aria-current]::after{background:var(--r);color:var(--on)}
+[data-theme=metro] .points>li::before{left:42px;width:48px;height:48px;border-width:12px}
+
+/* 단계 · 연표: 화면을 지나는 노선 */
+[data-theme=metro] :is(.steps,.timeline){position:relative}
+[data-theme=metro] .steps::before,[data-theme=metro] .slide .timeline::before{content:"";position:absolute;left:-400px;right:-400px;top:38px;height:20px;border-radius:0;background:var(--r);transform-origin:0 50%}
+[data-theme=metro] .slide .timeline::before{top:92px}
+[data-theme=metro] .steps>li:not(:last-child)::after{display:none}
+[data-theme=metro] .steps>li::before,[data-theme=metro] .steps>li:first-child::before{width:96px;height:96px;border:14px solid var(--t-k);background:var(--t-b);color:var(--ink)}
+[data-theme=metro] .timeline>li::before{top:76px;width:52px;height:52px;border:12px solid var(--t-k);background:var(--t-b)}
+[data-theme=metro] .timeline>li time{color:var(--ink);font-size:50px}
+
+/* 카드: 45도로 꺾이는 노선이 테두리가 된다 */
+[data-theme=metro] :is(.card,.activity>*,.slide pre.code,.slide blockquote.source){position:relative;background:var(--surface);border:0 solid var(--c,var(--r));border-width:16px 16px 0 0;border-radius:0 80px 0 0;corner-shape:bevel;box-shadow:none;overflow:visible}
+[data-theme=metro] :is(.card,.activity>*,.slide pre.code,.slide blockquote.source)::after{content:"";position:absolute;left:-10px;top:-32px;width:48px;height:48px;border-radius:50%;border:12px solid var(--t-k);background:var(--t-b)}
+[data-theme=metro] .card .ico{width:108px;height:108px;padding:24px;margin:14px 0 auto;border-radius:50%;background:var(--c);color:var(--o)}
+[data-theme=metro] .activity>*::before{width:max-content;margin-bottom:26px;padding:8px 28px;border:0;border-radius:99px;background:var(--c);color:var(--o)}
+
+/* 비교: 두 노선이 환승역에서 만난다 */
+[data-theme=metro] .col{position:relative;padding-top:76px;border-radius:0 0 var(--radius) var(--radius)}
+[data-theme=metro] .col::before{content:"";position:absolute;left:0;right:calc(var(--gap)*-.6 - 20px);top:0;height:20px;background:var(--c)}
+[data-theme=metro] .col:last-child::before{right:0;left:calc(var(--gap)*-.6 - 20px)}
+[data-theme=metro] .cols:not(:has(>.vs)) .col::before{left:0;right:0}
+[data-theme=metro] .col::after{content:"";position:absolute;left:var(--box);top:-18px;width:56px;height:56px;border-radius:50%;border:14px solid var(--t-k);background:var(--t-b)}
+[data-theme=metro] .slide .col h3{border:0;padding:0;color:var(--ink)}
+[data-theme=metro] .cols .vs{align-self:start;z-index:2;margin-top:-34px;min-width:132px;padding:14px 26px;border:12px solid var(--t-k);border-radius:99px;background:var(--t-b);color:var(--t-k);text-align:center;line-height:1.35}
+
+/* 큰 숫자 · 낱말 · 다음 · 참고 */
+[data-theme=metro] .stat .label{position:relative;margin-top:40px;padding-top:44px;border-top:18px solid var(--r)}
+[data-theme=metro] .stat .label::before,[data-theme=metro] .layout-split>.text>h2::before{content:"";position:absolute;left:0;top:-35px;width:52px;height:52px;border-radius:50%;border:13px solid var(--t-k);background:var(--t-b)}
+[data-theme=metro] .layout-split>.text>h2{position:relative;padding-top:76px;background:linear-gradient(var(--r) 0 0) 0 17px/200px 18px no-repeat}
+[data-theme=metro] .layout-split>.text>h2::before{top:0}
+[data-theme=metro] .layout-vocab>h2,[data-theme=metro] .layout-vocab>.vocab:last-of-type{margin-bottom:auto}
+[data-theme=metro] .slide .vocab{position:relative;border:0;padding:40px 0}
+[data-theme=metro] .vocab::before{content:"";position:absolute;left:-400px;width:460px;top:50%;margin-top:-10px;height:20px;background:var(--r)}
+[data-theme=metro] .vocab .term{position:relative;padding:22px 56px;border:14px solid var(--t-k);border-radius:120px;background:var(--t-b);color:var(--t-k);text-align:center}
+[data-theme=metro] .layout-next>p{position:relative;padding:0 0 120px;border:0;font-size:68px;font-weight:800}
+[data-theme=metro] .layout-next>p::before{content:"";position:absolute;z-index:1;left:0;bottom:0;width:84px;height:84px;border-radius:50%;border:18px solid var(--t-k);background:var(--t-b)}
+[data-theme=metro] .layout-next>p::after{content:"";position:absolute;left:40px;bottom:30px;width:2000px;height:24px;background:var(--r)}
+[data-theme=metro] .refs>li{padding-left:52px}
+[data-theme=metro] .refs>li::before{top:.25em;width:28px;height:28px;border-radius:50%;border:7px solid var(--r);background:var(--t-b)}
+
+/* 표: 첫 칸이 역 이름 줄이 되는 시간표 */
+[data-theme=metro] table{border-collapse:separate;border-spacing:0}
+[data-theme=metro] thead th{border:0;background:var(--t-k);color:var(--t-b)}
+[data-theme=metro] thead th+th{box-shadow:-2px 0 0 var(--t-k)}
+[data-theme=metro] thead th:first-child{border-radius:99px 0 0 99px}
+[data-theme=metro] thead th:last-child{border-radius:0 99px 99px 0}
+[data-theme=metro] :is(td,th):first-child{padding-left:92px}
+[data-theme=metro] tbody td:first-child{position:relative}
+[data-theme=metro] tbody td:first-child::after{content:"";position:absolute;left:30px;top:calc(24px + .675em - 18px);width:36px;height:36px;border-radius:50%;border:9px solid var(--t-k);background:var(--t-b)}
+[data-theme=metro] tbody td:first-child::before{content:"";position:absolute;left:41px;top:-1px;bottom:-1px;width:14px;background:var(--r)}
+[data-theme=metro] tbody tr:last-child td:first-child::before{bottom:auto;height:60px}
+
+/* 그래프 · 개념도 · 사진 · 문제 · 도구 */
+[data-theme=metro] .chart .se-bf{position:relative;height:52px;border-radius:0 99px 99px 0}
+[data-theme=metro] .chart .se-bf::after{content:"";position:absolute;right:10px;top:10px;width:32px;height:32px;border-radius:50%;background:var(--t-b)}
+[data-theme=metro] .chart .se-pc:not(.neg){border-radius:99px 99px 0 0}
+[data-theme=metro] .se-pl polyline{stroke-width:14}
+[data-theme=metro] .se-plot .se-pl .se-halo{stroke-width:26}
+[data-theme=metro] .se-pd,[data-theme=metro] .se-pd.se-k2,[data-theme=metro] .se-pd.se-k3{width:36px;height:36px;margin:0 0 -18px -18px;border:8px solid var(--t-k);border-radius:50%;rotate:none}
+[data-theme=metro] .se-pd.hl{width:52px;height:52px;margin:0 0 -26px -26px;border-width:12px}
+[data-theme=metro] .se-legend .se-sw:not(.se-ln){border-radius:50%!important;rotate:none!important;scale:1!important}
+[data-theme=metro] .chart .se-ratio{border-radius:99px}
+[data-theme=metro] .map>.center,[data-theme=metro] .map>.branch{border:12px solid var(--t-k);background:var(--t-b);color:var(--ink)}
+[data-theme=metro] .map>.branch{border-width:8px}
+[data-theme=metro] .map>.center{background:var(--t-k);color:var(--t-b)}
+[data-theme=metro] .map>svg line{stroke-width:18;stroke:var(--t-l1)}
+[data-theme=metro] .map>svg line:nth-of-type(3n+2){stroke:var(--t-l2)}
+[data-theme=metro] .map>svg line:nth-of-type(3n){stroke:var(--t-l3)}
+[data-theme=metro] .map.cycle ellipse{stroke:var(--r);stroke-width:20}
+[data-theme=metro] .map.cycle path{fill:var(--t-k)}
+[data-theme=metro] .map.cycle rect.se-orb{stroke:var(--t-k);stroke-width:34;stroke-dasharray:.035 .965}
+[data-theme=metro] .venn::before,[data-theme=metro] .venn::after{border-width:18px}
+[data-theme=metro] .venn::before{border-color:var(--t-l1);background:color-mix(in srgb,var(--t-l1) 12%,#0000)}
+[data-theme=metro] .venn::after{border-color:var(--t-l2);background:color-mix(in srgb,var(--t-l2) 12%,#0000)}
+[data-theme=metro] .shot>p{position:relative;padding-top:64px}
+[data-theme=metro] .gallery>.shot>p::before{content:"";position:absolute;left:calc(var(--gap)*-.5 - 1px);right:calc(var(--gap)*-.5 - 1px);top:16px;height:18px;background:var(--r)}
+[data-theme=metro] .gallery>.shot:first-child>p::before{left:-400px}
+[data-theme=metro] .gallery>.shot:last-child>p::before{right:-400px}
+[data-theme=metro] .gallery>.shot>p::after{content:"";position:absolute;left:50%;top:0;width:50px;height:50px;margin-left:-25px;border-radius:50%;border:12px solid var(--t-k);background:var(--t-b)}
+[data-theme=metro] .layout-fullbleed>.img-slot~.overlay{left:var(--pad-x);right:auto;bottom:72px;max-width:calc(100% - var(--pad-x)*2);padding:44px 96px 48px 80px;border:16px solid var(--t-k);border-radius:110px;background:var(--t-b);color:var(--t-k)}
+[data-theme=metro] .layout-fullbleed>.overlay h2{font-size:72px}
+[data-theme=metro] .layout-fullbleed>.overlay p{font-size:36px;margin-top:12px}
+[data-theme=metro] .layout-fullbleed>.img-slot~.overlay .credit{color:var(--ink-2)}
+[data-theme=metro] .quiz .opts>li{padding-left:116px;border-width:4px;border-radius:99px}
+[data-theme=metro] .quiz .opts>li::before{left:18px;width:64px;height:64px;background:var(--c,var(--t-k));color:var(--o,var(--t-b))}
+[data-theme=metro] .quiz.ox .se-ox button{border:16px solid var(--t-k);border-radius:160px}
+[data-theme=metro] .quiz.ox .se-ox button:first-child{color:var(--accent-ink)}
+[data-theme=metro] .quiz.short:not(.is-done) .se-q-row{border:10px dashed var(--r);border-radius:150px}
+[data-theme=metro] .se-p-num{border:30px solid var(--r);border-radius:999px;background:var(--t-b);color:var(--ink)}
+[data-theme=metro] :is(.se-ty-t,.se-t-bar){border-radius:99px}
+[data-theme=metro] .qr{border-width:14px}
+
+/* 4:3 화면 */
+[data-theme=metro][data-ratio="4:3"] .layout-cover .se-deco>i,[data-theme=metro][data-ratio="4:3"] .layout-cover .se-deco::before,[data-theme=metro][data-ratio="4:3"] .layout-cover .se-deco::after{margin-right:-340px}
+[data-theme=metro][data-ratio="4:3"] .layout-cover:has(>.img-slot) .se-deco>i,[data-theme=metro][data-ratio="4:3"] .layout-cover:has(>.img-slot) .se-deco::after{margin-right:-300px}
+[data-theme=metro][data-ratio="4:3"] .layout-question .q{max-width:680px;font-size:76px}
+[data-theme=metro][data-ratio="4:3"] .layout-question .hint{max-width:620px}
+
+/* 움직임: 노선이 뻗어 나오고, 열차가 달리고, 지금 역이 숨 쉰다 */
+@keyframes me-l{from{transform:translateX(-100%)}}
+@keyframes me-r{from{transform:translateX(100%)}}
+@keyframes me-t{from{transform:translateY(-100%)}}
+@keyframes me-c{from{transform:rotate(var(--q)) translate(-300px,-250px)}}
+@keyframes me-in{from{opacity:0}}
+@keyframes me-pop{from{opacity:0;transform:scale(.2)}}
+@keyframes me-x{from{scale:0 1}}
+@keyframes me-ta{0%{translate:-1020px -1126px;rotate:90deg}33.4%{translate:-1020px -102px;rotate:90deg}35.1%{translate:-1002px -58px;rotate:45deg}37%{translate:-962px -18px;rotate:45deg}38.7%{translate:-918px 0px;rotate:0deg}100%{translate:960px 0px;rotate:0deg}}
+@keyframes me-tb{0%{translate:-850px 88px;rotate:0deg}3.7%{translate:-726px 88px;rotate:0deg}5.2%{translate:-682px 70px;rotate:-45deg}7.4%{translate:-630px 18px;rotate:-45deg}8.9%{translate:-586px 0px;rotate:0deg}56%{translate:994px 0px;rotate:0deg}57.6%{translate:1038px 18px;rotate:45deg}59.5%{translate:1086px 66px;rotate:45deg}61.1%{translate:1104px 110px;rotate:90deg}84.1%{translate:1104px 882px;rotate:90deg}85.6%{translate:1086px 926px;rotate:135deg}87.6%{translate:1038px 974px;rotate:135deg}89.2%{translate:994px 992px;rotate:180deg}94.2%{translate:826px 992px;rotate:180deg}95.7%{translate:782px 1010px;rotate:135deg}100%{translate:680px 1112px;rotate:135deg}}
+@keyframes me-tc{0%{translate:-980px 0px;rotate:0deg}45.3%{translate:164px 0px;rotate:0deg}50.1%{translate:266px 42px;rotate:45deg}69.6%{translate:614px 390px;rotate:45deg}74.3%{translate:656px 492px;rotate:90deg}100%{translate:656px 1140px;rotate:90deg}}
+@keyframes me-td{0%{translate:0px -740px;rotate:90deg}42.3%{translate:0px 0px;rotate:90deg}49.1%{translate:42px 102px;rotate:45deg}65.7%{translate:248px 308px;rotate:45deg}72.6%{translate:350px 350px;rotate:0deg}100%{translate:830px 350px;rotate:0deg}}
+@keyframes me-tq{0%{translate:-210px 190px;rotate:-90deg}3.1%{translate:-210px 156px;rotate:-90deg}11.4%{translate:-177px 77px;rotate:-45deg}17.2%{translate:-133px 33px;rotate:-45deg}25.5%{translate:-54px 0px;rotate:0deg}34.4%{translate:44px 0px;rotate:0deg}42.7%{translate:123px 33px;rotate:45deg}48.5%{translate:167px 77px;rotate:45deg}56.8%{translate:200px 156px;rotate:90deg}60.2%{translate:200px 194px;rotate:90deg}68.6%{translate:167px 273px;rotate:135deg}85.9%{translate:33px 407px;rotate:135deg}94.2%{translate:0px 486px;rotate:90deg}100%{translate:0px 550px;rotate:90deg}}
+@keyframes me-ts{from{translate:-1900px 0}to{translate:600px 0}}
+.se-m[data-theme=metro] .slide.is-active .se-deco i:nth-child(1){animation:me-l calc(1s*var(--se-k)) cubic-bezier(.3,.7,.2,1) both}
+.se-m[data-theme=metro] .slide.is-active .se-deco i:nth-child(2){animation:me-c calc(.7s*var(--se-k)) var(--se-ease) .35s both}
+.se-m[data-theme=metro] .slide.is-active .se-deco i:nth-child(4),.se-m[data-theme=metro] .slide.is-active .se-deco::before{animation:me-in calc(.4s*var(--se-k)) linear .8s both}
+.se-m[data-theme=metro] .slide.is-active .se-deco i:nth-child(5){--ms:1.28;animation:me-pop calc(.5s*var(--se-k)) cubic-bezier(.3,1.6,.4,1) .9s both,se-i-pulse 3s ease-in-out 1.5s infinite alternate}
+.se-m[data-theme=metro] .slide.is-active .se-deco i:nth-child(6){animation:me-in calc(.4s*var(--se-k)) linear .8s both,var(--tn) var(--td,38s) linear var(--tl) infinite}
+.se-m[data-theme=metro] .slide.is-active>h2::before{animation:me-pop calc(.5s*var(--se-k)) cubic-bezier(.3,1.6,.4,1) .35s both}
+.se-m[data-theme=metro] .slide.is-active>h2::after,.se-m[data-theme=metro] .slide.is-active .steps::before{animation:me-x calc(.8s*var(--se-k)) var(--se-ease) .05s both}
+.se-m[data-theme=metro] .slide.is-active.layout-cover .se-deco i:nth-child(2){animation:me-t calc(1s*var(--se-k)) cubic-bezier(.3,.7,.2,1) .15s both}
+.se-m[data-theme=metro] .slide.is-active.layout-cover .se-deco i:nth-child(3){animation:me-t calc(1.1s*var(--se-k)) cubic-bezier(.3,.7,.2,1) .3s both}
+.se-m[data-theme=metro] .slide.is-active.layout-cover .se-deco i:nth-child(6){--tn:me-tc;--td:30s;--tl:-11.8s}
+.se-m[data-theme=metro] .slide.is-active.layout-cover .se-deco::after{animation:me-in calc(.4s*var(--se-k)) linear 1s both,me-td 26s linear -10.8s infinite}
+.se-m[data-theme=metro] .slide.is-active.layout-section .se-deco i:nth-child(-n+3){animation:me-in calc(.8s*var(--se-k)) linear .2s both}
+.se-m[data-theme=metro] .slide.is-active.layout-section .se-deco i:nth-child(4){animation:me-l calc(.7s*var(--se-k)) cubic-bezier(.3,.7,.2,1) both}
+.se-m[data-theme=metro] .slide.is-active.layout-section .se-deco i:nth-child(6){--tn:me-ts;--td:26s;--tl:-18.5s}
+.se-m[data-theme=metro] .slide.is-active.layout-statement .se-deco i:nth-child(3){animation:me-r calc(1s*var(--se-k)) cubic-bezier(.3,.7,.2,1) .2s both}
+.se-m[data-theme=metro] .slide.is-active.layout-statement .se-deco::after{animation:me-in calc(.4s*var(--se-k)) linear 1s both,me-tb 38s linear -10s infinite}
+.se-m[data-theme=metro] .slide.is-active.layout-question .se-deco i:nth-child(1){animation:me-r calc(.9s*var(--se-k)) var(--se-ease) both}
+.se-m[data-theme=metro] .slide.is-active.layout-question .se-deco i:nth-child(6){--tn:me-tq;--td:17s;--tl:-5s;animation-direction:normal,alternate}
+
+/* 색 버전: 심야(어두움) · 파스텔 · 한 노선 */
+:root:where(:has(.deck[data-theme=metro][data-tone=night])){--bg:#131A28;--surface:#1F2A3D;--ink:#F4F6FA;--ink-2:#B7C2D2;--accent:#FFC83D;--accent-ink:#FFD15C;--accent-2:#57B4E9;--on-accent:#131A28}
+[data-theme=metro][data-tone=night]{--t-l3:#FF7F68;--t-o1:#131A28;--t-o2:#131A28;--t-o3:#131A28;--t-i1:var(--t-tk);--t-i2:var(--t-tk)}
+:root:where(:has(.deck[data-theme=metro][data-tone=pastel])){--bg:#F4F1FB;--surface:#FFFFFF;--ink:#38325A;--ink-2:#645E84;--accent:#F28BA3;--accent-ink:#AE3459;--accent-2:#5CC2B1;--on-accent:#2D2849}
+[data-theme=metro][data-tone=pastel]{--t-l3:#F8CB74;--t-o1:#2D2849;--t-o2:#2D2849;--t-o3:#2D2849;--t-i1:var(--t-tk);--t-i2:var(--t-tk)}
+:root:where(:has(.deck[data-theme=metro][data-tone=mono])){--bg:#EEF0ED;--surface:#FFFFFF;--ink:#1B201D;--ink-2:#565D59;--accent:#0E8656;--accent-ink:#0B6D46;--accent-2:#98A29C;--on-accent:#FFFFFF}
+[data-theme=metro][data-tone=mono]{--t-l2:var(--accent);--t-l3:var(--accent);--t-o3:#FFFFFF;--t-i3:var(--t-tw);--t-g:#A9B2AC;--t-g2:#CDD3CF}

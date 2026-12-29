@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="robots" content="noindex">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>영상</title>
+<style>
+html,body{height:100%;margin:0;background:#000}
+iframe{position:fixed;inset:0;width:100%;height:100%;border:0}
+p{margin:0;padding:24px;color:#fff;font:500 16px/1.6 "Malgun Gothic",sans-serif}
+</style>
+</head>
+<body>
+<script>
+/* 슬라이드 뚝딱 · 유튜브 중계 페이지
+   내 컴퓨터에 저장한 슬라이드 파일(file://)에서는 유튜브가 바로 재생되지 않는다(오류 153).
+   슬라이드 엔진이 이 페이지를 사이에 끼워 영상을 슬라이드 안에서 재생한다.
+   주소: yt.html?v=영상ID&start=초   (받는 값은 영상 ID와 시작 시각뿐이고, 아무것도 저장하지 않는다) */
+(function () {
+  var q = new URLSearchParams(location.search);
+  var v = (q.get('v') || '').replace(/[^\w-]/g, '').slice(0, 11);
+  var s = Math.max(0, parseInt(q.get('start'), 10) || 0);
+  try { if (window.parent !== window) window.parent.postMessage('se-yt', '*'); } catch (e) {}
+  if (v.length !== 11) { document.body.innerHTML = '<p>영상 주소가 바르지 않아요.</p>'; return; }
+  var f = document.createElement('iframe');
+  f.src = 'https://www.youtube-nocookie.com/embed/' + v + '?autoplay=1&rel=0&playsinline=1' + (s ? '&start=' + s : '');
+  f.allow = 'autoplay; encrypted-media; picture-in-picture; fullscreen';
+  f.allowFullscreen = true;
+  f.referrerPolicy = 'strict-origin-when-cross-origin';
+  f.title = '영상';
+  document.body.appendChild(f);
+})();
+</script>
+</body>
+</html>
