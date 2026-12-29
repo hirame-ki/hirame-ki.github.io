@@ -19,8 +19,17 @@ if (!Array.isArray(S.opt.trans)) S.opt.trans = [];
 export const START_MONTHS = [1, 2, 3]; // 한 해를 시작하는 달로 고를 수 있는 달(PRD F1-22)
 if (!START_MONTHS.includes(S.opt.startM)) S.opt.startM = DEF.startM;
 export function saveOpt() { try { localStorage.setItem('class-year-video', JSON.stringify(S.opt)); } catch (e) { /* 저장소 없음 */ } }
-export const th = () => THEMES[S.opt.theme] || THEMES[DEF.theme];
-export const frameStyle = () => (S.opt.frame === 'theme' || (S.opt.frame === 'custom' && !S.overlay) ? th().frame : S.opt.frame);
+// 사진·영상마다 따로 정하는 모습(PRD F1-23, 12-29 사용자 요청). it.scene 은 'fill'(화면 가득, 넘치는 곳은 잘림), 'whole'(잘리지 않게 전부 보임),
+// 테마 이름(그 테마의 사진 장면) 가운데 하나이고, 없으면 전체 설정을 따른다. 렌더러가 그 장면을 그리는 동안만 withScene 으로 바꿔 두므로,
+// 테마 코드가 읽는 th()·frameStyle()·stampOn()·lookOf() 가 그 장면의 값을 돌려준다. 그리는 일은 기다림 없이 끝나 다른 코드와 섞이지 않는다.
+export const SCENES = { fill: '화면 가득', whole: '전부 보이기' };
+export const sceneOf = (it) => { const v = it && it.scene; return v && (SCENES[v] || THEMES[v]) ? v : null; };
+export const sceneName = (v) => SCENES[v] || (THEMES[v] ? THEMES[v].name : '');
+let one = null;
+export const sceneNow = () => one; // 지금 그리는 장면에 따로 정한 모습(없으면 null)
+export function withScene(id, fn) { const k = one; one = id || null; try { return fn(); } finally { one = k; } }
+export const th = () => THEMES[one] || THEMES[S.opt.theme] || THEMES[DEF.theme];
+export const frameStyle = () => (SCENES[one] ? one : THEMES[one] ? th().frame : S.opt.frame === 'theme' || (S.opt.frame === 'custom' && !S.overlay) ? th().frame : S.opt.frame);
 export const lookOf = () => (S.opt.look === 'theme' ? th().look : S.opt.look);
 export const stampOn = () => (S.opt.stamp == null ? th().stamp : S.opt.stamp);
 export const seasonOf = (m) => (m >= 3 && m <= 5 ? 'spring' : m >= 6 && m <= 8 ? 'summer' : m >= 9 && m <= 11 ? 'autumn' : m ? 'winter' : null);
@@ -88,7 +97,14 @@ export const on = (type, fn) => bus.addEventListener(type, (e) => fn(e.detail));
 
 // 영상 쓸 부분 (PRD F1-15, 12-10 사용자 요청). it.clip = { start, end }(초)이 없으면 PRD 8장 표대로 처음부터 '클립 최대 길이'만큼.
 // dur 은 장면 길이로 시안과 같이 최소 1.5초다(clip 이 없으면 시안의 식과 같다). end 는 실제로 쓰는 영상의 끝(표시용).
-export const CLIP_MIN = 2, CLIP_MAX = 12;
+// 12-29 사용자 요청으로 가장 긴 길이(12초)를 없앴다. 영상 끝까지 쓸 수 있다.
+export const CLIP_MIN = 2;
+// '클립 최대 길이'(S.opt.csec): 2~CSEC_MAX 초이고, CSEC_ALL 이면 '끝까지'(영상마다 전체)다.
+export const CSEC_MAX = 60, CSEC_ALL = 3600;
+export const csecText = () => (S.opt.csec >= CSEC_ALL ? '끝까지' : S.opt.csec + '초');
+// 사진 한 장만 따로 정한 시간(F1-23, 초). 정하지 않았으면 0.
+export const SEC_MIN = 1.5, SEC_MAX = 60;
+export const secOf = (it) => (it && it.type === 'photo' && Number.isFinite(it.sec) && it.sec > 0 ? Math.min(SEC_MAX, Math.max(SEC_MIN, it.sec)) : 0);
 export function clipOf(it, csec = S.opt.csec) {
   const d = it.dur || 3;
   if (it.clip) {

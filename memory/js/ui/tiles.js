@@ -43,8 +43,9 @@ export function reps() {
   for (const i of sampleReps()) if (pick.length < 2) pick.push(i);
   const key = pick[0].gkey;
   // 복사본은 원래 사진을 이어받는다(Object.create). 예시 사진의 src 가 나중에 비트맵으로 바뀌어도(samples.js asBitmap) 따라간다.
+  // scene·sec: 그 사진만 따로 정한 모습과 시간(F1-23)은 타일에 쓰지 않는다. 타일은 전체 설정을 보여 준다.
   // rep: 달을 옮긴 사진이 아니라는 표시(engine/draw.js 의 shotOf). 없으면 둘째 사진의 날짜 글이 빠진다.
-  repList = pick.map((it, k) => Object.assign(Object.create(it), { gkey: key, sk: k, rep: true }));
+  repList = pick.map((it, k) => Object.assign(Object.create(it), { gkey: key, sk: k, rep: true, scene: undefined, sec: undefined }));
   // 대표 사진이 바뀌면 캐시를 비운다(PRD 5장)
   const rk = repKey();
   if (rk !== repSeen) { repSeen = rk; cache.clear(); }

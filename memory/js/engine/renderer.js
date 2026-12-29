@@ -5,9 +5,10 @@
 // pull 의 영상 읽기 실패 다루기(12-11 사용자 휴대폰의 네이버 앱에서 'EncodingError: Decoding error.'로 만들기가 통째로 멈춤):
 // 영상 디코더가 도중에 멈추면 그 자리부터 한 번 다시 열어 보고, 또 멈추면 그 영상만 마지막으로 읽은 장면(없으면 썸네일)으로 두고
 // badClips 에 적는다. 읽기가 멈추지 않으면 그림은 시안과 같다.
+// 12-29(사용자 요청, PRD F1-23): 사진·영상마다 테마나 전체 화면을 따로 정할 수 있어 장면을 그 테마로 그린다(on). 색감이 다른 장면이 이어지면 전환 동안 섞는다(look).
 // 12-27(사용자 보고: 6분 영상 만들기가 실패하고, 다시 만들어도 곧 실패): 만들 때 원본 사진을 한 장씩 펼치고(load 의 turn), 다 쓴 캔버스를 바로 비운다(wipe). 그림은 같다.
 import { clamp, smooth, rng, hash, mk, mb, toast } from '../util.js';
-import { th, frameStyle } from '../state.js';
+import { th, frameStyle, lookOf, sceneOf, sceneNow, withScene } from '../state.js';
 import { asSrc, caption as drawCaption } from './draw.js';
 import { INTRO, CHAPTER, ending, FRAME, TEX, midF } from './themes.js';
 import { GLT } from './gl.js';
@@ -45,14 +46,17 @@ export class Renderer {
     for (const s of [...this.iters]) this.endClip(s);
     if (this.glt) clearTimeout(this.glt.warmT);
     const gl = this.glt && this.glt.gl, ext = gl && gl.getExtension('WEBGL_lose_context'); if (ext) ext.loseContext();
-    for (const c of [this.out, this.A, this.B, this.C, this._vig, this.glt && this.glt.c, ...(this._gr || []), ...Object.values(this.bg)]) wipe(c);
+    for (const c of [this.out, this.A, this.B, this.C, this._vig, this.D, this.glt && this.glt.c, ...(this._gr || []), ...Object.values(this.bg)]) wipe(c);
   }
   // 영상 클립 하나를 다 썼다: 디코더를 닫고 프레임을 받던 캔버스를 비운다.
   endClip(s) { if (s._iter && s._iter.return) s._iter.return(); s._iter = null; s._fr = null; for (const c of s._cv || []) wipe(c); s._cv = null; this.iters.delete(s); }
-  needW(it) { return Math.round(it.aspect >= 1.3 ? this.W * 1.25 : this.H * 1.2 * it.aspect); }
-  img(it) { if (it.sample) return it.src; if (this.failed.has(it.id)) return null; const c = this.cache.get(it.id); if (c) { c.u = ++this.tick; return c.bmp; } this.load(it); return null; }
+  // '화면 가득'인 세로 사진은 너비를 화면에 맞추므로 그만큼 크게 읽는다.
+  needW(it) { if (it.aspect < 1.3 && sceneOf(it) === 'fill') return Math.round(this.W * 1.1); return Math.round(it.aspect >= 1.3 ? this.W * 1.25 : this.H * 1.2 * it.aspect); }
+  img(it) { if (it.sample) return it.src; if (this.failed.has(it.id)) return null; const c = this.cache.get(it.id); if (c) { c.u = ++this.tick; if (!this.fits(c, it)) this.load(it); return c.bmp; } this.load(it); return null; }
+  // 읽어 둔 사진이 지금 모습에 쓸 만큼 큰가(모습을 '화면 가득'으로 바꾸면 더 크게 다시 읽는다)
+  fits(c, it) { return !!c && c.w >= Math.min(4096, this.needW(it)); }
   load(it) {
-    if (!it || it.sample || it.type !== 'photo' || this.cache.has(it.id) || this.failed.has(it.id)) return Promise.resolve();
+    if (!it || it.sample || it.type !== 'photo' || this.fits(this.cache.get(it.id), it) || this.failed.has(it.id)) return Promise.resolve();
     if (this.pending.has(it.id)) return this.pending.get(it.id);
     // 만들 때는 앞 사진을 다 펼친 뒤에 다음 사진을 펼친다(12-27). createImageBitmap 은 줄여 달라고 해도 원본 크기로 한 번 펼치므로
     // (1,200만 화소는 48MB, 5,000만 화소는 200MB) 여러 장을 같이 읽으면 그만큼이 한꺼번에 든다.
@@ -62,7 +66,8 @@ export class Renderer {
       const w = clamp(this.needW(it), 64, 4096); let bmp;
       try { bmp = await createImageBitmap(it.blob, { resizeWidth: w, resizeQuality: 'high' }); } catch (e) { bmp = await createImageBitmap(it.blob); }
       if (this.dead) { if (bmp.close) bmp.close(); return; }
-      this.cache.set(it.id, { bmp, u: ++this.tick });
+      const old = this.cache.get(it.id); if (old && old.bmp.close) old.bmp.close();
+      this.cache.set(it.id, { bmp, w, u: ++this.tick });
       while (this.cache.size > this.maxCache) { let lk = null, lu = Infinity; for (const [k, v] of this.cache) if (v.u < lu) { lu = v.u; lk = k; } const v = this.cache.get(lk); if (v.bmp.close) v.bmp.close(); this.cache.delete(lk); }
     })().catch((e) => {
       // 넣은 뒤에 파일이 사라졌거나(USB 뽑음, 폴더 옮김) 읽을 수 없다. 프레임마다 다시 읽지 않게 적어 두고 썸네일로 그린다(12-11 검토).
@@ -107,7 +112,7 @@ export class Renderer {
       s._f0 = Math.ceil(s.start * fps - 1e-6); s._f1 = Math.ceil((s.start + s.dur) * fps - 1e-6);
       const k0 = from === undefined ? s._f0 : from;
       const ts = []; for (let k = k0; k < s._f1; k++) ts.push(Math.max(0, s.clipStart + k / fps - s.start));
-      const dw = it.vw || 1280, dh = it.vh || 720, sc = it.aspect >= 1.3 ? Math.max(this.W / dw, this.H / dh) : this.H / dh;
+      const dw = it.vw || 1280, dh = it.vh || 720, sc = it.aspect >= 1.3 || sceneOf(it) === 'fill' ? Math.max(this.W / dw, this.H / dh) : this.H / dh;
       const sink = new MB.CanvasSink(it.vt, { width: Math.max(2, Math.round((dw * sc) / 2) * 2), height: Math.max(2, Math.round((dh * sc) / 2) * 2), fit: 'fill', poolSize: 3 });
       s._iter = sink.canvasesAtTimestamps(ts); s._next = k0; this.iters.add(s);
     };
@@ -129,7 +134,10 @@ export class Renderer {
       s._next++; if (r.done) { s._iter = null; s._done = true; break; } if (r.value) { s._fr = r.value.canvas; (s._cv = s._cv || new Set()).add(s._fr); }
     }
   }
-  seg(ctx, s, lt) {
+  // 그 장면의 모습(따로 정한 테마나 전체 화면)으로 fn 을 부른다. 정하지 않은 장면은 전체 설정 그대로다.
+  on(s, fn) { return withScene(s && sceneOf(s.item), fn); }
+  seg(ctx, s, lt) { this.on(s, () => this.paint(ctx, s, lt)); }
+  paint(ctx, s, lt) {
     const T = th(), cf = midF(T.cf); this.cap = cf.fam ? { fam: cf.fam, wt: cf.wt } : { fam: T.cf, wt: T.cw || 400 }; ctx.save(); ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'source-over'; ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = 'high'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
     try {
       if (s.kind === 'intro') INTRO[T.id](this, ctx, s, lt);
@@ -149,17 +157,29 @@ export class Renderer {
       const e = smooth(p); let done = false;
       if (b.tr && b.tr !== 'Fade') { const g = this.gl(), out = g && g.draw(this.A, this.B, e, b.tr); if (out) { C.drawImage(out, 0, 0, W, H); done = true; } }
       if (!done) { C.globalAlpha = 1; C.drawImage(this.A, 0, 0); C.globalAlpha = e; C.drawImage(this.B, 0, 0); C.globalAlpha = 1; }
-      if (a.fx === b.fx) this.fx(C, a.fx, t, 1); else { this.fx(C, a.fx, t, 1 - e); this.fx(C, b.fx, t, e); }
-    } else { this.seg(C, a, t - a.start); this.fx(C, a.fx, t, 1); }
-    this.look(t);
+      const same = sceneOf(a.item) === sceneOf(b.item);
+      if (a.fx === b.fx && same) this.on(a, () => this.fx(C, a.fx, t, 1)); else { this.on(a, () => this.fx(C, a.fx, t, 1 - e)); this.on(b, () => this.fx(C, b.fx, t, e)); }
+      if (same) this.on(a, () => this.look(t)); else this.lookMix(t, a, b, e);
+    } else { this.seg(C, a, t - a.start); this.on(a, () => { this.fx(C, a.fx, t, 1); this.look(t); }); }
     const k = t < 0.6 ? 1 - t / 0.6 : t > P.total - 1.2 ? (t - (P.total - 1.2)) / 1.2 : 0;
     if (k > 0) { this.ctx.fillStyle = `rgba(0,0,0,${clamp(k, 0, 1)})`; this.ctx.fillRect(0, 0, W, H); }
     return { a, b };
   }
-  still(seg, lt) { const C = this.C.getContext('2d'); this.seg(C, seg, lt); this.fx(C, seg.fx, lt, 1); this.look(lt); }
+  still(seg, lt) { const C = this.C.getContext('2d'); this.seg(C, seg, lt); this.on(seg, () => { this.fx(C, seg.fx, lt, 1); this.look(lt); }); }
   // 입자와 색감 (particles.js, looks.js)
   fx(ctx, type, t, alpha) { drawFx(this, ctx, type, t, alpha); }
-  look(t) { drawLook(this, t); }
+  // 테마를 따로 정한 장면은 그 테마의 색감을 쓴다. 3단계에서 색감을 직접 골랐으면 모든 장면이 그 색감이다(lookOf).
+  lkNow() { return sceneNow() ? lookOf() : this.lk; }
+  look(t) { drawLook(this, t, this.lkNow()); }
+  // 모습이 다른 두 장면 사이의 전환: 앞 장면의 색감으로 그린 것 위에 뒤 장면의 색감으로 그린 것을 진행(e)만큼 겹친다. 색감이 같으면 한 번만 그린다.
+  lookMix(t, a, b, e) {
+    const kind = () => this.lkNow() + (th().flat ? '·flat' : '');
+    this.on(a, () => this.look(t));
+    if (this.on(a, kind) === this.on(b, kind)) return;
+    const D = this.D || (this.D = mk(this.W, this.H));
+    this.on(b, () => drawLook(this, t, this.lkNow(), D.getContext('2d')));
+    this.ctx.save(); this.ctx.globalAlpha = e; this.ctx.drawImage(D, 0, 0); this.ctx.restore();
+  }
   vig() { return vigOf(this); }
   grain() { return grainOf(this); }
   tex(key) {

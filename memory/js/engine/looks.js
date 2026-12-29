@@ -6,8 +6,9 @@ export const CAN_FILTER = (() => { try { const c = mk(2, 2).getContext('2d'); c.
 export const FILTERS = { warm: 'sepia(0.16) saturate(1.12) brightness(1.03)', film: 'sepia(0.3) saturate(0.9) contrast(0.93) brightness(1.05)', mono: 'grayscale(1) contrast(1.12)', bright: 'saturate(1.28) contrast(1.06)' };
 
 // 시안 Renderer.look(t). this 자리에 렌더러(R)를 받는다. 렌더러의 C 캔버스를 색감을 입혀 out 캔버스에 옮긴다.
-export function look(R, t) {
-  const { ctx, W, H } = R, L = R.lk; ctx.save(); ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'source-over';
+// 렌더러가 장면마다 withScene 안에서 부르므로 th() 는 그 장면의 테마다. L 을 주지 않으면 렌더러의 색감(R.lk).
+export function look(R, t, L = R.lk, ctx = R.ctx) {
+  const { W, H } = R; ctx.save(); ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'source-over';
   if (L !== 'none' && CAN_FILTER && FILTERS[L]) { ctx.filter = FILTERS[L]; ctx.drawImage(R.C, 0, 0); ctx.filter = 'none'; }
   else {
     ctx.drawImage(R.C, 0, 0);

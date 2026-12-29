@@ -9,7 +9,7 @@
 // 만들다 오류가 나면 인코더를 닫기(output.cancel), 소리 인코딩 오류를 바로 알아채기. 끝까지 읽지 못한 영상 수(badClips)를 돌려주기.
 // 12-27 사용자 보고(6분 영상이 100%에서 실패하고, 사양을 낮춰 다시 만들면 10%에서 실패): 메모리를 한꺼번에 쓰던 곳을 나눴다(PRD 8.5).
 // 완성 파일은 조각으로 받아 모으고(pieces), 소리는 나눠 섞고(audio.js mixParts), 글꼴 조각을 받을 때는 원본 사진을 열지 않는다(primeFonts).
-import { S, lookOf } from '../state.js';
+import { sceneOf, S, lookOf } from '../state.js';
 import { toast, mb, yieldUI, mk, isPC, isIOS } from '../util.js';
 import { buildPlan } from './plan.js';
 import { Renderer, gfxLost, wipe } from './renderer.js';
@@ -44,9 +44,9 @@ async function primeFonts(P) {
   const R = new Renderer(320, 180, 'export'); R.plan = P; R.lk = 'none';
   R.img = (it) => (it.sample ? it.src : null); // 글자만 필요하므로 사진은 썸네일로 그린다. 원본을 읽으면 문구가 있는 사진 모두를 한꺼번에 펼친다(12-27)
   try {
-    let item = false;
+    const seen = new Set(); // 모습을 따로 정한 사진(F1-23)은 글씨체가 다를 수 있어 모습마다 한 장씩 그려 본다
     for (const s of P.segs) {
-      if (s.item && !s.item.caption) { if (item) continue; item = true; } // 문구가 있는 사진은 글자가 다르므로 모두 그려 본다
+      if (s.item && !s.item.caption) { const k = sceneOf(s.item); if (seen.has(k)) continue; seen.add(k); } // 문구가 있는 사진은 글자가 다르므로 모두 그려 본다
       const n = s.kind === 'ending' ? Math.ceil(s.dur / 0.5) : 2;
       for (let k = 1; k <= n; k++) R.still(s, (s.dur * k) / (n + 1)); // 전환 없이 그 장면만 그린다(WebGL 을 켜지 않는다)
     }

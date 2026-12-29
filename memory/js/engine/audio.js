@@ -80,13 +80,18 @@ function curve(param, pts, t0, t1) {
   param.linearRampToValueAtTime(at(t1), t1 - t0);
 }
 // 영상 하나의 소리(커지고 줄어드는 크기까지 넣은 48kHz). from: 이 소리가 시작하는 자리(영상 처음부터 센 샘플 수). 쓸 부분에 소리가 없으면 null.
-async function clipPart(s) {
-  const ab = await clipAudio(s.item, s.clipStart, s.dur);
+// 12-29 에 영상 길이 제한(12초)을 없애서 몇 분짜리 영상도 들어온다. CLIP_SPAN 초가 넘는 영상은 그만큼씩 나눠 읽는다(k 번째 조각, PRD 8.5).
+// 조각은 앞뒤로 1초씩 넉넉히 읽어 이은 자리의 샘플이 통째로 읽은 것과 같게 한다.
+export const CLIP_SPAN = 30;
+const partsOf = (s) => Math.max(1, Math.ceil(s.dur / CLIP_SPAN - 1e-6));
+async function clipPart(s, k = 0) {
+  const n = partsOf(s), a = k * CLIP_SPAN, b = k === n - 1 ? s.dur : a + CLIP_SPAN, pre = k ? 1 : 0, post = k === n - 1 ? 0 : 1;
+  const ab = await clipAudio(s.item, s.clipStart + a - pre, b - a + pre + post);
   if (!ab) return null;
-  const from = Math.floor(s.start * SR), t0 = from / SR, len = Math.ceil(s.dur * SR) + 2, oc = new OfflineAudioContext(2, len, SR), src = oc.createBufferSource(), g = oc.createGain(), end = s.start + s.dur;
+  const from = Math.floor(s.start * SR) + a * SR, t0 = from / SR, len = k === n - 1 ? Math.ceil((b - a) * SR) + 2 : CLIP_SPAN * SR, oc = new OfflineAudioContext(2, len, SR), src = oc.createBufferSource(), g = oc.createGain(), end = s.start + s.dur;
   src.buffer = ab; src.connect(g); g.connect(oc.destination);
   curve(g.gain, [[s.start, 0], [s.start + 0.25, 1], [Math.max(s.start + 0.26, end - 0.3), 1], [end, 0]], t0, t0 + len / SR);
-  src.start(Math.max(0, s.start - t0)); // 소수 끝자리 때문에 0보다 아주 조금 작아질 수 있다(예: 15.799999999999999). 0보다 작으면 오류가 나서 소리가 통째로 빠진다
+  if (k) src.start(0, Math.max(0, pre - (s.start + a - t0))); else src.start(Math.max(0, s.start - t0)); // 소수 끝자리 때문에 0보다 아주 조금 작아질 수 있다(예: 15.799999999999999). 0보다 작으면 오류가 나서 소리가 통째로 빠진다
   return { from, buf: await oc.startRendering() };
 }
 // 영상 전체의 소리를 span 초씩 차례로 돌려준다. 넣을 소리가 하나도 없으면 아무것도 돌려주지 않는다.
@@ -94,9 +99,9 @@ export async function* mixParts(P, span = MIX_SPAN) {
   const T = P.total, N = Math.ceil(T * SR), step = Math.min(N, Math.ceil(span * SR)), m = S.music, off = P.musicOffset || 0;
   const { loop, end } = m ? musicSpan(T, m.dur - off) : {}, fade = [[0, 0], [0.8, 0.85], [Math.max(0.9, end - 3), 0.85], [end, 0]];
   // 영상 소리는 그 자리에 다다를 때 읽는다. 쓸 부분에 소리가 없거나 읽지 못한 영상 때문에 배경음악만 줄어들지 않게, 읽힌 것만 clips 에 남긴다(12-11 검토).
-  const left = S.opt.clipA ? P.segs.filter((x) => x.kind === 'video' && x.item.at) : [], clips = [];
+  const left = S.opt.clipA ? P.segs.filter((x) => x.kind === 'video' && x.item.at).flatMap((s) => Array.from({ length: partsOf(s) }, (_, k) => ({ s, k, start: s.start + k * CLIP_SPAN }))).sort((a, b) => a.start - b.start) : [], clips = [];
   let live = [];
-  const read = async () => { const s = left.shift(); try { const c = await clipPart(s); if (c) { clips.push(s); live.push(c); } } catch (e) { console.warn('영상 소리를 읽지 못했어요', e); } };
+  const read = async () => { const { s, k } = left.shift(); try { const c = await clipPart(s, k); if (c) { if (!clips.includes(s)) { clips.push(s); clips.sort((a, b) => a.start - b.start); } live.push(c); } } catch (e) { console.warn('영상 소리를 읽지 못했어요', e); } };
   if (!m) { while (left.length && !clips.length) await read(); if (!clips.length) return; }
   for (let n0 = 0; n0 < N; n0 += step) {
     const n1 = Math.min(N, n0 + step), t0 = n0 / SR, t1 = n1 / SR, oc = new OfflineAudioContext(2, n1 - n0, SR);

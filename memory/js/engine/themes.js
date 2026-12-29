@@ -51,6 +51,22 @@ export const FRAME = {
     }
     if (stampOn()) stamp(R, ctx, it, W * 0.955, H * 0.93);
   },
+  // 이 사진만 '화면 가득'(PRD F1-23, 12-29 사용자 요청): 세로 사진도 화면을 덮게 키우고 넘치는 곳을 자른다. 중심(it.focus)을 정했으면 그곳이 남는다.
+  fill(R, ctx, s, lt, src) {
+    const { W, H } = R; ctx.fillStyle = '#000'; ctx.fillRect(0, 0, W, H);
+    if (src) { const k = s.kind === 'photo' ? kbAt(s, lt) : { z: 1, x: 0, y: 0 }; cover(ctx, src, 0, 0, W, H, k.z, k.x, k.y); }
+    if (stampOn()) stamp(R, ctx, s.item, W * 0.955, H * 0.93);
+  },
+  // 이 사진만 '전부 보이기': 잘리는 곳 없이 화면에 꼭 맞추고, 남는 곳은 같은 사진을 흐리게 깐다.
+  whole(R, ctx, s, lt, src) {
+    const { W, H } = R; ctx.fillStyle = '#000'; ctx.fillRect(0, 0, W, H);
+    if (src) {
+      const tiny = tinyOf(s.item), z = s.kind === 'photo' ? 0.96 + clamp((kbAt(s, lt).z - 1) / 0.18, 0, 1) * 0.04 : 1, [w, h] = fitBox(src, W * z, H * z);
+      if (tiny) { ctx.drawImage(tiny, -W * 0.06, -H * 0.06, W * 1.12, H * 1.12); ctx.fillStyle = 'rgba(0,0,0,.38)'; ctx.fillRect(0, 0, W, H); }
+      ctx.drawImage(src.img, (W - w) / 2, (H - h) / 2, w, h);
+    }
+    if (stampOn()) stamp(R, ctx, s.item, W * 0.955, H * 0.93);
+  },
   custom(R, ctx, s, lt, src) { FRAME.full(R, ctx, s, lt, src); if (S.overlay) ctx.drawImage(S.overlay, 0, 0, R.W, R.H); },
   ...FRAME2,
   ...pick3('frame'),

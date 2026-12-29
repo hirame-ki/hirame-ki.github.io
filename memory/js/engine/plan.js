@@ -6,9 +6,10 @@
 // - 박자 맞춤의 하한(12-11 검토): 사진·챕터는 전환(Tr)보다 짧은 박 수로 줄이지 않는다. 장면이 2 × Tr 보다 짧으면 들어오는 전환이 끝나기 전에 끊긴다.
 // - 연도별·월별 정리(12-24 사용자 요청, PRD F1-21): 월별 정리를 끄면 달 챕터를 넣지 않고, 연도별 정리를 켜면 해가 바뀌는 자리에 해 챕터(year, no)를 넣는다.
 //   기본값(월별 켬, 연도별 끔)의 계획은 시안과 같다.
+// - 사진마다 따로 정한 시간(12-29 사용자 요청, PRD F1-23): it.sec 이 있는 사진(own)은 그 시간을 쓰고, 음악 길이 맞추기는 나머지 사진으로만 한다.
 // - 음악 길이에 맞추기(12-11 사용자 요청): fitPhoto 가 줄어드는 전환 길이까지 넣어 풀고, 박자 맞춤 뒤 fitBeats 로 다듬는다(PRD 7.5).
 import { clamp, rng, hash } from '../util.js';
-import { S, SPEEDS, SEASON_FX, seasonOf, th, usable, byOrder, clipOf, syOf, binOf } from '../state.js';
+import { S, SPEEDS, SEASON_FX, seasonOf, th, usable, byOrder, clipOf, secOf, syOf, binOf } from '../state.js';
 import { kbParams } from './draw.js';
 import { GLD } from './gl.js';
 
@@ -30,7 +31,7 @@ const videoSeg = (it, month, bin) => { const c = clipOf(it); return { kind: 'vid
 // 풀었는데, 사진이 2초 안쪽으로 짧아지면 buildPlan 이 Tr 을 (가장 짧은 장면 ÷ 2.2)로 줄여 영상이 곡보다 몇십 초 길어졌다.
 // 그래서 줄어든 Tr 까지 넣어 푼다. c 는 사진이 아닌 장면이 정하는 Tr 상한이다.
 function fitPhoto(segs, nPhoto, M, Tr0) {
-  const rest = segs.filter((s) => s.kind !== 'photo'), fixed = rest.reduce((a, s) => a + s.dur, 0), n1 = segs.length - 1;
+  const rest = segs.filter((s) => s.kind !== 'photo' || s.own), fixed = rest.reduce((a, s) => a + s.dur, 0), n1 = segs.length - 1;
   const c = Math.min(Tr0, Math.min(...rest.map((s) => s.dur)) / 2.2);
   let pd = (M - fixed + c * n1) / nPhoto; // 전환이 c 일 때
   if (pd < 2.2 * c) { const k = nPhoto - n1 / 2.2; pd = k > 0 ? (M - fixed) / k : 2.2 * c; } // 사진이 가장 짧아 전환이 사진 ÷ 2.2 일 때
@@ -40,7 +41,7 @@ function fitPhoto(segs, nPhoto, M, Tr0) {
 // 고르게 흩어 고른 사진 몇 장에 한 박씩 더하거나 빼서 곡 길이와 반 박 안으로 맞춘다. 사진 한 장은 1.6~8초 안에서, 전환 두 번(2 × Tr)보다
 // 짧아지지 않게만 바꾼다(더 짧으면 renderer.js active 가 들어오는 전환을 끝나기 전에 끊는다).
 function fitBeats(segs, M, Tr, beat) {
-  const ph = segs.filter((s) => s.kind === 'photo'), len = () => segs.reduce((a, s, i) => a + s.dur - (i < segs.length - 1 ? Tr : 0), 0);
+  const ph = segs.filter((s) => s.kind === 'photo' && !s.own), len = () => segs.reduce((a, s, i) => a + s.dur - (i < segs.length - 1 ? Tr : 0), 0);
   const lo = Math.max(1, Math.ceil(Math.max(1.6 - Tr, Tr) / beat - 1e-6)), hi = Math.max(lo, Math.floor((8 - Tr) / beat + 1e-6));
   let D = Math.round((M - len()) / beat);
   for (let pass = 0; D && pass < 64; pass++) {
@@ -69,13 +70,13 @@ export function buildPlan() {
       const month = it.gkey % 100;
       if (byY && (yi < 0 || years[yi].key !== syOf(it.gkey))) { const y = years[++yi]; segs.push({ kind: 'chapter', key: y.key, year: y.key, no: yi + 1, month, dur: 2.6, items: y.items }); }
       if (byM && mk !== g.key) { mk = g.key; segs.push({ kind: 'chapter', key: g.key, month, dur: 2.6, items: g.items }); }
-      segs.push(it.type === 'video' ? videoSeg(it, month, binOf(it)) : { kind: 'photo', item: it, month, bin: binOf(it), dur: S.opt.psec });
+      segs.push(it.type === 'video' ? videoSeg(it, month, binOf(it)) : { kind: 'photo', item: it, month, bin: binOf(it), dur: secOf(it) || S.opt.psec, own: secOf(it) > 0 });
     }
   }
   segs.push({ kind: 'ending', dur: names.length ? clamp(5 + names.length * 0.32, 6, 30) + 3.6 : 6 });
-  const nPhoto = segs.filter((s) => s.kind === 'photo').length, fit = !!(m && S.opt.fit && nPhoto);
+  const free = (s) => s.kind === 'photo' && !s.own, nPhoto = segs.filter(free).length, fit = !!(m && S.opt.fit && nPhoto);
   let Tr = SPEEDS[S.opt.speed] ? SPEEDS[S.opt.speed][1] : 0.9;
-  if (fit) { const pd = fitPhoto(segs, nPhoto, mdur, Tr); for (const s of segs) if (s.kind === 'photo') s.dur = pd; }
+  if (fit) { const pd = fitPhoto(segs, nPhoto, mdur, Tr); for (const s of segs) if (free(s)) s.dur = pd; }
   Tr = Math.min(Tr, Math.min(...segs.map((s) => s.dur)) / 2.2);
   let beat = 0;
   if (m && S.opt.beat && m.bpm) {

@@ -3,7 +3,7 @@
 // 패널: 넣은 음악(이름, 길이, BPM, 10초 미리 듣기, 빼기, 파형과 박자 점), 기본 음악 25곡(분위기별, 곡마다 미리 듣기),
 // 맞추기 스위치 3개, 사진 시간·클립 길이 슬라이더, 전체 영상 길이(8분을 넘으면 줄이는 방법 안내), 저작권 안내 한 줄.
 import { $, toast, fmt, clamp } from '../util.js';
-import { S, emit, on, usable } from '../state.js';
+import { S, emit, on, usable, CSEC_MAX, CSEC_ALL, csecText } from '../state.js';
 import { detectBeat } from '../engine/audio.js';
 import { changed, setPlaying } from './stage.js';
 import { icon } from './icons.js';
@@ -268,6 +268,15 @@ function switchRow([k, label, desc]) {
   row.append(sw, t);
   return row;
 }
+// 영상 클립 최대 길이: 2~60초 슬라이더와 「끝까지」(영상마다 전체). 12-29 사용자 요청으로 12초 제한을 풀었다(F4-6).
+let lastCsec = 5; // 「끝까지」를 끌 때 돌아갈 길이
+function clipSlider() {
+  const f = slider('csec', '영상 클립 최대 길이', 2, CSEC_MAX, 1), b = document.createElement('button');
+  b.type = 'button'; b.className = 'fchip'; b.id = 'csecAll'; b.textContent = '영상 끝까지';
+  b.addEventListener('click', () => { const all = S.opt.csec >= CSEC_ALL; if (!all) lastCsec = S.opt.csec; S.opt.csec = all ? lastCsec : CSEC_ALL; syncMusic(); changed(); });
+  f.append(b);
+  return f;
+}
 function slider(k, label, min, max, step) {
   const f = document.createElement('div'), top = document.createElement('div'), l = document.createElement('label'), out = document.createElement('output'), r = document.createElement('input');
   f.className = 'field slider';
@@ -299,9 +308,10 @@ export function renderMusicPanel() {
     <div class="sw-list" id="mSwitches"></div>
     <div class="sliders" id="mSliders"></div>
     <p class="hint small" id="mClipNote" hidden></p>
+    <div class="own-note" data-own-note="sec" hidden></div>
     <div class="len-box" id="mLen" aria-live="polite"></div>`;
   $('#mSwitches').append(...SWITCHES.map(switchRow));
-  $('#mSliders').append(slider('psec', '사진 한 장 시간', 1.5, 6, 0.5), slider('csec', '영상 클립 최대 길이', 2, 12, 1));
+  $('#mSliders').append(slider('psec', '사진 한 장 시간', 1.5, 10, 0.5), clipSlider());
   renderCard();
   renderLib();
   syncMusic();
@@ -530,20 +540,23 @@ export function syncMusic() {
   for (const [k] of SWITCHES) $('#sw-' + k).setAttribute('aria-checked', String(!!S.opt[k]));
   // 음악 맞춤이 켜져 있으면 사진 시간 슬라이더를 잠그고 자동 값을 보여 준다(F4-6)
   // 박자에 맞추면 사진마다 한 박씩 다를 수 있어(plan.js fitBeats) 사진 한 장 시간은 평균으로 보여 준다.
-  const auto = !!(S.music && S.opt.fit), ps = $('#o-psec'), cs = $('#o-csec'), phs = lastPlan ? lastPlan.segs.filter((s) => s.kind === 'photo') : [], pd = phs.length ? { dur: phs.reduce((a, s) => a + s.dur, 0) / phs.length } : null;
+  const auto = !!(S.music && S.opt.fit), ps = $('#o-psec'), cs = $('#o-csec'), phs = lastPlan ? lastPlan.segs.filter((s) => s.kind === 'photo' && !s.own) : [], // 따로 시간을 정한 사진(F1-23)은 빼고 센다
+     pd = phs.length ? { dur: phs.reduce((a, s) => a + s.dur, 0) / phs.length } : null;
   ps.value = String(S.opt.psec);
   ps.disabled = auto;
   ps.closest('.slider').classList.toggle('locked', auto);
   $('#o-psec-v').textContent = auto ? `자동 ${pd ? pd.dur.toFixed(1) : '…'}초` : S.opt.psec + '초';
   ps.setAttribute('aria-valuetext', auto ? '음악 길이에 맞춰 자동' : S.opt.psec + '초');
   cs.value = String(S.opt.csec);
-  $('#o-csec-v').textContent = S.opt.csec + '초';
+  $('#o-csec-v').textContent = csecText();
+  cs.setAttribute('aria-valuetext', csecText());
+  $('#csecAll').setAttribute('aria-pressed', String(S.opt.csec >= CSEC_ALL));
   // 쓸 부분을 고른 영상은 클립 최대 길이가 아니라 고른 길이를 따른다(F4-6)
   const vids = S.items.filter((i) => usable(i) && i.type === 'video'), chosen = vids.filter((i) => i.clip).length, note = $('#mClipNote');
   note.hidden = !vids.length;
   note.textContent = !vids.length ? ''
-    : chosen ? `쓸 부분을 고른 영상 ${chosen}개는 고른 길이대로 나와요.${vids.length > chosen ? ` 나머지 ${vids.length - chosen}개는 처음부터 이 길이만큼 써요.` : ''}`
-      : `영상 ${vids.length}개를 처음부터 이 길이만큼 써요. 2단계에서 영상을 두 번 누르면 쓸 부분을 고를 수 있어요.`;
+    : chosen ? `쓸 부분을 고른 영상 ${chosen}개는 고른 길이대로 나와요.${vids.length > chosen ? ` 나머지 ${vids.length - chosen}개는 ${S.opt.csec >= CSEC_ALL ? '처음부터 끝까지' : '처음부터 이 길이만큼'} 써요.` : ''}`
+      : `영상 ${vids.length}개를 ${S.opt.csec >= CSEC_ALL ? '처음부터 끝까지' : '처음부터 이 길이만큼'} 써요. 2단계에서 영상을 두 번 누르면 쓸 부분을 고를 수 있어요.`;
   renderLen();
 }
 

@@ -1,12 +1,13 @@
 // 영상 쓸 부분 고르기 (PRD F1-15, 12-10 사용자 요청: 앞부분이 아닌 특정 부분을 골라 넣기)
 // - 영상 칸을 두 번 누르거나, 칸 왼쪽 위 영상 표시를 누르거나, Enter 메뉴의 '쓸 부분 고르기'로 연다.
-// - 필름 띠 막대에서 밝은 칸을 끌어 옮기고, 양 끝 손잡이로 길이를 2~12초로 바꾼다. 막대의 다른 곳을 누르면 칸이 그리로 간다.
+// - 필름 띠 막대에서 밝은 칸을 끌어 옮기고, 양 끝 손잡이나 길이 칸의 숫자로 길이를 바꾼다(2초부터 영상 끝까지. 12-29 사용자 요청으로 12초 제한을 없앴다). [영상 전체]는 처음부터 끝까지다. 막대의 다른 곳을 누르면 칸이 그리로 간다.
 //   키보드: 화살표 0.1초, Shift+화살표 1초, PageUp·PageDown 10초, Home·End 끝까지.
 // - [미리 보기]는 고른 부분만 소리와 함께 틀고 끝에서 멈춘다. 끄는 동안에는 손잡이 자리 장면을 보여 준다.
 // - 파일은 바꾸지 않고 it.clip = { start, end }(초)만 정한다. 처음부터 '클립 최대 길이'와 같으면 null(기본값)로 둔다.
 import { mb, clamp, SOFT } from '../util.js';
-import { S, CLIP_MIN, CLIP_MAX } from '../state.js';
+import { S, CLIP_MIN } from '../state.js';
 import { icon } from './icons.js';
+import { ownFields } from './own.js';
 
 const STEP = 0.1, BIG = 1, PAGE = 10;
 const r1 = (t) => Math.round(t * 10) / 10;
@@ -30,7 +31,7 @@ export async function thumbAt(it, t) {
 export function openClip(it, { onApply = null, onClose = null } = {}) {
   if (cur) cur.close();
   if (!it || it.type !== 'video' || it.bad || !(it.dur > 0)) return false;
-  const d = it.dur, D = f1(d), minL = Math.min(CLIP_MIN, D), maxL = Math.min(CLIP_MAX, D), def = defRange(it);
+  const d = it.dur, D = f1(d), minL = Math.min(CLIP_MIN, D), maxL = D, def = defRange(it);
   const st = it.clip ? { s: r1(it.clip.start), e: r1(it.clip.end) } : { ...def };
   st.s = clamp(st.s, 0, Math.max(0, D - minL));
   st.e = clamp(st.e, st.s + minL, f1(Math.min(d, st.s + maxL)));
@@ -48,6 +49,8 @@ export function openClip(it, { onApply = null, onClose = null } = {}) {
     <div class="clip-bar">
       <button type="button" class="btn ghost" data-act="play"><span class="clip-pi"></span><span class="clip-pt"></span></button>
       <p class="clip-range" aria-live="polite"></p>
+      <div class="own-num clip-len"><label for="clipLen">길이</label><input type="number" id="clipLen" inputmode="decimal" step="0.5"><span aria-hidden="true">초</span></div>
+      <button type="button" class="fchip" data-act="all">영상 전체</button>
     </div>
     <div class="clip-track">
       <canvas class="clip-strip" aria-hidden="true"></canvas>
@@ -73,7 +76,7 @@ export function openClip(it, { onApply = null, onClose = null } = {}) {
   q('[data-act="reset"]').textContent = `처음 ${lenText(def.e)}로`;
   const help = q('.clip-help');
   if (D <= CLIP_MIN) help.textContent = '영상이 짧아서 전부 써요.';
-  else { // '(2초~12초)'는 한 줄에 붙여 쓴다
+  else { // '(2초~20초)'는 한 줄에 붙여 쓴다
     const nb = document.createElement('span');
     nb.className = 'nowrap';
     nb.textContent = `(${lenText(minL)}~${lenText(maxL)})`;
@@ -81,6 +84,9 @@ export function openClip(it, { onApply = null, onClose = null } = {}) {
   }
 
   /* ---- 칸 그리기 ---- */
+  const lenIn = q('#clipLen'), own = ownFields([it]);
+  lenIn.min = String(minL); lenIn.max = String(maxL); lenIn.disabled = D <= CLIP_MIN;
+  q('.clip-foot').before(own.el);
   const pct = (t) => (t / d) * 100 + '%';
   function paint() {
     const len = r1(st.e - st.s);
@@ -90,6 +96,8 @@ export function openClip(it, { onApply = null, onClose = null } = {}) {
     hr.style.left = pct(st.e);
     shL.style.width = pct(st.s);
     shR.style.left = pct(st.e);
+    if (document.activeElement !== lenIn) lenIn.value = String(len);
+    q('[data-act="all"]').setAttribute('aria-pressed', String(st.s < 0.05 && st.e > D - 0.05));
     range.innerHTML = `<b>${fmtT(st.s)} ~ ${fmtT(st.e)}</b> · ${lenText(len)}`;
     const set = (el, min, max, now, text) => { el.setAttribute('aria-valuemin', String(r1(min))); el.setAttribute('aria-valuemax', String(r1(max))); el.setAttribute('aria-valuenow', String(r1(now))); el.setAttribute('aria-valuetext', text); };
     set(win, 0, Math.max(0, D - len), st.s, `${fmtT(st.s)}부터 ${lenText(len)}`);
@@ -229,11 +237,18 @@ export function openClip(it, { onApply = null, onClose = null } = {}) {
   // 창 안의 키는 뒤쪽 화면(단계 넘기기, 되돌리기)으로 가지 않게 한다.
   dlg.addEventListener('keydown', (e) => { if (e.key !== 'Escape' && e.key !== 'Tab') e.stopPropagation(); });
 
+  // 길이를 숫자로: 시작은 그대로 두고 끝을 옮긴다. 영상 끝을 넘으면 시작을 당긴다.
+  const setLen = (v) => { const len = clamp(r1(v), minL, maxL); st.e = f1(Math.min(d, st.s + len)); st.s = r1(Math.max(0, st.e - len)); paint(); };
+  lenIn.addEventListener('input', () => { const v = parseFloat(lenIn.value); if (v >= minL) { stop(false); setLen(v); showFrame('r'); } });
+  lenIn.addEventListener('blur', () => { lenIn.value = String(r1(st.e - st.s)); });
+  lenIn.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); apply(); } });
+
   /* ---- 단추, 닫기 ---- */
   function close() {
     if (closed) return;
     closed = true;
     cur = null;
+    own.dispose();
     stop(false);
     removeEventListener('resize', onResize);
     clearTimeout(rt);
@@ -247,11 +262,12 @@ export function openClip(it, { onApply = null, onClose = null } = {}) {
     const next = Math.abs(st.s - def.s) < 0.05 && Math.abs(st.e - def.e) < 0.05 ? null : { start: st.s, end: st.e };
     const prev = it.clip || null;
     const same = next ? !!prev && Math.abs(prev.start - next.start) < 0.05 && Math.abs(prev.end - next.end) < 0.05 : !prev;
+    const more = own.value();
     close();
-    if (same || !onApply) return;
+    if (!onApply || (same && !Object.keys(more).length)) return;
     let thumb = null;
-    try { thumb = await thumbAt(it, next ? next.start + Math.min(0.6, (next.end - next.start) * 0.3) : Math.min(0.6, d * 0.3)); } catch (er) { console.warn(er); }
-    onApply(next, thumb);
+    if (!same) try { thumb = await thumbAt(it, next ? next.start + Math.min(0.6, (next.end - next.start) * 0.3) : Math.min(0.6, d * 0.3)); } catch (er) { console.warn(er); }
+    onApply(same ? undefined : next, thumb, more);
   }
   dlg.addEventListener('click', (e) => {
     const b = e.target.closest('[data-act]');
@@ -259,6 +275,7 @@ export function openClip(it, { onApply = null, onClose = null } = {}) {
     const a = b.dataset.act;
     if (a === 'play') play();
     else if (a === 'reset') { stop(false); st.s = def.s; st.e = def.e; paint(); showFrame('l'); }
+    else if (a === 'all') { stop(false); st.s = 0; st.e = D; paint(); showFrame('l'); }
     else if (a === 'cancel') close();
     else if (a === 'apply') apply();
   });
@@ -269,6 +286,7 @@ export function openClip(it, { onApply = null, onClose = null } = {}) {
   paint();
   document.body.append(dlg);
   dlg.showModal();
+  own.shown();
   win.focus({ preventScroll: true });
   phAt(st.s);
   drawStrip();

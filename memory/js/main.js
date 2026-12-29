@@ -1,11 +1,11 @@
 // 시작, 기능 확인, 단계 전환 (PRD 3장, 8.3)
 import { $, toast, fmt, reducedMotion, mb, say, quarter, inApp, chromeLink, isPC } from './util.js';
-import { S, UI, th, frameStyle, FRAMES, TR_NAMES, on, emit, fixYear, usable, inScope, yearsOf, itemYears, isYearKey, saveOpt, syOf, clipOf, START_MONTHS, isSchoolYear, yearName, outName, endYear, endMonth } from './state.js';
+import { S, UI, th, frameStyle, FRAMES, TR_NAMES, on, emit, fixYear, usable, inScope, yearsOf, itemYears, isYearKey, saveOpt, syOf, clipOf, secOf, sceneOf, CSEC_ALL, START_MONTHS, isSchoolYear, yearName, outName, endYear, endMonth } from './state.js';
 import { icon, hydrateIcons } from './ui/icons.js';
 import { STEPS, STEP, STEP_ART, STEP_DECO, renderStepper, bindTips } from './ui/stepper.js';
 import { rollHTML, reveal } from './ui/motion.js';
-import { renderTimeline, bindStage, stageShown, seekChapter, seekTo, stageState, replan, render, changed, showChange, requestRedraw } from './ui/stage.js';
-import { renderBoard, bindBoard, boardShown, goMonth, highlight, clearUndo, resetBoardView, boardInfo, moveItems, removeItems, undoLast, needsCheck, tidyBoard } from './ui/board.js';
+import { renderTimeline, bindStage, stageShown, seekChapter, seekTo, stageState, replan, render, changed, showChange, requestRedraw, setPlaying, itemNow, seekItem } from './ui/stage.js';
+import { renderBoard, bindBoard, boardShown, goMonth, highlight, clearUndo, resetBoardView, boardInfo, moveItems, removeItems, undoLast, needsCheck, tidyBoard, editItem, ownItems, clearOwn } from './ui/board.js';
 import { bindProject, saveProject, loadProject } from './ui/project.js';
 import { similarGroups, overLimit } from './ui/tidy.js';
 import { bindMusic, setMusic, addMusic, isAudio, musicShown, syncMusic } from './ui/music.js';
@@ -240,7 +240,7 @@ function renderStepOne() {
   $('#photoHint').hidden = !S.items.some((i) => i.type === 'photo');
   const hint = $('#clipHint'), hasVid = S.items.some((i) => i.type === 'video' && !i.bad);
   hint.hidden = !hasVid;
-  if (hasVid) hint.textContent = `영상은 두 번 누르면 쓸 부분(2~12초)을 고를 수 있어요. 고르지 않으면 처음 ${S.opt.csec}초를 써요.`;
+  if (hasVid) hint.textContent = `영상은 두 번 누르면 쓸 부분과 길이(2초부터 영상 끝까지), 모습을 정할 수 있어요. 고르지 않으면 ${S.opt.csec >= CSEC_ALL ? '처음부터 끝까지' : `처음 ${S.opt.csec}초를`} 써요.`;
   soundHint();
   const np = real.filter((i) => i.type === 'photo').length, nv = real.length - np, mem = $('#memNotice');
   mem.hidden = !(np > 400 || nv > 30);
@@ -355,6 +355,25 @@ function soundHint() {
   el.innerHTML = icon('sound', { size: 20 }) + '<span></span>';
   el.lastElementChild.textContent = text;
 }
+// 미리보기에 지금 나오는 사진·영상만 따로 바꾸기(PRD F1-23). 창을 닫으면 그 사진이 보이는 곳으로 간다.
+function editScene() {
+  const it = itemNow();
+  if (!it) return;
+  setPlaying(false);
+  editItem(it, () => { replan(); seekItem(it); $('#sceneEdit').focus({ preventScroll: true }); });
+}
+// 따로 정한 사진이 있으면 1·3단계(모습)와 4단계(시간)에 알리고, 한 번에 전체 설정으로 되돌릴 수 있게 한다(F1-23)
+function ownNotes() {
+  for (const el of document.querySelectorAll('[data-own-note]')) {
+    const what = el.dataset.ownNote, n = ownItems(what).length;
+    el.hidden = !n;
+    if (el.dataset.n === String(n)) continue;
+    el.dataset.n = String(n);
+    if (!n) { el.textContent = ''; continue; }
+    el.innerHTML = `<p class="hint small">${what === 'sec' ? `시간을 따로 정한 사진 ${n}장은 그 시간대로 나와요.` : `모습을 따로 정한 ${n}개는 여기서 바꿔도 그대로예요.`}</p><button type="button" class="btn ghost small">모두 전체 설정대로</button>`;
+    el.lastElementChild.addEventListener('click', () => { const k = clearOwn(what); if (k) toast(`${k}개를 전체 설정대로 되돌렸어요.`); });
+  }
+}
 const TYPING = 'input, textarea, select, [contenteditable="true"]';
 const ACTIVE = 'button, a[href], [role="button"], [role="menuitem"], [role="radio"], [role="checkbox"], [tabindex], summary';
 function bindKeys() {
@@ -437,6 +456,8 @@ function boot() {
   for (const id of ['#fileInput', '#videoInput', '#folderInput']) $(id).addEventListener('change', (e) => { const l = [...e.target.files]; e.target.value = ''; addFiles(l); });
   $('#trySamples').addEventListener('click', () => { if (importing) { toast('불러오는 중이에요. 다 불러온 뒤에 눌러 주세요.'); return; } S.items = makeSamples(); S.yearPinned = false; clearUndo(); emit('items'); toast('예시 사진 9장을 넣었어요. 내 사진을 넣으면 예시는 빠져요.'); });
   $('#schoolYear').addEventListener('change', (e) => { S.year = +e.target.value; S.yearPinned = true; emit('items'); });
+  $('#sceneEdit').addEventListener('click', editScene);
+  on('items', ownNotes); on('plan', ownNotes);
   $('#byYearSwitch').addEventListener('click', () => setGroup('byYear'));
   $('#byMonthSwitch').addEventListener('click', () => setGroup('byMonth'));
   bindStart();
@@ -477,7 +498,7 @@ function boot() {
   });
   if (TEST) {
     window.classYear = {
-      S, UI, goStep, refresh, STEPS, emit, clipOf,
+      S, UI, goStep, refresh, STEPS, emit, clipOf, secOf, sceneOf,
       board: { info: boardInfo, moveItems, removeItems, undoLast, similarGroups, overLimit },
       stage: { state: stageState, replan, render, changed, seekChapter, showChange },
       music: { setMusic, addMusic },

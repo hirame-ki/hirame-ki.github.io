@@ -91,9 +91,24 @@ function sceneText(s) {
   const g = plan.groups.find((x) => x.key === s.bin), i = g ? g.items.indexOf(s.item) + 1 : 0, where = isYearKey(s.bin) ? (S.opt.byYear ? yearName(s.bin) + ' · ' : '') : s.month + '월 · ';
   return `${where}${s.kind === 'video' ? '영상' : '사진'} ${i}/${g ? g.items.length : 0}${s.item.sample ? ' · 예시' : ''}`;
 }
+// 재생 막대의 「이 사진만 바꾸기」(PRD F1-23): 지금 나오는 것이 내가 넣은 사진이나 영상일 때만 누를 수 있다. 누르는 일은 main.js 가 받는다.
+let editNow;
+function editable(s) {
+  const it = s && s.item && S.items.includes(s.item) ? s.item : null, key = it ? it.id : S.items.length ? 0 : -1;
+  if (key === editNow) return;
+  editNow = key;
+  const b = $('#sceneEdit');
+  b.hidden = key === -1; b.disabled = !it;
+  if (it) { const t = it.type === 'video' ? '이 영상만 바꾸기' : '이 사진만 바꾸기'; b.querySelector('.se-text').textContent = t; b.setAttribute('aria-label', t); }
+}
+// 지금 나오는 사진이나 영상(전환 중이면 들어오는 쪽)
+export function itemNow() { if (!plan) return null; let s = plan.segs[0]; for (const x of plan.segs) if (x.start <= tCur) s = x; return s.item && S.items.includes(s.item) ? s.item : null; }
+// 그 사진이 또렷이 보이는 때로 간다
+export function seekItem(it) { const s = plan && plan.segs.find((x) => x.item === it); if (s) seekTime(s.start + Math.min(s.dur * 0.6, plan.Tr + 0.5)); }
 export function render() {
   if (!plan || !PV || !shown) return; PV.plan = plan; PV.lk = lookOf(); const r = PV.draw(tCur), cur = r.b || r.a;
   $('#scene').textContent = sceneText(cur);
+  editable(cur);
   const seek = $('#seek');
   if (!seek.matches(':active')) seek.value = String(Math.round((tCur / Math.max(0.01, plan.total)) * 1000));
   $('#time').textContent = fmt(tCur) + ' / ' + fmt(plan.total);

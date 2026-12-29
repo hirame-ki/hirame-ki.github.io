@@ -7,17 +7,19 @@
 // - Ctrl·Shift 클릭으로 여러 장 고르기, Enter로 '월 옮기기' 메뉴, Delete로 빼기, Ctrl+Z로 되돌리기(최근 20번).
 // - 영상은 두 번 누르기, 왼쪽 위 영상 표시, Enter 메뉴로 '쓸 부분 고르기' 창을 연다(F1-15, clip.js). 고른 것도 Ctrl+Z로 되돌린다.
 // - 사진은 두 번 누르기나 Enter 메뉴로 '사진 다듬기' 창을 열어 한 줄 문구와 중심을 정한다(F1-17, photo.js). Ctrl+Z로 되돌린다.
+// - 사진마다 시간, 사진·영상마다 모습(테마·전체 화면)을 따로 정한다(F1-23, own.js). 여러 장을 골라 Enter 메뉴에서 한 번에 정할 수도 있다.
 // - '사진 정리'(F1-18, tidy.js)는 비슷한 사진과 달마다 넘치는 사진을 한 번에 뺀다.
 // - 연도별·월별 정리(F1-21, 12-24 사용자 요청): 칸은 월별 정리를 켜면 달(gkey), 끄면 해(학년도)다(state.js 의 binOf).
 //   연도별 정리를 켜면 사진이 있는 해를 모두 늘어놓고 '학년도 밖' 칸이 없다. 둘 다 켜면 해마다 머리(해 챕터 제목)와 열두 달 칸을 둔다.
 import { $, toast, fmt, mk, clamp, reducedMotion, SOFT } from '../util.js';
-import { S, UI, chapSub, yearKeys, inScope, binOf, isYearKey, shownYears, syOf, gkeyIn, byOrder, emit, clipOf, yearName, outName, seasonOf } from '../state.js';
+import { S, UI, usable, chapSub, yearKeys, inScope, binOf, isYearKey, shownYears, syOf, gkeyIn, byOrder, emit, clipOf, secOf, sceneOf, sceneName, yearName, outName, seasonOf } from '../state.js';
 import { cover, asSrc } from '../engine/draw.js';
 import { icon } from './icons.js';
 import { STEP } from './stepper.js';
 import { markTimeline } from './stage.js';
 import { openClip, clipIsOpen, fmtT, lenText } from './clip.js';
 import { openPhoto } from './photo.js';
+import { openOwn, ownText, secText } from './own.js';
 import { openTidy } from './tidy.js';
 import { removed, savedKey } from '../media/saved.js';
 
@@ -48,7 +50,7 @@ const clipable = (it) => !!it && it.type === 'video' && !it.bad;
 export const needsCheck = (it) => !!it.guessed && !it.placed;
 function describe(it) {
   const d = it.date, c = clipable(it) ? clipOf(it) : null;
-  return `${it.type === 'video' ? '영상' : '사진'} ${d.getFullYear()}년 ${d.getMonth() + 1}월 ${d.getDate()}일${it.guessed ? '(날짜 추정)' : ''}${it.bad ? ', 열 수 없는 형식' : ''}${c ? `, ${rangeOf(c)} 사용` : ''}${it.caption ? `, 문구 ${it.caption}` : ''}${it.focus ? ', 중심 정함' : ''}${it.sample ? ', 예시' : ''}, ${it.name}`;
+  return `${it.type === 'video' ? '영상' : '사진'} ${d.getFullYear()}년 ${d.getMonth() + 1}월 ${d.getDate()}일${it.guessed ? '(날짜 추정)' : ''}${it.bad ? ', 열 수 없는 형식' : ''}${c ? `, ${rangeOf(c)} 사용` : ''}${it.caption ? `, 문구 ${it.caption}` : ''}${it.focus ? ', 중심 정함' : ''}${ownText(it) ? `, 따로 정함 ${ownText(it)}` : ''}${it.sample ? ', 예시' : ''}, ${it.name}`;
 }
 
 /* ---------- 그리기 ---------- */
@@ -212,8 +214,10 @@ function thumbEl(it, big, first, out) {
     v.innerHTML = `${icon('video', { size: 16 })}<span class="th-dur">${c ? rangeOf(c) : fmt(it.dur)}</span>`;
     d.append(v);
   }
-  // 문구나 중심을 정한 사진: 왼쪽 위 연필 표시(꾸밈)
-  if (it.type === 'photo' && (it.caption || it.focus)) { const b = document.createElement('span'); b.className = 'th-cap'; b.title = it.caption || '중심을 정한 사진'; b.innerHTML = icon('pencil', { size: 16 }); d.append(b); }
+  // 시간이나 모습을 따로 정한 것: 펼친 칸에는 오른쪽 아래에 글로 보인다(F1-23)
+  if (big && ownText(it)) { const o = document.createElement('span'); o.className = 'th-own'; o.textContent = ownText(it); d.append(o); }
+  // 문구나 중심, 시간, 모습을 정한 사진: 왼쪽 위 연필 표시(꾸밈)
+  if (it.type === 'photo' && (it.caption || it.focus || ownText(it))) { const b = document.createElement('span'); b.className = 'th-cap'; b.title = it.caption || ownText(it) || '중심을 정한 사진'; b.innerHTML = icon('pencil', { size: 16 }); d.append(b); }
   if (it.bad) { const w = document.createElement('span'); w.className = 'th-warn'; w.textContent = '열 수 없는 형식'; d.append(w); }
   const ck = document.createElement('span');
   ck.className = 'th-check';
@@ -346,8 +350,9 @@ export function undoLast() {
   const e = undo.pop();
   if (!e) { toast('되돌릴 것이 없어요.'); return false; }
   if (e.kind === 'remove') for (const { it, at } of e.items.slice().sort((a, b) => a.at - b.at)) { S.items.splice(Math.min(at, S.items.length), 0, it); if (it.file) removed.delete(savedKey(it.file)); }
-  else if (e.kind === 'clip') { e.it.clip = e.clip; if (e.thumb) e.it.thumb = e.thumb; }
-  else if (e.kind === 'photo') { e.it.caption = e.caption; e.it.focus = e.focus; }
+  else if (e.kind === 'own') for (const c of e.changes) { c.it.sec = c.sec; c.it.scene = c.scene; }
+  else if (e.kind === 'clip') { e.it.clip = e.clip; e.it.scene = e.scene; if (e.thumb) e.it.thumb = e.thumb; }
+  else if (e.kind === 'photo') { e.it.caption = e.caption; e.it.focus = e.focus; e.it.sec = e.sec; e.it.scene = e.scene; }
   else for (const c of e.changes) { c.it.gkey = c.gkey; c.it.sk = c.sk; c.it.placed = c.placed; }
   emit('items');
   toast('되돌렸어요.');
@@ -355,18 +360,21 @@ export function undoLast() {
 }
 
 /* ---------- 영상 쓸 부분 고르기 (F1-15) ---------- */
-function clipFor(it) {
+function clipFor(it, done) {
   if (!clipable(it)) return;
   const id = it.id;
   closeMenu(false);
   openClip(it, {
-    onApply: (next, thumb) => applyClip(it, next, thumb),
-    onClose: () => { const el = document.querySelector(`#months .th[data-id="${id}"]`); if (el) { setRoving(el); el.focus({ preventScroll: true }); } },
+    onApply: (next, thumb, more) => applyClip(it, next, thumb, more),
+    onClose: () => { if (done) { done(); return; } const el = document.querySelector(`#months .th[data-id="${id}"]`); if (el) { setRoving(el); el.focus({ preventScroll: true }); } },
   });
 }
-function applyClip(it, next, thumb) {
+// next 가 undefined 면 쓸 부분은 그대로이고 모습(more.scene)만 바뀐 것이다
+function applyClip(it, next, thumb, more = {}) {
   if (!S.items.includes(it)) return;
-  pushUndo({ kind: 'clip', it, clip: it.clip || null, thumb: it.thumb });
+  pushUndo({ kind: 'clip', it, clip: it.clip || null, thumb: it.thumb, scene: it.scene });
+  if ('scene' in more) it.scene = more.scene || undefined;
+  if (next === undefined) { emit('items'); toast(ownSaid(more, '이 영상')); return; }
   it.clip = next;
   if (thumb) it.thumb = thumb;
   emit('items');
@@ -375,23 +383,54 @@ function applyClip(it, next, thumb) {
 }
 
 /* ---------- 사진 다듬기: 문구와 중심 (F1-17, photo.js) ---------- */
+// 시간·모습을 바꾼 뒤의 알림
+function ownSaid(v, who) {
+  const a = [v.sec && `${secText(v.sec)} 동안`, v.scene && `「${sceneName(v.scene)}」 모습으로`].filter(Boolean).join(' ');
+  return a ? `${who}만 ${a} 나와요.` : `${who}${who.endsWith('개') ? '는' : '은'} 전체 설정을 따라요.`;
+}
 const photoable = (it) => !!it && it.type === 'photo' && !it.bad;
-function photoFor(it) {
+function photoFor(it, done) {
   if (!photoable(it)) return;
   const id = it.id;
   closeMenu(false);
   openPhoto(it, {
-    onApply: ({ caption, focus }) => {
+    onApply: ({ caption, focus, same, ...more }) => {
       if (!S.items.includes(it)) return;
-      pushUndo({ kind: 'photo', it, caption: it.caption, focus: it.focus });
+      pushUndo({ kind: 'photo', it, caption: it.caption, focus: it.focus, sec: it.sec, scene: it.scene });
       it.caption = caption || undefined;
       it.focus = focus || undefined;
+      if ('sec' in more) it.sec = more.sec || undefined;
+      if ('scene' in more) it.scene = more.scene || undefined;
       emit('items');
+      if ('sec' in more || 'scene' in more) { toast(ownSaid(more, '이 사진')); return; }
       toast(caption ? `문구를 「${caption}」로 정했어요.` : focus ? '중심을 정했어요.' : '문구와 중심을 지웠어요.');
     },
-    onClose: () => { const el = document.querySelector(`#months .th[data-id="${id}"]`); if (el) { setRoving(el); el.focus({ preventScroll: true }); } },
+    onClose: () => { if (done) { done(); return; } const el = document.querySelector(`#months .th[data-id="${id}"]`); if (el) { setRoving(el); el.focus({ preventScroll: true }); } },
   });
 }
+/* ---------- 여러 장의 시간·모습 (F1-23, own.js) ---------- */
+function setOwn(list, v) {
+  const ch = list.filter((it) => ('sec' in v && it.type === 'photo' && (it.sec || null) !== v.sec) || ('scene' in v && (it.scene || null) !== v.scene));
+  if (!ch.length) return 0;
+  pushUndo({ kind: 'own', changes: ch.map((it) => ({ it, sec: it.sec, scene: it.scene })) });
+  for (const it of ch) { if ('sec' in v && it.type === 'photo') it.sec = v.sec || undefined; if ('scene' in v) it.scene = v.scene || undefined; }
+  emit('items');
+  return ch.length;
+}
+function ownFor(ids) {
+  const list = ids.map(byId).filter((it) => it && !it.bad);
+  closeMenu(false);
+  if (!list.length) return;
+  openOwn(list, {
+    onApply: (v) => { const now = list.filter((it) => S.items.includes(it)); if (now.length) { setOwn(now, v); toast(ownSaid(v, `고른 ${now.length}개`)); } },
+    onClose: () => { const el = document.querySelector(`#months .th[data-id="${ids[0]}"]`); if (el) { setRoving(el); el.focus({ preventScroll: true }); } },
+  });
+}
+// 따로 정한 것을 모두 지워 전체 설정을 따르게 한다. what: 'sec'(4단계) 또는 'scene'(1·3단계). Ctrl+Z(2단계)로 되돌린다.
+export function clearOwn(what) { return setOwn(S.items, { [what]: null }); }
+export const ownItems = (what) => S.items.filter((it) => usable(it) && (what === 'sec' ? secOf(it) > 0 : !!sceneOf(it)));
+// 미리보기에서 지금 나오는 사진·영상을 바로 고친다(재생 막대의 연필, main.js). done: 창이 닫힌 뒤
+export function editItem(it, done) { if (photoable(it)) photoFor(it, done); else clipFor(it, done); }
 // 사진 정리 창(F1-18, tidy.js): 고른 사진을 한 번에 뺀다(Ctrl+Z 한 번으로 되돌린다).
 export function tidyBoard() { openTidy({ onApply: (ids) => removeItems(ids) }); }
 
@@ -442,16 +481,28 @@ function openMenu(th, at) {
   const one = ids.length === 1 ? byId(ids[0]) : null;
   m.className = 'menu';
   m.setAttribute('role', 'menu');
-  const mv = byM() ? '월 옮기기' : '옮기기';
-  m.setAttribute('aria-label', clipable(one) ? `쓸 부분 고르기와 ${mv}` : photoable(one) ? `문구·중심 정하기와 ${mv}` : `${ids.length > 1 ? ids.length + '개 ' : ''}${mv}`);
-  if (photoable(one)) { // 사진 하나면 맨 위에 '문구·중심 정하기'
+  const mv = byM() ? '월 옮기기' : '옮기기', fit = ids.filter((x) => !byId(x).bad).length;
+  m.setAttribute('aria-label', clipable(one) ? `쓸 부분 고르기와 ${mv}` : photoable(one) ? `문구·시간·모습 정하기와 ${mv}` : `${ids.length > 1 ? ids.length + '개 ' : ''}${mv}`);
+  if (ids.length > 1 && fit) { // 여러 장이면 맨 위에 '시간·모습 한 번에 정하기'(F1-23)
+    const b = document.createElement('button'), sep = document.createElement('div');
+    b.type = 'button';
+    b.className = 'menu-item menu-clip';
+    b.setAttribute('role', 'menuitem');
+    b.tabIndex = -1;
+    b.dataset.act = 'own';
+    b.innerHTML = `<span class="menu-ico">${icon('clock', { size: 16 })}시간·모습 한 번에 정하기</span>`;
+    sep.className = 'menu-sep';
+    sep.setAttribute('role', 'separator');
+    m.append(b, sep);
+  }
+  if (photoable(one)) { // 사진 하나면 맨 위에 '문구·시간·모습 정하기'
     const b = document.createElement('button'), sep = document.createElement('div'), sub = document.createElement('span');
     b.type = 'button';
     b.className = 'menu-item menu-clip';
     b.setAttribute('role', 'menuitem');
     b.tabIndex = -1;
     b.dataset.act = 'photo';
-    b.innerHTML = `<span class="menu-ico">${icon('pencil', { size: 16 })}문구·중심 정하기</span>`;
+    b.innerHTML = `<span class="menu-ico">${icon('pencil', { size: 16 })}문구·시간·모습 정하기</span>`;
     sub.className = 'menu-sub';
     sub.textContent = one.caption ? (one.caption.length > 8 ? one.caption.slice(0, 8) + '…' : one.caption) : '';
     b.append(sub);
@@ -536,6 +587,7 @@ function menuKey(e) {
 function choose(b) {
   if (!b || !menu || b.getAttribute('aria-disabled') === 'true') return;
   if (b.dataset.act === 'clip') { clipFor(byId(menu.ids[0])); return; }
+  if (b.dataset.act === 'own') { ownFor(menu.ids); return; }
   if (b.dataset.act === 'photo') { photoFor(byId(menu.ids[0])); return; }
   if (b.dataset.act === 'confirm') { const its = menu.ids.map(byId).filter(Boolean); closeMenu(true); pushUndo({ kind: 'move', changes: its.map((it) => ({ it, gkey: it.gkey, sk: it.sk, placed: it.placed })) }); for (const it of its) it.placed = true; emit('items'); toast(`이 ${unitName()}로 정했어요.`); return; }
   const key = +b.dataset.key, { th, ids } = menu, word = thing(ids);

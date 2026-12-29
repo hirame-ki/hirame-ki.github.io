@@ -291,7 +291,7 @@ button.brand-mark:hover { transform: rotate(-8deg) scale(1.08); }
 .hint.small { font: var(--t-caption); }
 .field { display: flex; flex-direction: column; gap: 6px; }
 .field-label { display: inline-flex; align-items: center; gap: 6px; font: var(--t-label); }
-select, input[type="text"], textarea {
+select, input[type="text"], input[type="number"], textarea {
   border: 1.5px solid var(--line-strong);
   border-radius: 12px;
   background: var(--surface);
@@ -299,8 +299,8 @@ select, input[type="text"], textarea {
   font: var(--t-body);
   transition: border-color var(--dur-hover) var(--ease-out);
 }
-select:hover, input[type="text"]:hover, textarea:hover { border-color: var(--ink-3); }
-select:focus, input[type="text"]:focus, textarea:focus { border-color: var(--ink); }
+select:hover, input[type="text"]:hover, input[type="number"]:hover, textarea:hover { border-color: var(--ink-3); }
+select:focus, input[type="text"]:focus, input[type="number"]:focus, textarea:focus { border-color: var(--ink); }
 
 /* 버튼: 알약. 주 버튼은 먹색 바탕에 흰 글자, 누르면 살짝 줄었다 돌아온다 */
 .btn {
@@ -691,6 +691,46 @@ button.th-vid:hover, .th-vid.cut { background: var(--gold); }
 .photo-state { font: var(--t-label); color: var(--ink-2); }
 .photo-count { font: var(--t-caption); color: var(--ink-2); font-variant-numeric: tabular-nums; }
 .th-cap { position: absolute; left: 3px; top: 3px; width: 20px; height: 20px; display: grid; place-items: center; border-radius: 50%; background: var(--accent); color: var(--ink); pointer-events: none; }
+/* 사진·영상마다 따로 정하기 (own.js, PRD F1-23) */
+.photo-cols, .photo-left, .photo-right { display: flex; flex-direction: column; gap: 12px; min-width: 0; }
+.own { display: flex; flex-direction: column; gap: 14px; min-width: 0; }
+.own-time, .own-look { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+.own-top { user-select: none; -webkit-user-select: none; display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 2px 10px; }
+.own-now { font: var(--t-caption); color: var(--ink-2); }
+.own-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.own-num { display: inline-flex; align-items: center; gap: 6px; font: var(--t-label); }
+.own-num input[type="number"] { width: 76px; -moz-appearance: textfield; appearance: textfield; min-height: 40px; padding: 0 8px; text-align: center; font-variant-numeric: tabular-nums; }
+.own-num input::-webkit-inner-spin-button, .own-num input::-webkit-outer-spin-button { -webkit-appearance: none; margin: 0; }
+.own-step { width: 40px; height: 40px; border: 1.5px solid var(--line-strong); border-radius: 50%; background: var(--surface); color: var(--ink); font: 700 18px/1 var(--font); }
+.own-step:hover { background: var(--hover); }
+.fchip[aria-pressed="true"] { border-color: var(--ink); background: var(--ink); color: #fff; }
+.own-strip { display: flex; gap: 10px; overflow-x: auto; padding: 4px 4px 8px; margin: 0 -4px; scroll-padding: 0 60px; overscroll-behavior-x: contain; }
+.own-tile { flex: 0 0 128px; }
+.own-strip .tile-name { text-align: center; }
+.own-note { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; margin-top: var(--s3); padding: 10px 12px; border-radius: var(--r); background: var(--ice); }
+.own-note[hidden] { display: none; }
+.own-note .hint { flex: 1 1 160px; color: var(--ink); }
+.slider .fchip { align-self: flex-start; margin-top: 6px; }
+.clip-len { margin-left: auto; }
+.th-own { position: absolute; right: 3px; bottom: 3px; max-width: calc(100% - 62px); padding: 0 5px; border-radius: 4px; background: var(--accent); color: var(--ink); font: var(--t-caption); font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; pointer-events: none; }
+.th.sel .th-own { display: none; }
+.scene-edit { flex: none; white-space: nowrap; }
+.scene-edit:disabled { opacity: .4; }
+@media (min-width: 900px) {
+  .photodlg { width: min(860px, calc(100vw - 32px)); }
+  .photo-cols { flex-direction: row; gap: 24px; }
+  .photo-left { flex: 1 1 56%; }
+  .photo-right { flex: 1 1 44%; justify-content: center; gap: 20px; }
+  .photodlg .photo-pick canvas { max-height: 34vh; }
+  .clip-view { max-height: 30vh; }
+}
+@media (max-width: 899px) {
+  .photodlg .photo-pick canvas { max-height: 30vh; }
+  .photodlg .clip-foot, .owndlg .clip-foot { position: sticky; bottom: -16px; margin: 0 -16px -16px; padding: 10px 16px 16px; background: var(--surface); }
+  .own-tile { flex-basis: 112px; }
+  .scene-edit { width: 44px; min-height: 44px; padding: 0; justify-content: center; }
+  .scene-edit .se-text { display: none; }
+}
 .tidy-row { display: flex; align-items: flex-start; gap: 10px; }
 .tidy-row input[type="checkbox"] { flex: none; width: 20px; height: 20px; margin: 2px 0 0; accent-color: var(--green); }
 .tidy-row select { flex: none; width: auto; }
@@ -1201,7 +1241,7 @@ html.mk-open, html.mk-open body { overflow: hidden; }
 /* 키보드가 떠 있을 때만: 상단 바와 이전·다음 줄을 숨기고, 미리보기를 크게 맨 위에 붙인다. 뒤로 지나가는 패널은 장면색 띠로 가린다.
    --vv-top, --kb: 화면 크기가 줄지 않는 브라우저(아이폰)에서 보이는 자리가 밀린 만큼과 키보드 높이 */
 @media (max-width: 899px) {
-  #textBox input[type="text"], #textBox textarea { font-size: 16px; } /* 16px 보다 작으면 아이폰이 칸을 누를 때 화면을 확대한다 */
+  #textBox input[type="text"], #textBox textarea, .own-num input[type="number"] { font-size: 16px; } /* 16px 보다 작으면 아이폰이 칸을 누를 때 화면을 확대한다 */
   .typing { scroll-padding-top: calc(var(--pv-h, 200px) + 24px); }
   .typing .topbar, .typing .panel-foot > .row { visibility: hidden; }
   .typing .toast { bottom: calc(12px + var(--kb, 0px)); } /* 미리보기를 가리지 않게 */
