@@ -7,7 +7,8 @@
 // badClips 에 적는다. 읽기가 멈추지 않으면 그림은 시안과 같다.
 // 12-29(사용자 요청, PRD F1-23): 사진·영상마다 테마나 전체 화면을 따로 정할 수 있어 장면을 그 테마로 그린다(on). 색감이 다른 장면이 이어지면 전환 동안 섞는다(look).
 // 12-27(사용자 보고: 6분 영상 만들기가 실패하고, 다시 만들어도 곧 실패): 만들 때 원본 사진을 한 장씩 펼치고(load 의 turn), 다 쓴 캔버스를 바로 비운다(wipe). 그림은 같다.
-import { clamp, smooth, rng, hash, mk, mb, toast } from '../util.js';
+import { clamp, smooth, rng, hash, mk, mb, toast, wipe } from '../util.js';
+import { lightBitmap } from '../media/light.js';
 import { th, frameStyle, lookOf, sceneOf, sceneNow, withScene } from '../state.js';
 import { asSrc, caption as drawCaption } from './draw.js';
 import { INTRO, CHAPTER, ending, FRAME, TEX, midF } from './themes.js';
@@ -24,9 +25,7 @@ let LOST = 0;
 export const gfxLost = () => LOST;
 export function markGfxLost() { LOST++; }
 export function resetRenderers() { for (const R of LIVE) R.regfx(); }
-// 다 쓴 캔버스 비우기. 크기를 0으로 하면 그 자리에서 메모리를 돌려준다. 그냥 버리면 브라우저가 치울 때까지 남아 있어서(1080p 한 장에 8MB,
-// 영상 클립 하나에 세 장) 만들기를 이어서 다시 할 때 모자랄 수 있다(12-27, PRD 8.5).
-export const wipe = (c) => { if (c) c.width = c.height = 0; };
+export { wipe };
 export class Renderer {
   constructor(W, H, mode, canvas) {
     LIVE.add(this);
@@ -39,8 +38,10 @@ export class Renderer {
   gl() { if (this.glt && this.glt.gl.isContextLost()) { clearTimeout(this.glt.warmT); this.glt = undefined; } if (this.glt === undefined) { try { this.glt = new GLT(this.W, this.H); } catch (e) { console.warn('WebGL을 쓸 수 없어 기본 전환으로 바꿔요', e); this.glt = null; } } return this.glt; }
   // 이 계획이 쓰는 전환 셰이더를 미리 컴파일해 둔다(gl.js warm). 미리보기가 계획을 새로 세울 때마다 부른다.
   warm(P) { const g = this.gl(); if (g) g.warm([...new Set(P.segs.map((s) => s.tr).filter((n) => n && n !== 'Fade'))]); }
-  // 읽어 둔 원본 사진을 비운다. 다음에 그릴 때 다시 읽는다.
-  empty() { for (const v of this.cache.values()) if (v.bmp.close) v.bmp.close(); this.cache.clear(); }
+  // 읽어 둔 원본 사진을 비운다. 다음에 그릴 때 다시 읽는다. 아직 읽는 중인 사진은 다 읽히면 버린다(gen).
+  empty() { this.gen = (this.gen || 0) + 1; for (const v of this.cache.values()) if (v.bmp.close) v.bmp.close(); this.cache.clear(); }
+  // 한동안 그리지 않는다(사진 넣기 단계, 12-30): 읽어 둔 사진과 테마 배경을 비운다. 다시 그릴 때 새로 만든다.
+  rest() { this.empty(); for (const c of Object.values(this.bg)) wipe(c); this.bg = {}; }
   dispose() {
     this.dead = true; LIVE.delete(this); this.empty();
     for (const s of [...this.iters]) this.endClip(s);
@@ -60,12 +61,13 @@ export class Renderer {
     if (this.pending.has(it.id)) return this.pending.get(it.id);
     // 만들 때는 앞 사진을 다 펼친 뒤에 다음 사진을 펼친다(12-27). createImageBitmap 은 줄여 달라고 해도 원본 크기로 한 번 펼치므로
     // (1,200만 화소는 48MB, 5,000만 화소는 200MB) 여러 장을 같이 읽으면 그만큼이 한꺼번에 든다.
-    const turn = this.mode === 'export' ? this.lane : null;
+    const turn = this.mode === 'export' ? this.lane : null, gen = this.gen;
     const p = (async () => {
       if (turn) { await turn; if (this.dead) return; }
       const w = clamp(this.needW(it), 64, 4096); let bmp;
-      try { bmp = await createImageBitmap(it.blob, { resizeWidth: w, resizeQuality: 'high' }); } catch (e) { bmp = await createImageBitmap(it.blob); }
-      if (this.dead) { if (bmp.close) bmp.close(); return; }
+      // 미리보기와 타일은 사파리에서 줄여서 한 장씩 읽는다(media/light.js, 12-30)
+      try { bmp = await (this.mode === 'export' ? createImageBitmap(it.blob, { resizeWidth: w, resizeQuality: 'high' }) : lightBitmap(it.blob, w, 'high')); } catch (e) { bmp = await createImageBitmap(it.blob); }
+      if (this.dead || gen !== this.gen) { if (bmp.close) bmp.close(); return; }
       const old = this.cache.get(it.id); if (old && old.bmp.close) old.bmp.close();
       this.cache.set(it.id, { bmp, w, u: ++this.tick });
       while (this.cache.size > this.maxCache) { let lk = null, lu = Infinity; for (const [k, v] of this.cache) if (v.u < lu) { lu = v.u; lk = k; } const v = this.cache.get(lk); if (v.bmp.close) v.bmp.close(); this.cache.delete(lk); }

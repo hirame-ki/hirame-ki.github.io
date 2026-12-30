@@ -11,7 +11,7 @@
 // - '사진 정리'(F1-18, tidy.js)는 비슷한 사진과 달마다 넘치는 사진을 한 번에 뺀다.
 // - 연도별·월별 정리(F1-21, 12-24 사용자 요청): 칸은 월별 정리를 켜면 달(gkey), 끄면 해(학년도)다(state.js 의 binOf).
 //   연도별 정리를 켜면 사진이 있는 해를 모두 늘어놓고 '학년도 밖' 칸이 없다. 둘 다 켜면 해마다 머리(해 챕터 제목)와 열두 달 칸을 둔다.
-import { $, toast, fmt, mk, clamp, reducedMotion, SOFT } from '../util.js';
+import { $, toast, fmt, mk, clamp, reducedMotion, SOFT, wipeIn } from '../util.js';
 import { S, UI, usable, chapSub, yearKeys, inScope, binOf, isYearKey, shownYears, syOf, gkeyIn, byOrder, emit, clipOf, secOf, sceneOf, sceneName, yearName, outName, seasonOf } from '../state.js';
 import { cover, asSrc } from '../engine/draw.js';
 import { icon } from './icons.js';
@@ -63,6 +63,7 @@ export function renderBoard() {
   host.hidden = !has;
   for (const id of [...sel]) if (!byId(id)) sel.delete(id);
   if (menu && !menu.ids.every((id) => byId(id))) closeMenu(false);
+  wipeIn(host); // 다시 그릴 때마다 썸네일 캔버스를 새로 만들므로, 전 것은 그 자리에서 비운다(12-30)
   if (!has) { host.textContent = ''; openKey = null; markTimeline(null); return; }
   const board = $('#board'), act = document.activeElement, prev = act && host.contains(act) ? focusInfo(act) : null, top = board.scrollTop;
   if (openKey != null && !listOf(openKey).length) openKey = null;

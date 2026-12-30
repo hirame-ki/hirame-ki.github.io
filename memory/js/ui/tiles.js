@@ -160,6 +160,7 @@ async function batch() {
     }
   } finally {
     busy = false;
+    if (resting) restNow();
     if (queue.length) pump(); else emit('tiles-idle');
   }
 }
@@ -203,6 +204,10 @@ function stale() { for (const cv of watched) { if (!cv.isConnected && !cv._tile)
 on('gfx', stale);
 // 글꼴이 늦게 도착했다(main.js): 다른 글꼴로 그려 둔 보관본을 버리고 새로 그린다.
 export function redrawTiles() { cache.clear(); stale(); }
+// 사진을 넣는 동안(2단계)에는 타일을 그리지 않으므로, 타일 렌더러가 읽어 둔 사진을 비운다(12-30). 그리는 중이면 다 그린 뒤에 비운다.
+let resting = false;
+function restNow() { for (const R of [MINI, ZOOM]) if (R) R.rest(); }
+export function tilesRest(on) { resting = on; if (on && !busy) restNow(); }
 export const tileCacheSize = () => cache.size;
 // 그리는 중이거나 기다리는 타일이 있는가(시험용)
 export const tilesBusy = () => busy || queue.length > 0;

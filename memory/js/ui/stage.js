@@ -11,7 +11,7 @@
 // - 전환 셰이더를 미리 컴파일하고(PV.warm), 곧 나올 영상을 미리 열어 둔다(render). 12-11 사용자 요청(전환 속도).
 // - 배경음악은 만든 영상과 같게 들려준다(musicAt, musicTick, 12-11 사용자 요청). 시안은 곡이 끝나면 늘 반복하고 크기를 바꾸지 않아,
 //   만든 영상에서는 조용한 끝부분이 미리보기에서는 들렸다.
-import { $, mk, clamp, fmt, SOFT } from '../util.js';
+import { $, mk, clamp, fmt, SOFT, wipeIn } from '../util.js';
 import { S, seasonOf, yearMonths, yearName, yearKeys, usable, byOrder, chapSub, lookOf, saveOpt, emit, on, syOf, shownYears, isYearKey } from '../state.js';
 import { cover, asSrc } from '../engine/draw.js';
 import { fontsReady } from '../engine/themes.js';
@@ -19,7 +19,8 @@ import { Renderer } from '../engine/renderer.js';
 import { buildPlan } from '../engine/plan.js';
 import { musicSpan, musicGain, duckWins, duckGain, clipGain } from '../engine/audio.js';
 import { icon } from './icons.js';
-import { makeSamples } from '../media/samples.js';
+import { makeSamples, freeSamples } from '../media/samples.js';
+import { importing } from '../media/import.js';
 
 /* ---------- 월 타임라인 ---------- */
 // 칸은 학년도 12개월이고, 칸마다 대표 썸네일과 장수를 보여 준다.
@@ -32,6 +33,7 @@ export function renderTimeline(onPick) {
   host.hidden = !byY && !byM;
   const groups = new Map(), tk = (it) => (byY ? syOf(it.gkey) : it.gkey);
   for (const it of S.items.filter(usable).sort(byOrder)) { if (!groups.has(tk(it))) groups.set(tk(it), []); groups.get(tk(it)).push(it); }
+  wipeIn(host);
   host.textContent = '';
   host.classList.toggle('years', byY);
   host.style.setProperty('--tl-n', String(Math.max(1, keys.length)));
@@ -222,7 +224,9 @@ let planT = 0;
 export function replanSoon() { clearTimeout(planT); planT = setTimeout(replan, 120); }
 // 사진을 아직 넣지 않았으면(테마를 먼저 고르는 1단계) 예시 사진 9장으로 계획을 짜 미리보기를 보여 준다.
 // 사진 목록(S.items)과 학년도는 계획을 짜는 동안만 잠깐 바꿨다 되돌린다(tiles.js 의 withTilePlan 과 같은 방식).
-let demo = null;
+let demo = null, gone = [];
+// 새 계획에 예시 사진이 더는 없으면 비운다(12-30). 지금 계획이 쓰는 동안에는 지우지 않는다.
+function dropDemo() { if (!S.items.length) return; if (demo) { freeSamples(demo); demo = null; } if (gone.length) { freeSamples(gone); gone = []; } }
 function planNow() {
   if (S.items.length) return buildPlan();
   const keep = { items: S.items, year: S.year };
@@ -247,6 +251,7 @@ export function replan() {
   clearTimeout(planT);
   const real = planNow();
   plan = guests && !real.names.length ? withGuests(real) : real;
+  dropDemo();
   $('#guestTag').hidden = !plan.guests; if (PV) { PV.hint = 0; PV.warm(plan); } tCur = clamp(tCur, 0, plan.total);
   emit('plan', real);
   render();
@@ -260,8 +265,8 @@ export function stageShown(on) {
   if (!PV) PV = new Renderer(960, 540, 'preview', $('#pv'));
   replan();
 }
-// 영상을 만드는 동안에는 미리보기가 들고 있던 사진과 숨은 영상을 비운다(12-27, PRD 8.5). 다시 보이면(stageShown) 새로 읽는다.
-export function stageRest() { if (PV) PV.empty(); for (const it of S.items) dropVideo(it); }
+// 영상을 만드는 동안(12-27)과 사진을 넣는 동안(2단계, 12-30)에는 미리보기가 들고 있던 사진과 숨은 영상을 비운다(PRD 8.5). 다시 보이면(stageShown) 새로 읽는다.
+export function stageRest() { if (PV) PV.rest(); for (const it of S.items) dropVideo(it); }
 
 export function bindStage() {
   $('#play').addEventListener('click', () => setPlaying(!playing));
@@ -269,7 +274,9 @@ export function bindStage() {
   document.addEventListener('togglePlay', () => setPlaying(!playing));
   document.addEventListener('visibilitychange', () => { if (document.hidden && playing) setPlaying(false); });
   new IntersectionObserver((es) => { for (const e of es) if (!e.isIntersecting && playing) setPlaying(false); }).observe($('#screen'));
-  on('items', replanSoon);
+  // 불러오는 동안에는 계획을 다시 짜지 않는다. 다 불러오면 마지막 'items' 가 온다.
+  on('items', () => { if (!importing) replanSoon(); });
+  on('samples-cleared', (l) => { gone.push(...(l || [])); });
   on('gfx', () => { if (PV && plan) { PV.hint = 0; render(); } }); // 그래픽이 돌아왔다(ui/recover.js): 미리보기를 다시 그린다
   on('chapters', replanSoon);
   // 보드에서 뺀 영상의 숨은 video 요소를 치운다(시안 removeItem). 되돌리면 다시 만든다.

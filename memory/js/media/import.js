@@ -4,6 +4,7 @@
 // shrink 의 JPEG 품질은 PRD 8.5 값(0.92)이다(시안 0.9).
 import { mk, mb, yieldUI, clamp } from '../util.js';
 import { S, gkeyOf, emit } from '../state.js';
+import { lightBitmap } from './light.js';
 import { okDate, exifDate } from './exif.js';
 import { ensureHeic } from './heic.js';
 import { applySaved, wasRemoved } from './saved.js';
@@ -20,7 +21,7 @@ export const isHeicF = (f) => /hei[cf]/i.test(f.type) || /\.hei[cf]$/i.test(f.na
 // 폴더를 넣을 때 따라오는 시스템 파일은 건너뛴 수에 넣지 않는다.
 const isJunk = (f) => /^\./.test(f.name) || /^(thumbs\.db|desktop\.ini)$/i.test(f.name);
 
-export async function bitmapOf(blob, w) { try { return await createImageBitmap(blob, { resizeWidth: w, resizeQuality: 'medium' }); } catch (e) { const b = await createImageBitmap(blob); const k = w / b.width, c = mk(w, Math.max(1, Math.round(b.height * k))); c.getContext('2d').drawImage(b, 0, 0, c.width, c.height); if (b.close) b.close(); return c; } }
+export async function bitmapOf(blob, w) { try { return await lightBitmap(blob, w, 'medium'); } catch (e) { const b = await createImageBitmap(blob); const k = w / b.width, c = mk(w, Math.max(1, Math.round(b.height * k))); c.getContext('2d').drawImage(b, 0, 0, c.width, c.height); if (b.close) b.close(); return c; } }
 export async function shrink(blob, max) { const b = await createImageBitmap(blob), k = Math.min(1, max / Math.max(b.width, b.height)), c = mk(Math.round(b.width * k), Math.round(b.height * k)); c.getContext('2d').drawImage(b, 0, 0, c.width, c.height); if (b.close) b.close(); return new Promise((r) => c.toBlob(r, 'image/jpeg', 0.92)); }
 // 얼굴 찾기(12-11 사용자 요청): 브라우저에 FaceDetector 가 있을 때만 쓴다(없으면 사진 다듬기 창에서 손으로 정한다).
 // 찾은 얼굴들을 감싸는 네모의 가운데를 사진의 중심으로 삼는다. 라이브러리를 더 받지 않는다.
@@ -70,7 +71,8 @@ export async function addFiles(list) {
   const files = fresh.filter((f) => !wasRemoved(f)), gone = fresh.length - files.length;
   if (!files.length) { emit('import', { phase: 'none', skipped, dup, gone }); return null; }
   importing = true;
-  if (S.items.some((i) => i.sample)) { S.items = S.items.filter((i) => !i.sample); S.yearPinned = false; emit('samples-cleared'); emit('items'); }
+  const demo = S.items.filter((i) => i.sample);
+  if (demo.length) { S.items = S.items.filter((i) => !i.sample); S.yearPinned = false; emit('samples-cleared', demo); emit('items'); }
   const fails = [], before = new Set(S.items.map((i) => i.id));
   emit('import', { phase: 'start', done: 0, total: files.length });
   try {

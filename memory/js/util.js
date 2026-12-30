@@ -12,6 +12,10 @@ export function hash(str) { let h = 2166136261; str = String(str); for (let i = 
 export const yieldUI = () => new Promise((r) => { const ch = new MessageChannel(); ch.port1.onmessage = () => r(); ch.port2.postMessage(0); });
 export const fmt = (s) => { s = Math.max(0, Math.round(s || 0)); return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); };
 export function mk(w, h) { const c = document.createElement('canvas'); c.width = w; c.height = h; return c; }
+// 다 쓴 캔버스 비우기. 크기를 0으로 하면 그 자리에서 메모리를 돌려준다. 그냥 버리면 브라우저가 치울 때까지 남아 있어서(1080p 한 장에 8MB,
+// 영상 클립 하나에 세 장) 만들기를 이어서 다시 할 때 모자랄 수 있다(12-27, PRD 8.5).
+export const wipe = (c) => { if (c) c.width = c.height = 0; };
+export const wipeIn = (el) => { for (const c of el.querySelectorAll('canvas')) wipe(c); };
 // 한 번 그려 두고 계속 보여 주는 작은 그림(썸네일, 타일 보관본)의 getContext 옵션. 그림을 그래픽 메모리가 아니라 일반 메모리에 둔다.
 // 그래픽 프로세스가 죽었다 살아나도(화면이 하얗게 번쩍임) 지워지지 않고, 사진이 많아도 그래픽 메모리를 쓰지 않는다(ui/recover.js, PRD 8.5).
 // 캔버스에서 getContext 를 처음 부를 때 넘겨야 듣는다.
@@ -30,6 +34,8 @@ export function isPC() {
 }
 // isIOS: 아이폰·아이패드. 공유 창에 '비디오 저장'이 있어 저장을 공유 창으로 한다.
 export const isIOS = () => /iPhone|iPad|iPod/.test(navigator.userAgent) || (/Macintosh/.test(navigator.userAgent) && (navigator.maxTouchPoints || 0) > 1);
+// isWebKit: 사파리의 엔진을 쓰는 브라우저. 아이폰·아이패드는 크롬도 이 엔진이다. 사진을 읽는 길이 다르다(media/light.js).
+export const isWebKit = () => isIOS() || (/Macintosh.*AppleWebKit.*Safari\//.test(navigator.userAgent) && !/Chrom|Edg|OPR/.test(navigator.userAgent));
 // inApp: 네이버·카카오톡 같은 앱 안의 브라우저면 그 앱 이름, 아니면 ''. 이런 브라우저는 영상 만들기가 안 될 수 있다.
 export function inApp() {
   const ua = navigator.userAgent;

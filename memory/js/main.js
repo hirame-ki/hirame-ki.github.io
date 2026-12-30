@@ -4,7 +4,7 @@ import { S, UI, th, frameStyle, FRAMES, TR_NAMES, on, emit, fixYear, usable, inS
 import { icon, hydrateIcons } from './ui/icons.js';
 import { STEPS, STEP, STEP_ART, STEP_DECO, renderStepper, bindTips } from './ui/stepper.js';
 import { rollHTML, reveal } from './ui/motion.js';
-import { renderTimeline, bindStage, stageShown, seekChapter, seekTo, stageState, replan, render, changed, showChange, requestRedraw, setPlaying, itemNow, seekItem } from './ui/stage.js';
+import { renderTimeline, bindStage, stageShown, seekChapter, seekTo, stageState, stageRest, replan, render, changed, showChange, requestRedraw, setPlaying, itemNow, seekItem } from './ui/stage.js';
 import { renderBoard, bindBoard, boardShown, goMonth, highlight, clearUndo, resetBoardView, boardInfo, moveItems, removeItems, undoLast, needsCheck, tidyBoard, editItem, ownItems, clearOwn } from './ui/board.js';
 import { bindProject, saveProject, loadProject } from './ui/project.js';
 import { similarGroups, overLimit } from './ui/tidy.js';
@@ -17,8 +17,9 @@ import { bindRecover, gfxRestores } from './ui/recover.js';
 import { renderWho } from './ui/who.js';
 import { bindTyping, typing } from './ui/typing.js';
 import { bindIosPick } from './ui/ios-pick.js';
+import { bindReopened } from './ui/reopened.js';
 import { askBrowser } from './ui/inapp.js';
-import { tilesBusy, tileCacheSize, CACHE_MAX, redrawTiles } from './ui/tiles.js';
+import { tilesBusy, tilesRest, tileCacheSize, CACHE_MAX, redrawTiles } from './ui/tiles.js';
 import { bindPreview, previewState, stop as stopPreview } from './ui/preview.js';
 import { bindMake, makeShown, makeView, makeState, makeBlob, cancelMake, videoBps, estimate } from './ui/make.js';
 import { audioCodec } from './engine/export.js';
@@ -99,7 +100,9 @@ export function goStep(n, { force = false } = {}) {
   $('#board').hidden = n !== STEP.photos;
   $('#viewer').hidden = n === STEP.photos;
   stageShown(n !== STEP.photos && (n !== STEPS.length || makeView() === 'preview'));
-  if (n === STEP.photos) boardShown();
+  // 사진을 넣는 동안에는 미리보기와 타일이 들고 있던 그림을 비운다(12-30, PRD 8.5). 더 넣을 때 메모리가 모자라면 사파리가 페이지를 다시 연다.
+  tilesRest(n === STEP.photos);
+  if (n === STEP.photos) { stageRest(); boardShown(); }
   musicShown(n === 4);
   musicLineShown(n === 4);
   $('#prev').hidden = n === 1;
@@ -475,7 +478,7 @@ function boot() {
   for (const id of ['#pickFolder', '#addFolder']) $(id).addEventListener('click', () => $('#folderInput').click());
   new ResizeObserver(sizeScreen).observe($('#stage'));
   bindMiniPreview();
-  goStep(1, { force: true });
+  goStep(bindReopened() ? STEP.photos : 1, { force: true });
   // 12-11 휴대폰 시험: 네이버·카카오톡 같은 앱 안의 브라우저에서는 영상을 만들지 않으므로(make.js) 먼저 알린다. 팝업(inapp.js)을 닫은 사람에게 남는 안내다.
   const app = inApp();
   if (app) {

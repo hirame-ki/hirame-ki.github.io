@@ -1,5 +1,5 @@
 // 예시 사진 9장 (시안 reference/prototype.html 의 '예시 사진'을 그대로 옮김, 코드로 그림)
-import { TAU, rng, mk } from '../util.js';
+import { TAU, rng, mk, wipe } from '../util.js';
 import { rr } from '../engine/draw.js';
 import { gkeyOf } from '../state.js';
 import { newId } from './import.js';
@@ -29,8 +29,12 @@ export function makeSamples(idOf = newId) {
 // 시안에 없는 것(12-11 사용자 요청, 전환 속도): 예시 사진의 src 를 같은 그림의 ImageBitmap 으로 바꿔 둔다.
 // 캔버스를 그림으로 그리면 브라우저가 그릴 때마다 캔버스를 통째로 베끼는데(1440×1080 한 장에 약 7ms),
 // 폴라로이드 오프닝은 예시 사진 4장을 매 프레임 그려 초당 15장으로 끊겼다. 바꾸기 전에는 캔버스를 그대로 쓴다.
+// 다 바꾸면 캔버스는 비운다(12-30). 전에는 같은 그림을 두 벌씩 들고 있어서 예시 9장이 100MB 를 썼다.
 export function asBitmap(it) {
-  if (window.createImageBitmap) createImageBitmap(it.src).then((b) => { it.src = b; }, () => {});
+  const c = it.src;
+  if (window.createImageBitmap) createImageBitmap(c).then((b) => { if (it.freed) { b.close(); return; } it.src = it.thumb = b; wipe(c); }, () => {});
   return it;
 }
+// 내 사진을 넣어 이제 쓰지 않는 예시 사진을 비운다(12-30)
+export function freeSamples(list) { for (const it of list) { it.freed = true; const s = it.src; if (s.close) s.close(); else wipe(s); } }
 
